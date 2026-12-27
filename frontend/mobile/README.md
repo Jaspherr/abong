@@ -1,4 +1,4 @@
-# apps/mobile (reserved)
+# frontend/mobile (reserved)
 
 The mobile app is **not built yet**. Planned stack:
 

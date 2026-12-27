@@ -3,7 +3,7 @@
   "private": true,
   "description": "Abong",
   "workspaces": [
-    "apps/web"
+    "frontend/web"
   ],
   "scripts": {
     "dev": "npm run dev -w @abong/web",

@@ -13,7 +13,7 @@ Landlords can list their properties and units, answer inquiries, schedule viewin
 ## What's in the repo
 
 ```text
-apps/
+frontend/
   web/       The web app: public marketplace, renter, landlord and admin areas
   mobile/    Placeholder for a future mobile app
   admin/     Placeholder in case the admin console becomes its own app
@@ -23,7 +23,7 @@ docs/        Architecture, design system, domain model, backend integration and 
 CLAUDE.md    Working notes for AI agents and contributors
 ```
 
-Only `apps/web` is built so far, using React, TypeScript, Vite and Tailwind CSS. It runs on mock data rather than a real server. Each placeholder folder has a short README explaining what it's for.
+Only `frontend/web` is built so far, using React, TypeScript, Vite and Tailwind CSS. It runs on mock data rather than a real server. Each placeholder folder has a short README explaining what it's for.
 
 ## Quick start
 
@@ -37,7 +37,7 @@ npm run dev          # http://localhost:5173
 | Script | What it does |
 |---|---|
 | `npm run dev` | Vite dev server for the web app |
-| `npm run build` | Type-check and production build (`apps/web/dist`) |
+| `npm run build` | Type-check and production build (`frontend/web/dist`) |
 | `npm run preview` | Serve the production build |
 | `npm run typecheck` | `tsc -b` |
 | `npm run lint` | oxlint |
@@ -56,7 +56,7 @@ Sign-in is mocked. On `/login`, use **Continue as renter / landlord / admin**. O
 
 Demo changes (messages, viewing requests, approvals, new properties) are saved in `localStorage` so they survive a reload. **Reset demo data** restores the seed.
 
-Set `VITE_DEMO_MODE=false` to hide the demo helpers (see `apps/web/.env.example`).
+Set `VITE_DEMO_MODE=false` to hide the demo helpers (see `frontend/web/.env.example`).
 
 ## Feature map
 
