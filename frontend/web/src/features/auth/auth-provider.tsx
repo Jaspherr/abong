@@ -11,6 +11,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSessionState(next)
     // Role-scoped data must not leak between demo accounts.
     queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== "listings" && q.queryKey[0] !== "places" })
+    // Listings stay on screen, but who may see an exact address has just changed.
+    void queryClient.resetQueries({ queryKey: ["listings"] })
   }, [])
 
   const value = useMemo<AuthContextValue>(

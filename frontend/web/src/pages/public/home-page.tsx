@@ -2,8 +2,10 @@
 import { ArrowUpRight, Check, Compass, MapPin } from "lucide-react"
 import { Link } from "react-router"
 
-import { Photo } from "@/components/common/photo"
+import { LineHouse } from "@/components/common/line-house"
 import { PATHS } from "@/constants/app"
+import { DoorReveal } from "@/features/discovery/door-reveal"
+import { HeroHouse } from "@/features/discovery/hero-house"
 import { HeroSearch } from "@/features/discovery/hero-search"
 import {
   CategoriesSection,
@@ -21,10 +23,14 @@ import {
 } from "@/features/listings/listing-utils"
 import {
   useFeaturedListings,
+  useOpenings,
 } from "@/features/listings/queries"
 import { useDocumentTitle } from "@/hooks/use-document-title"
-import { formatPeso } from "@/lib/format"
+import { coverPhoto } from "@/lib/cover"
+import { formatPeso, pluralize } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { CoverLabel, ListingCover } from "@/features/listings/listing-cover"
+import { searchUrl } from "@/features/discovery/search-params"
 import { places } from "@/services"
 import type { Listing } from "@/types"
 
@@ -43,11 +49,6 @@ function HeroListing({
   priority,
   className,
 }: HeroListingProps) {
-  const photo =
-    listing.photos.find(
-      (image) => !image.src.includes("exterior"),
-    ) ?? listing.photos[0]
-
   const municipality = places.municipalityName(
     listing.address.municipalityId,
   )
@@ -55,6 +56,7 @@ function HeroListing({
   return (
     <Link
       to={PATHS.listing(listing.id)}
+      viewTransition
       className={cn(
         "group relative isolate block min-w-0 overflow-hidden",
         "rounded-2xl bg-muted",
@@ -65,28 +67,39 @@ function HeroListing({
       )}
     >
       {/* Property photograph */}
-      <Photo
-        src={photo?.src}
-        alt={photo?.alt ?? listing.name}
+      <ListingCover
+        listing={listing}
+        alt={listing.name}
         priority={priority}
+        // The photo is wider than its tall tile, which shows the middle of it.
+        sizes="(min-width: 64rem) 46rem, 100vw"
         className="absolute inset-0 h-full w-full"
+        travels
+        drawingClassName="top-[8%] bottom-auto h-1/2"
         hoverZoom
       />
 
-      {/* Contrast overlay */}
-      <div
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/15"
-        aria-hidden="true"
-      />
+      {priority && coverPhoto(listing) && <DoorReveal />}
+
+      {/* Contrast overlay, for photos only: a drawing is dark enough already. */}
+      {coverPhoto(listing) && (
+        <div
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/15"
+          aria-hidden="true"
+        />
+      )}
 
       {/* Top indicators */}
       <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-4 sm:p-5">
-        <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/25 px-3 py-2 text-caption font-semibold text-white backdrop-blur-md">
-          <span className="size-1.5 rounded-full bg-white" />
-          Featured place
+        <span className="flex flex-col items-start gap-2">
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/25 px-3 py-2 text-caption font-semibold text-white backdrop-blur-md">
+            <span className="size-1.5 rounded-full bg-white" />
+            Featured place
+          </span>
+          <CoverLabel listing={listing} />
         </span>
 
-        <div className="flex size-10 items-center justify-center rounded-full border border-white/30 bg-white/15 text-white backdrop-blur-md transition-colors group-hover:bg-white group-hover:text-neutral-950">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-full border border-white/30 bg-white/15 text-white backdrop-blur-md transition-colors group-hover:bg-white group-hover:text-neutral-950">
           <ArrowUpRight
             className="size-5 transition-transform motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5"
             aria-hidden="true"
@@ -138,6 +151,8 @@ interface HeroGalleryProps {
 }
 
 function HeroGallery({ first, second }: HeroGalleryProps) {
+  const { data: openings } = useOpenings()
+  const open = openings ? Object.values(openings).reduce((sum, type) => sum + type.open, 0) : 0
   const listings = [first, second].filter(
     (listing): listing is Listing => Boolean(listing),
   )
@@ -152,10 +167,15 @@ function HeroGallery({ first, second }: HeroGalleryProps) {
             A look inside
           </span>
 
-          <span className="flex items-center gap-2 text-xs text-muted-foreground">
-            Explore places
-            <ArrowUpRight className="size-4" aria-hidden="true" />
-          </span>
+          {openings && (
+            <Link
+              to={searchUrl({ availableNow: true })}
+              className="flex min-h-11 items-center gap-2 text-meta font-semibold underline decoration-ink/25 underline-offset-4 hover:text-primary"
+            >
+              <LineHouse lit={open > 0} className="w-6" />
+              {pluralize(open, "slot")} open today
+            </Link>
+          )}
         </div>
 
         {listings.length > 0 ? (
@@ -201,25 +221,18 @@ function HeroGallery({ first, second }: HeroGalleryProps) {
 
         <div className="flex h-full min-w-0 flex-col gap-3">
 
-          {/* Branded editorial tile */}
-          <div className="relative flex min-h-0 flex-1 flex-col justify-between overflow-hidden rounded-2xl bg-primary p-5 text-primary-foreground xl:p-6">
-
-            <div className="relative flex items-center justify-between">
-              <span className="text-caption font-semibold text-primary-foreground/70">
-                Abong discovery
-              </span>
-
-              <Compass
-                className="size-5 text-primary-foreground/75"
-                strokeWidth={1.6}
-                aria-hidden="true"
-              />
-            </div>
-
-            <p className="relative mt-6 max-w-[13rem] font-heading text-xl font-semibold leading-[1.1] tracking-tight xl:text-2xl">
-              A new chapter starts with the right space.
-            </p>
-          </div>
+          {/* The light is on: a lit window for each open slot, up to all of them. */}
+          <Link
+            to={searchUrl({ availableNow: true })}
+            data-hero-house=""
+            className="flex min-h-0 flex-1 flex-col items-center justify-end gap-3 overflow-hidden rounded-2xl bg-primary p-4 text-center text-primary-foreground outline-none hover:bg-primary-hover focus-visible:ring-4 focus-visible:ring-primary/40 xl:p-5"
+          >
+            <HeroHouse open={open} className="min-h-0 w-full flex-1" />
+            {/* Holds its line while loading, so the drawing above doesn't move. */}
+            <span className="min-h-lh text-lead font-semibold">
+              {openings && `${pluralize(open, "slot")} open today`}
+            </span>
+          </Link>
 
           {second ? (
             <HeroListing

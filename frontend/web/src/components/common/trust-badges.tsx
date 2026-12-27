@@ -1,6 +1,7 @@
-import { BadgeCheck, CalendarCheck } from "lucide-react"
+import { BadgeCheck, CalendarCheck, CalendarOff } from "lucide-react"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { formatRelative, isAvailabilityStale } from "@/lib/format"
+import { isAvailabilityStale } from "@/lib/availability"
+import { formatDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 /** A quiet label, not a pill: a small check and the word. Pass a surface class when it sits on a photo. */
@@ -30,16 +31,16 @@ export function VerifiedBadge({ className, size = "sm" }: { className?: string; 
 /** Freshness signal — renters care whether "available" is still true. */
 export function AvailabilityConfirmed({ at, className }: { at: string; className?: string }) {
   const stale = isAvailabilityStale(at)
+  const Icon = stale ? CalendarOff : CalendarCheck
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 text-xs",
-        stale ? "text-warning" : "text-muted-foreground",
+        "inline-flex items-center gap-1.5 text-xs text-muted-foreground",
         className,
       )}
     >
-      <CalendarCheck className="size-3.5" aria-hidden="true" />
-      {stale ? "Availability not confirmed recently" : `Availability confirmed ${formatRelative(at)}`}
+      <Icon className="size-3.5" aria-hidden="true" />
+      {stale ? "Availability last confirmed" : "Availability confirmed"} {formatDate(at, "MMM d")}
     </span>
   )
 }

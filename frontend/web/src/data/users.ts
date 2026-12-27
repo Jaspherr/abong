@@ -1,5 +1,5 @@
 import type { LandlordProfile, RenterProfile, User } from "@/types"
-import { daysAgo, hoursAgo } from "./time"
+import { daysAgo, daysFromNow, hoursAgo } from "./time"
 
 /* All people below are fictional demo accounts. */
 
@@ -84,7 +84,7 @@ export const renterProfiles: RenterProfile[] = [
     userId: "u-renter-1",
     occupation: "student",
     universityId: "upang",
-    moveInBy: "2027-01-06",
+    moveInBy: daysFromNow(10),
     budgetMax: 5000,
     bio: "Second-year nursing student looking for a quiet place near campus for next semester.",
   },
@@ -111,7 +111,7 @@ export const landlordProfiles: LandlordProfile[] = [
     userId: "u-landlord-2",
     displayName: "Ramon Bautista",
     businessName: "Bautista Apartments",
-    bio: "Family-owned apartments off MacArthur Highway. Good for working professionals and small families.",
+    bio: "Family-owned apartments near Urdaneta city center. Good for working professionals and small families.",
     municipalityId: "urdaneta",
     memberSince: daysAgo(260),
     languages: ["Ilocano", "Filipino", "English"],
@@ -121,7 +121,7 @@ export const landlordProfiles: LandlordProfile[] = [
     id: "l3",
     userId: "u-landlord-3",
     displayName: "Gloria Ferrer",
-    bio: "Retired teacher renting out rooms in our family compound near the Capitol. Female boarders only.",
+    bio: "Retired teacher near the Capitol. The rooms in our family compound are for female boarders only. Our student dorm takes everyone, in separate wings.",
     municipalityId: "lingayen",
     memberSince: daysAgo(510),
     languages: ["Pangasinan", "Filipino"],
@@ -173,7 +173,7 @@ export const landlordProfiles: LandlordProfile[] = [
     id: "l8",
     userId: "u-landlord-8",
     displayName: "Reynaldo Lim",
-    businessName: "Perez Boulevard Suites",
+    businessName: "Herrero Suites",
     bio: "Managed studio and condo units in downtown Dagupan with building security and backup power.",
     municipalityId: "dagupan",
     memberSince: daysAgo(380),

@@ -17,10 +17,14 @@ import {
 } from "lucide-react"
 import type {
   AmenityId,
+  CurfewFilter,
+  FloodFilter,
+  FloorLevel,
   GenderPolicy,
   PropertyType,
   RoomArrangement,
   SortKey,
+  StreetFlooding,
   UnitStatus,
   VisitorPolicy,
 } from "@/types"
@@ -112,10 +116,33 @@ export const VISITOR_POLICIES: Record<VisitorPolicy, string> = {
   "not-allowed": "No visitors inside rooms",
 }
 
+export const CURFEW_FILTER_LABELS: Record<CurfewFilter, string> = {
+  none: "No curfew",
+  late: "10 PM or later",
+}
+
+export const STREET_FLOODING: Record<StreetFlooding, string> = {
+  never: "Never floods",
+  ankle: "Floods ankle-deep",
+  knee: "Floods knee-deep or higher",
+}
+
+export const FLOOR_LEVELS: Record<FloorLevel, string> = {
+  ground: "Ground floor",
+  upper: "Upstairs",
+  both: "Ground floor and upstairs",
+}
+
+export const FLOOD_FILTER_LABELS: Record<FloodFilter, string> = {
+  never: "Never floods",
+  ankle: "Ankle-deep at most",
+}
+
 export const SORT_OPTIONS: Record<SortKey, string> = {
   recommended: "Recommended",
   "price-asc": "Lowest rent",
   "price-desc": "Highest rent",
+  "move-in": "Lowest move-in cost",
   newest: "Recently updated",
   distance: "Nearest",
 }

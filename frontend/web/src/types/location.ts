@@ -49,8 +49,15 @@ export interface Address {
   zipCode: string
 }
 
-/** A place a renter can search around: a town, a school, or a landmark. */
+/** A real town with no listings yet, so a search for it can point to the nearest ones that have some. */
+export interface OtherTown {
+  name: string
+  coordinates: Coordinates
+}
+
+/** A place a renter can search around: a town, a school, a landmark, or a barangay (slug "town/barangay"). */
 export type PlaceSuggestion =
   | { kind: "municipality"; id: string; slug: string; label: string; detail: string }
   | { kind: "university"; id: string; slug: string; label: string; detail: string }
   | { kind: "landmark"; id: string; slug: string; label: string; detail: string }
+  | { kind: "barangay"; id: string; slug: string; label: string; detail: string }

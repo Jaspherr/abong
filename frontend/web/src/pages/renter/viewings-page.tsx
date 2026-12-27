@@ -3,14 +3,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   ArrowRight,
   CalendarDays,
+  CalendarPlus,
   CheckCircle2,
   Clock3,
-  History,
 } from "lucide-react"
 import { useState } from "react"
 import { Link } from "react-router"
 import { toast } from "sonner"
 
+import { LineHouse } from "@/components/common/line-house"
 import { ErrorState } from "@/components/feedback/states"
 import { Skeleton } from "@/components/ui/skeleton"
 
@@ -29,11 +30,18 @@ import {
 import { Button } from "@/components/ui/button"
 import { PATHS } from "@/constants/app"
 import { useAuth } from "@/features/auth/auth-context"
+import { RescheduleDialog } from "@/features/viewings/reschedule-dialog"
 import { ViewingCard } from "@/features/viewings/viewing-card"
+import { ViewingOutcome } from "@/features/viewings/viewing-outcome"
 import { useDocumentTitle } from "@/hooks/use-document-title"
+import { viewingCalendarFile } from "@/lib/calendar-file"
+import { downloadText } from "@/lib/download"
+import { pluralize } from "@/lib/format"
 import { qk } from "@/lib/query"
 import { cn } from "@/lib/utils"
+import { isUpcomingViewing, viewingStage } from "@/lib/viewing-stage"
 import {
+  places,
   reviewsService,
   viewingsService,
   type ReviewOpportunity,
@@ -41,7 +49,30 @@ import {
 } from "@/services"
 import { ReviewDialog } from "@/features/reviews/review-dialog"
 
-type View = "upcoming" | "history"
+type View = "upcoming" | "past"
+
+const VISIT_CHECKS = [
+  "Run the taps and flush the CR",
+  "Try the lights and sockets, and ask how bills are split",
+  "Check your mobile signal and the Wi-Fi inside the room",
+  "Look for water marks on the walls, and ask neighbours about flooding",
+  "Lock and unlock the door, windows and gate",
+  "Ask who shares the CR and kitchen, and when the gate closes",
+  "Get the advance, deposit and house rules in writing before you pay",
+]
+
+function saveToCalendar(viewing: ViewingWithContext) {
+  const { street, barangay, municipalityId } = viewing.listing.address
+  const file = viewingCalendarFile({
+    id: viewing.id,
+    date: viewing.date,
+    time: viewing.time,
+    place: viewing.listing.name,
+    address: [street, `Brgy. ${barangay}`, places.municipalityName(municipalityId), "Pangasinan"].filter(Boolean).join(", "),
+    landlord: viewing.landlordName,
+  })
+  downloadText(`viewing-${viewing.listing.id}.ics`, file, "text/calendar;charset=utf-8")
+}
 
 /** "Review the viewing" on a completed viewing the renter can review; nothing otherwise. */
 function ViewingReviewAction({ opportunity }: { opportunity?: ReviewOpportunity }) {
@@ -60,16 +91,31 @@ function ViewingReviewAction({ opportunity }: { opportunity?: ReviewOpportunity 
         landlordName: opportunity.landlordName,
       }}
     >
-      <Button size="sm" variant="outline">
+      <Button size="sm" className="pointer-coarse:h-11" variant="outline">
         Review the viewing
       </Button>
     </ReviewDialog>
   )
 }
 
-const isUpcoming = (viewing: ViewingWithContext) =>
-  viewing.status === "pending" ||
-  viewing.status === "confirmed"
+/** What a renter can do about a viewing that is over: say whether it happened, ask again, or review it. */
+function PastViewingActions({ viewing, opportunity }: { viewing: ViewingWithContext; opportunity?: ReviewOpportunity }) {
+  const stage = viewingStage(viewing, "renter")
+  if (stage === "awaiting-outcome") return <ViewingOutcome viewing={viewing} side="renter" />
+  if (stage === "expired" || stage === "missed") {
+    return (
+      <RescheduleDialog viewing={viewing} side="renter">
+        <Button size="sm" className="pointer-coarse:h-11" variant="outline">
+          Ask for a new time
+        </Button>
+      </RescheduleDialog>
+    )
+  }
+  if (stage === "happened") {
+    return <p className="max-w-48 text-caption text-muted-foreground">You can review this once {viewing.landlordName} marks it completed.</p>
+  }
+  return <ViewingReviewAction opportunity={opportunity} />
+}
 
 function RenterViewingsPage() {
   useDocumentTitle("Viewings")
@@ -102,6 +148,8 @@ function RenterViewingsPage() {
       void client.invalidateQueries({
         queryKey: ["viewings"],
       })
+      // The street is only shown while a viewing is confirmed.
+      void client.invalidateQueries({ queryKey: ["listings"] })
 
       toast.success("Viewing cancelled", {
         description: `${viewing.landlordName} has been notified.`,
@@ -119,10 +167,10 @@ function RenterViewingsPage() {
 
   const viewings = data ?? []
 
-  const upcoming = viewings.filter(isUpcoming)
+  const upcoming = viewings.filter((viewing) => isUpcomingViewing(viewing))
 
   const past = viewings
-    .filter((viewing) => !isUpcoming(viewing))
+    .filter((viewing) => !isUpcomingViewing(viewing))
     .reverse()
 
   const pendingCount = upcoming.filter(
@@ -213,7 +261,7 @@ function RenterViewingsPage() {
             aria-label={
               isPending
                 ? "Loading upcoming viewings"
-                : `${upcoming.length} upcoming viewings`
+                : pluralize(upcoming.length, "upcoming viewing")
             }
           >
             {isPending ? "—" : upcoming.length}
@@ -224,7 +272,7 @@ function RenterViewingsPage() {
         <div className="min-w-0 border-l border-border px-3 sm:px-6">
           <div className="flex items-center gap-2">
             <Clock3
-              className="hidden size-4 text-warning sm:block"
+              className="hidden size-4 text-muted-foreground sm:block"
               strokeWidth={1.8}
               aria-hidden="true"
             />
@@ -298,23 +346,23 @@ function RenterViewingsPage() {
 
           <button
             type="button"
-            aria-pressed={view === "history"}
-            onClick={() => setView("history")}
+            aria-pressed={view === "past"}
+            onClick={() => setView("past")}
             className={cn(
               "relative flex items-center gap-2 border-b-2 pb-4",
               "text-sm font-semibold transition-colors",
               "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
-              view === "history"
+              view === "past"
                 ? "border-primary text-foreground"
                 : "border-transparent text-muted-foreground hover:text-foreground",
             )}
           >
-            History
+            Past
 
             <span
               className={cn(
                 "rounded-md px-1.5 py-0.5 text-caption tabular-nums",
-                view === "history"
+                view === "past"
                   ? "bg-primary/10 text-primary"
                   : "bg-muted text-muted-foreground",
               )}
@@ -327,7 +375,7 @@ function RenterViewingsPage() {
         <span className="hidden pb-4 text-xs text-muted-foreground sm:block">
           {view === "upcoming"
             ? "Your active viewing requests"
-            : "Completed and closed requests"}
+            : "Visits that are over and closed requests"}
         </span>
       </div>
 
@@ -359,11 +407,7 @@ function RenterViewingsPage() {
           /* NO VIEWINGS */
           <div className="flex min-h-[22rem] flex-col items-center justify-center border border-dashed border-border bg-muted/20 px-6 py-12 text-center">
 
-            <CalendarDays
-              className="size-11 text-primary/65"
-              strokeWidth={1.2}
-              aria-hidden="true"
-            />
+            <LineHouse className="w-24 text-muted-foreground" />
 
             <h2 className="mt-5 font-heading text-2xl font-semibold tracking-tight text-foreground">
               No viewings scheduled yet.
@@ -397,24 +441,12 @@ function RenterViewingsPage() {
           /* NO RECORDS IN SELECTED VIEW */
           <div className="flex min-h-64 flex-col items-center justify-center border-b border-border px-6 py-12 text-center">
 
-            {view === "upcoming" ? (
-              <CalendarDays
-                className="size-9 text-muted-foreground"
-                strokeWidth={1.4}
-                aria-hidden="true"
-              />
-            ) : (
-              <History
-                className="size-9 text-muted-foreground"
-                strokeWidth={1.4}
-                aria-hidden="true"
-              />
-            )}
+            <LineHouse className="w-20 text-muted-foreground" />
 
             <h2 className="mt-5 font-heading text-xl font-semibold tracking-tight text-foreground">
               {view === "upcoming"
                 ? "Nothing coming up."
-                : "No viewing history yet."}
+                : "No past viewings yet."}
             </h2>
 
             <p className="mt-2 max-w-sm text-sm leading-6 text-muted-foreground">
@@ -426,12 +458,12 @@ function RenterViewingsPage() {
             {view === "upcoming" && past.length > 0 ? (
               <Button
                 variant="outline"
-                onClick={() => setView("history")}
+                onClick={() => setView("past")}
                 className="mt-6"
               >
-                View history
+                See past viewings
               </Button>
-            ) : view === "history" ? (
+            ) : view === "past" ? (
               <Button
                 variant="outline"
                 onClick={() => setView("upcoming")}
@@ -470,7 +502,7 @@ function RenterViewingsPage() {
                 >
                   {view === "upcoming"
                     ? "Upcoming viewings"
-                    : "Viewing history"}
+                    : "Past viewings"}
                 </h2>
               </div>
 
@@ -494,12 +526,28 @@ function RenterViewingsPage() {
                           <Button
                             variant="outline"
                             size="sm"
+                            className="pointer-coarse:h-11"
                             asChild
                           >
                             <Link to={PATHS.inquiries}>
                               Message
                             </Link>
                           </Button>
+
+                          <RescheduleDialog viewing={viewing} side="renter">
+                            <Button variant="outline" size="sm" className="pointer-coarse:h-11">
+                              Change time
+                              <span className="sr-only"> of your viewing at {viewing.listing.name}</span>
+                            </Button>
+                          </RescheduleDialog>
+
+                          {viewing.status === "confirmed" && (
+                            <Button variant="outline" size="sm" className="pointer-coarse:h-11" onClick={() => saveToCalendar(viewing)}>
+                              <CalendarPlus aria-hidden="true" />
+                              Add to calendar
+                              <span className="sr-only">: viewing at {viewing.listing.name}</span>
+                            </Button>
+                          )}
 
                           {/* Cancel viewing */}
                           <AlertDialog>
@@ -509,7 +557,7 @@ function RenterViewingsPage() {
                                 variant="ghost"
                                 size="sm"
                                 disabled={cancel.isPending}
-                                className="text-destructive hover:bg-destructive-soft hover:text-destructive"
+                                className="text-destructive pointer-coarse:h-11 hover:bg-destructive-soft hover:text-destructive"
                               >
                                 Cancel
                               </Button>
@@ -547,7 +595,8 @@ function RenterViewingsPage() {
                           </AlertDialog>
                         </>
                       ) : (
-                        <ViewingReviewAction
+                        <PastViewingActions
+                          viewing={viewing}
                           opportunity={reviewable.get(viewing.id)}
                         />
                       )
@@ -584,6 +633,17 @@ function RenterViewingsPage() {
               with the landlord, and take time to inspect the
               property before making any payment.
             </p>
+
+            <details className="group mt-3">
+              <summary className="inline-flex min-h-8 cursor-pointer items-center text-sm font-semibold underline decoration-ink/25 underline-offset-4 transition-colors hover:decoration-ink pointer-coarse:min-h-11">
+                What to check at a viewing
+              </summary>
+              <ul className="mt-2 grid list-disc gap-x-8 gap-y-1.5 pl-5 text-sm text-muted-foreground lg:grid-cols-2">
+                {VISIT_CHECKS.map((check) => (
+                  <li key={check}>{check}</li>
+                ))}
+              </ul>
+            </details>
           </div>
         </div>
       )}

@@ -66,7 +66,7 @@ export function ImageUpload({ value, onChange, invalid }: { value: UploadedImage
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
         className={cn(
-          "flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed px-6 py-8 text-center transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/40",
+          "relative flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed px-6 py-8 text-center transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/40",
           dragging ? "border-primary bg-secondary" : invalid ? "border-destructive/50" : "border-border hover:border-primary/40 hover:bg-muted/50",
         )}
       >
@@ -90,7 +90,7 @@ export function ImageUpload({ value, onChange, invalid }: { value: UploadedImage
           }}
         />
       </label>
-      {rejected && <p className="text-xs text-warning">{rejected}</p>}
+      {rejected && <p role="alert" className="text-xs text-destructive">{rejected}</p>}
       {value.length > 0 && (
         <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4" aria-label="Selected photos">
           {value.map((img, i) => (
@@ -98,7 +98,7 @@ export function ImageUpload({ value, onChange, invalid }: { value: UploadedImage
               <img src={img.src} alt={img.name} className="size-full object-cover" />
               {i === 0 && (
                 <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-sm bg-white/95 px-1.5 py-0.5 text-caption font-semibold">
-                  <Star className="size-3 fill-mango text-mango" aria-hidden="true" />
+                  <Star className="size-3 fill-primary text-primary" aria-hidden="true" />
                   Cover
                 </span>
               )}

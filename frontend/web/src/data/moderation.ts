@@ -148,7 +148,7 @@ export const activity: ActivityEvent[] = [
   { id: "a3", kind: "verification-submitted", title: "Identity verification from Joel Manaois", detail: "2 documents", at: hoursAgo(20), href: "/admin/verifications" },
   { id: "a4", kind: "signup", title: "Bea Gonzales joined as a renter", detail: "Binmaley", at: daysAgo(1) },
   { id: "a5", kind: "listing-submitted", title: "Alaminos Student Rooms resubmitted", detail: "Arnel Cayabyab, Alaminos", at: daysAgo(1, 4), href: "/admin/listings?review=psu-alaminos-rooms" },
-  { id: "a6", kind: "listing-approved", title: "Perez Boulevard Suites updated", detail: "Availability confirmed", at: daysAgo(1, 8) },
+  { id: "a6", kind: "listing-approved", title: "Herrero Suites updated", detail: "Availability confirmed", at: daysAgo(1, 8) },
   { id: "a7", kind: "signup", title: "Mark Anthony Ramos joined as a renter", detail: "Bayambang", at: daysAgo(2) },
 ]
 

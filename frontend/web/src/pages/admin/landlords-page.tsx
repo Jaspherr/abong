@@ -12,9 +12,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { PATHS } from "@/constants/app"
 import { VerificationChecks } from "@/features/admin/verification-checks"
 import { AdminPageHeader, HeaderMetric } from "@/features/admin/admin-page-header"
+import { LandlordCase } from "@/features/admin/landlord-case"
 import { useDocumentTitle } from "@/hooks/use-document-title"
 import { formatNumber, pluralize } from "@/lib/format"
 import { qk } from "@/lib/query"
+import { cn } from "@/lib/utils"
 import { adminService, places, type AdminLandlordRow } from "@/services"
 import type { VerificationType } from "@/types"
 
@@ -50,10 +52,15 @@ function ReportCount({ count }: { count: number }) {
   )
 }
 
-/** The same real destinations are present on both desktop and mobile. */
+/** The same actions are present on both desktop and mobile. */
 function LandlordActions({ profile }: { profile: AdminLandlordRow["profile"] }) {
   return (
     <div className="flex flex-wrap items-center gap-1 sm:gap-2">
+      <LandlordCase landlordId={profile.id} name={profile.displayName}>
+        <Button variant="outline" size="sm" className="h-9 px-2.5 text-xs pointer-coarse:h-11">
+          Open case<span className="sr-only"> for {profile.displayName}</span>
+        </Button>
+      </LandlordCase>
       <Button
         variant="ghost"
         size="sm"
@@ -133,8 +140,8 @@ function AdminLandlordsPage() {
             Landlord directory
           </h2>
 
-          {!isPending && !isError && (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          {!isError && (
+            <div className={cn("flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground", isPending && "invisible")}>
               <span>
                 <strong className="font-semibold tabular-nums text-foreground">{formatNumber(summary.verified)}</strong> fully verified
               </span>
@@ -168,10 +175,10 @@ function AdminLandlordsPage() {
           />
         </div>
 
-        {!isPending && !isError && (
+        {!isError && (
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground" aria-live="polite">
             <span>
-              {pluralize(rows.length, "landlord")} {filtered ? "matching your filters" : "in the directory"}
+              {isPending ? "Loading landlords" : `${pluralize(rows.length, "landlord")} ${filtered ? "matching your filters" : "in the directory"}`}
             </span>
             {filtered && (
               <Button

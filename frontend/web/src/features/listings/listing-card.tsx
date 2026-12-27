@@ -2,19 +2,18 @@
 import {
   BadgeCheck,
   CalendarClock,
+  CalendarOff,
   Footprints,
   MapPin,
 } from "lucide-react"
 import { Link } from "react-router"
 
-import { Photo } from "@/components/common/photo"
 import { PATHS } from "@/constants/app"
 import { FavoriteButton } from "@/features/favorites/favorite-button"
-import {
-  formatDate,
-  formatPeso,
-  isAvailabilityStale,
-} from "@/lib/format"
+import { isAvailabilityStale } from "@/lib/availability"
+import { coverPhoto } from "@/lib/cover"
+import { formatDate, formatPeso } from "@/lib/format"
+import { moveInEstimate } from "@/lib/move-in"
 import { cn } from "@/lib/utils"
 import type { Listing } from "@/types"
 
@@ -28,6 +27,7 @@ import {
   priceUnit,
   typeLabel,
 } from "./listing-utils"
+import { CoverLabel, ListingCover } from "./listing-cover"
 
 interface ListingCardProps {
   listing: Listing
@@ -52,6 +52,8 @@ export function ListingCard({
     listing.availabilityConfirmedAt,
   )
 
+  const CheckedIcon = staleCheck ? CalendarOff : CalendarClock
+
   const availabilityStyle =
     AVAILABILITY_TONE[availability.tone]
 
@@ -61,8 +63,11 @@ export function ListingCard({
   return (
     <article
       aria-labelledby={`listing-${listing.id}-title`}
+      data-active={active}
       onMouseEnter={() => onHover?.(listing.id)}
       onMouseLeave={() => onHover?.(null)}
+      onFocus={() => onHover?.(listing.id)}
+      onBlur={() => onHover?.(null)}
       className={cn(
         "group relative isolate flex h-full min-w-0 flex-col",
         "overflow-hidden rounded-2xl",
@@ -79,21 +84,27 @@ export function ListingCard({
       {/* ==========================================
           PROPERTY IMAGE
       ========================================== */}
-      <div className="relative overflow-hidden bg-muted">
+      <div className="@container relative overflow-hidden bg-muted">
 
-        <Photo
-          src={listing.photos[0]?.src}
-          alt={listing.photos[0]?.alt ?? listing.name}
+        <ListingCover
+          listing={listing}
+          alt={listing.name}
           priority={priority}
-          className="aspect-[4/3] w-full"
+          sizes="(min-width: 64rem) 27vw, (min-width: 40rem) 50vw, 100vw"
+          className="aspect-[16/10] w-full"
+          travels
+          // Fills the space above the price, however tall the card is.
+          drawingClassName="top-[3%] bottom-auto h-[calc(97%-4.875rem)]"
           hoverZoom
         />
 
-        {/* Image gradient */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-black/20"
-        />
+        {/* Keeps the price readable on a photo. A drawing is dark enough already. */}
+        {coverPhoto(listing) && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-black/20"
+          />
+        )}
 
         {/* Top badges */}
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-3.5 sm:p-4">
@@ -123,26 +134,24 @@ export function ListingCard({
         {/* Price overlay */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 p-4 text-white sm:p-5">
 
-          <div className="flex flex-wrap items-end justify-between gap-3">
+          {/* The label shares the short line, so it never pushes the price up on a narrow card. */}
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <span className="text-caption font-medium text-white/75">
+              {hasPriceRange
+                ? "Starting from"
+                : "Rental price"}
+            </span>
+            <CoverLabel listing={listing} />
+          </div>
 
-            <div className="min-w-0">
-              <span className="mb-1 block text-caption font-medium text-white/75">
-                {hasPriceRange
-                  ? "Starting from"
-                  : "Rental price"}
-              </span>
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <span className="font-display text-[1.75rem] font-semibold leading-none tracking-tight tabular-nums sm:text-[2rem]">
+              {formatPeso(listing.priceFrom)}
+            </span>
 
-              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                <span className="font-display text-[1.75rem] font-semibold leading-none tracking-tight tabular-nums sm:text-[2rem]">
-                  {formatPeso(listing.priceFrom)}
-                </span>
-
-                <span className="text-xs font-medium text-white/80">
-                  {priceUnit(listing.pricingBasis)}
-                </span>
-              </div>
-            </div>
-
+            <span className="text-xs font-medium text-white/80">
+              {priceUnit(listing.pricingBasis)}
+            </span>
           </div>
         </div>
       </div>
@@ -183,6 +192,7 @@ export function ListingCard({
         >
           <Link
             to={PATHS.listing(listing.id)}
+            viewTransition
             className={cn(
               "outline-none",
               "after:absolute after:inset-0 after:z-10",
@@ -209,6 +219,14 @@ export function ListingCard({
           </span>
         </p>
 
+        <p className="mt-2 text-meta text-muted-foreground">
+          Estimated{" "}
+          <span className="font-semibold text-foreground tabular-nums">
+            {formatPeso(moveInEstimate(listing).total)}
+          </span>{" "}
+          to move in
+        </p>
+
         {/* ==========================================
             DISTANCE AND AMENITIES
         ========================================== */}
@@ -231,7 +249,7 @@ export function ListingCard({
                       className="text-muted-foreground"
                       title="Estimated from straight-line distance"
                     >
-                      {" "}· About {distance.walk} min walk
+                      , about {distance.walk} min walk
                     </span>
                   )}
                 </span>
@@ -270,32 +288,18 @@ export function ListingCard({
         <div className="mt-auto pt-5">
           <div className="flex items-center gap-2 border-t border-border/70 pt-3.5">
 
-            <CalendarClock
-              className={cn(
-                "size-3.5 shrink-0",
-                staleCheck
-                  ? "text-warning"
-                  : "text-muted-foreground",
-              )}
+            <CheckedIcon
+              className="size-3.5 shrink-0 text-muted-foreground"
               strokeWidth={1.8}
               aria-hidden="true"
             />
 
             <p
-              className={cn(
-                "min-w-0 truncate text-caption leading-5",
-                staleCheck
-                  ? "font-medium text-warning"
-                  : "text-muted-foreground",
-              )}
+              className="min-w-0 truncate text-caption leading-5 text-muted-foreground"
               title="When the landlord last confirmed availability"
             >
-              {staleCheck
-                ? "Availability not confirmed recently"
-                : `Availability confirmed ${formatDate(
-                    listing.availabilityConfirmedAt,
-                    "MMM d",
-                  )}`}
+              {staleCheck ? "Last confirmed" : "Availability confirmed"}{" "}
+              {formatDate(listing.availabilityConfirmedAt, "MMM d")}
             </p>
           </div>
         </div>

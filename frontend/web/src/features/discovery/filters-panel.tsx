@@ -6,7 +6,9 @@ import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
 import {
   AMENITIES,
+  CURFEW_FILTER_LABELS,
   FILTER_AMENITIES,
+  FLOOD_FILTER_LABELS,
   GENDER_FILTER_LABELS,
   MIN_STAY_OPTIONS,
   PRICE_BOUNDS,
@@ -15,26 +17,35 @@ import {
 } from "@/constants/listing"
 import { formatPeso } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import type { GenderPolicy, RoomArrangement, SearchFilters } from "@/types"
+import type { CurfewFilter, FloodFilter, GenderPolicy, RoomArrangement, SearchFilters } from "@/types"
 
 function FilterGroup({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
     <fieldset className="space-y-3 border-b border-border py-6 first:pt-2 last:border-b-0">
       <legend className="contents">
-        <span className="block text-base font-semibold">{title}</span>
+        {/* The legend itself has no box, so the gap below the title has to come from here. */}
+        <span className={cn("block text-base font-semibold", description ? "mb-1.25" : "mb-3")}>{title}</span>
       </legend>
-      {description && <p className="-mt-1.5 text-meta text-muted-foreground">{description}</p>}
+      {description && (
+        <p data-help className="text-meta text-muted-foreground">
+          {description}
+        </p>
+      )}
       {children}
     </fieldset>
   )
 }
 
-/** Multi-select chip rendered as a real checkbox for keyboard and screen-reader support. */
+/**
+ * Multi-select chip rendered as a real checkbox for keyboard and screen-reader support.
+ * `relative` matters: the hidden input is absolutely positioned, and without it the input lands
+ * outside the scrolling area, so focusing it scrolls the whole dialog.
+ */
 function ChipCheckbox({ checked, onChange, children }: { checked: boolean; onChange: (checked: boolean) => void; children: ReactNode }) {
   return (
     <label
       className={cn(
-        "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors select-none has-focus-visible:ring-3 has-focus-visible:ring-ring/40",
+        "relative inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors select-none has-focus-visible:ring-3 has-focus-visible:ring-ring/40",
         checked ? "border-primary bg-secondary text-secondary-foreground" : "border-border bg-card hover:border-foreground/30",
       )}
     >
@@ -64,7 +75,7 @@ function ChipRadio<T extends string>({
           <label
             key={option.label}
             className={cn(
-              "inline-flex h-9 cursor-pointer items-center rounded-md border px-3 text-sm font-medium transition-colors select-none has-focus-visible:ring-3 has-focus-visible:ring-ring/40",
+              "relative inline-flex h-9 cursor-pointer items-center rounded-md border px-3 text-sm font-medium transition-colors select-none has-focus-visible:ring-3 has-focus-visible:ring-ring/40",
               checked ? "border-primary/40 bg-secondary text-secondary-foreground" : "border-border bg-card hover:border-foreground/30",
             )}
           >
@@ -173,6 +184,54 @@ export function FiltersPanel({ value, onChange }: { value: SearchFilters; onChan
         />
       </FilterGroup>
 
+      <FilterGroup title="Curfew" description="Places that haven't stated a curfew only show under Any.">
+        <ChipRadio<CurfewFilter>
+          name="curfew"
+          value={value.curfew}
+          onChange={(curfew) => onChange({ curfew })}
+          options={[
+            { value: undefined, label: "Any" },
+            ...(["none", "late"] as const).map((c) => ({ value: c, label: CURFEW_FILTER_LABELS[c] })),
+          ]}
+        />
+      </FilterGroup>
+
+      <FilterGroup title="Visitors" description="Allowed leaves out places where visitors must go by 8:00 PM.">
+        <ChipRadio<"allowed">
+          name="visitors"
+          value={value.visitors}
+          onChange={(visitors) => onChange({ visitors })}
+          options={[
+            { value: undefined, label: "Any" },
+            { value: "allowed", label: "Allowed" },
+          ]}
+        />
+      </FilterGroup>
+
+      <FilterGroup title="Street flooding" description="As stated by the landlord. Places that haven't said only show under Any.">
+        <ChipRadio<FloodFilter>
+          name="flood"
+          value={value.flood}
+          onChange={(flood) => onChange({ flood })}
+          options={[
+            { value: undefined, label: "Any" },
+            ...(["never", "ankle"] as const).map((f) => ({ value: f, label: FLOOD_FILTER_LABELS[f] })),
+          ]}
+        />
+      </FilterGroup>
+
+      <FilterGroup title="Floor" description="Upstairs shows places with at least one room above the ground floor.">
+        <ChipRadio<"upstairs">
+          name="floor"
+          value={value.upstairs ? "upstairs" : undefined}
+          onChange={(floor) => onChange({ upstairs: floor ? true : undefined })}
+          options={[
+            { value: undefined, label: "Any" },
+            { value: "upstairs", label: "Upstairs" },
+          ]}
+        />
+      </FilterGroup>
+
       <FilterGroup title="Must have">
         <div className="flex flex-wrap gap-2">
           {FILTER_AMENITIES.map((id) => (
@@ -200,7 +259,7 @@ export function FiltersPanel({ value, onChange }: { value: SearchFilters; onChan
         <SwitchRow
           id="filter-available"
           label="Available now"
-          description="Has at least one room, unit or bedspace open"
+          description="Has at least one room, unit or bedspace open today"
           checked={Boolean(value.availableNow)}
           onChange={(on) => onChange({ availableNow: on || undefined })}
         />

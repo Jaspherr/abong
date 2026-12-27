@@ -9,12 +9,14 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { VERIFICATION_STATUS, VERIFICATION_TYPES } from "@/constants/status"
 import { ReviewSplit } from "@/features/admin/review-split"
 import { useReviewSelection } from "@/features/admin/use-review-selection"
+import { Waiting } from "@/features/admin/waiting"
 import { VerificationReview } from "@/features/admin/verification-review"
 import { AdminPageHeader, HeaderMetric } from "@/features/admin/admin-page-header"
 import { useDocumentTitle } from "@/hooks/use-document-title"
 import { formatNumber, formatRelative } from "@/lib/format"
 import { qk } from "@/lib/query"
 import { cn } from "@/lib/utils"
+import { oldestFirst } from "@/lib/waiting"
 import { verificationService } from "@/services"
 
 type Tab = "pending" | "reviewed"
@@ -44,12 +46,11 @@ function VerificationsPage() {
       tab === "pending" ? item.status === "pending" : item.status !== "pending",
     )
 
-    // Preserve the queue's existing ordering: pending requests are oldest first.
-    return tab === "pending" ? matching.reverse() : matching
+    return tab === "pending" ? oldestFirst(matching, (item) => item.submittedAt) : matching
   }, [data, tab])
 
   const ids = useMemo(() => rows.map((item) => item.id), [rows])
-  const { reviewId, setReview, advance } = useReviewSelection(ids, !isPending)
+  const { reviewId, setReview, advance, arriving } = useReviewSelection(ids, !isPending)
   const open = data?.find((item) => item.id === reviewId) ?? null
 
   return (
@@ -62,6 +63,7 @@ function VerificationsPage() {
             loading={isPending}
             value={isError ? "—" : formatNumber(totals.pending)}
             label="Awaiting review"
+            hasDetail
             detail={isPending || isError ? undefined : `${formatNumber(totals.all)} submitted, ${formatNumber(totals.reviewed)} reviewed`}
           />
         }
@@ -103,6 +105,7 @@ function VerificationsPage() {
             label="Verification review"
             itemId={reviewId}
             open={Boolean(open)}
+            arriving={arriving}
             onClose={() => setReview(null)}
             queue={
               <div className="min-w-0">
@@ -164,9 +167,13 @@ function VerificationsPage() {
                               </span>
                               <span className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
                                 <MetaBadge meta={VERIFICATION_STATUS[item.status]} />
-                                <span className="text-caption tabular-nums text-muted-foreground">
-                                  Submitted {formatRelative(item.submittedAt)}
-                                </span>
+                                {item.status === "pending" ? (
+                                  <Waiting since={item.submittedAt} />
+                                ) : (
+                                  <span className="text-caption tabular-nums text-muted-foreground">
+                                    Submitted {formatRelative(item.submittedAt)}
+                                  </span>
+                                )}
                               </span>
                             </span>
 

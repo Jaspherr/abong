@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { LoaderCircle, MoreHorizontal, ShieldCheck, Users } from "lucide-react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { toast } from "sonner"
 import { Pagination } from "@/components/common/pagination"
 import { MetaBadge, StatusBadge } from "@/components/common/status-badge"
@@ -35,6 +35,7 @@ import { ACCOUNT_STATUS, DECISION_NOTE_MIN, ROLE_LABELS, VERIFICATION_STATUS, ty
 import { AdminPageHeader, HeaderMetric } from "@/features/admin/admin-page-header"
 import { decisionError } from "@/features/admin/decision-error"
 import { useDocumentTitle } from "@/hooks/use-document-title"
+import { useReturnFocus } from "@/hooks/use-return-focus"
 import { useDebouncedValue } from "@/hooks/use-debounced-value"
 import { formatDate, formatNumber, formatRelative } from "@/lib/format"
 import { qk } from "@/lib/query"
@@ -73,12 +74,14 @@ interface AccountActionsProps {
   user: User
   busy: boolean
   onCopyEmail: (email: string) => void
-  onSuspend: (user: User) => void
+  /** Also passes its own button, where focus goes back to. */
+  onSuspend: (user: User, opener: HTMLElement | null) => void
   onReactivate: (user: User) => void
 }
 
 /** Shared actions across compact mobile cards and the desktop directory. */
 function AccountActions({ user, busy, onCopyEmail, onSuspend, onReactivate }: AccountActionsProps) {
+  const button = useRef<HTMLButtonElement>(null)
   if (user.role === "admin") {
     return (
       <span
@@ -95,6 +98,7 @@ function AccountActions({ user, busy, onCopyEmail, onSuspend, onReactivate }: Ac
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
+          ref={button}
           type="button"
           variant="ghost"
           size="icon"
@@ -112,7 +116,7 @@ function AccountActions({ user, busy, onCopyEmail, onSuspend, onReactivate }: Ac
         {user.status === "suspended" || user.status === "deactivated" ? (
           <DropdownMenuItem onSelect={() => onReactivate(user)}>Reactivate account</DropdownMenuItem>
         ) : (
-          <DropdownMenuItem variant="destructive" onSelect={() => onSuspend(user)}>
+          <DropdownMenuItem variant="destructive" onSelect={() => onSuspend(user, button.current)}>
             Suspend account
           </DropdownMenuItem>
         )}
@@ -130,6 +134,8 @@ function UsersPage() {
   const [status, setStatus] = useState<UserQuery["status"]>("all")
   const [page, setPage] = useState(1)
   const [suspending, setSuspending] = useState<User | null>(null)
+  const suspendOpener = useRef<HTMLElement>(null)
+  const returnFocus = useReturnFocus(() => suspendOpener.current)
   const [reason, setReason] = useState("")
   const [reasonError, setReasonError] = useState<string | false>(false)
   const reasonProblem = (value: string) =>
@@ -192,7 +198,10 @@ function UsersPage() {
       user={user}
       busy={setAccount.isPending}
       onCopyEmail={(email) => void copyEmail(email)}
-      onSuspend={startSuspending}
+      onSuspend={(account, opener) => {
+        suspendOpener.current = opener
+        startSuspending(account)
+      }}
       onReactivate={(account) => setAccount.mutate({ user: account, next: "active" })}
     />
   )
@@ -384,7 +393,7 @@ function UsersPage() {
       </section>
 
       <AlertDialog open={Boolean(suspending)} onOpenChange={(open) => !open && !setAccount.isPending && startSuspending(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent {...returnFocus}>
           <AlertDialogHeader>
             <AlertDialogTitle>Suspend {suspending?.name}?</AlertDialogTitle>
             <AlertDialogDescription>

@@ -13,6 +13,8 @@ export const PATHS = {
   home: "/",
   search: "/search",
   listing: (id: string) => `/listing/${id}`,
+  /** One page about a listing to print or send. `room` prices that room instead of the cheapest. */
+  listingSummary: (id: string, room?: string) => `/listing/${id}/summary${room ? `?room=${room}` : ""}`,
   landlordProfile: (id: string) => `/landlord/${id}`,
   schools: "/near",
   near: (slug: string) => `/near/${slug}`,
@@ -24,12 +26,13 @@ export const PATHS = {
   login: "/login",
   register: "/register",
   forgotPassword: "/forgot-password",
+  terms: "/terms",
+  privacy: "/privacy",
   landlord: {
     dashboard: "/landlord/dashboard",
     properties: "/landlord/properties",
     newProperty: "/landlord/properties/new",
     property: (id: string) => `/landlord/properties/${id}`,
-    listings: "/landlord/listings",
     inquiries: "/landlord/inquiries",
     viewings: "/landlord/viewings",
     renters: "/landlord/renters",

@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ExternalLink, Loader2 } from "lucide-react"
-import { useState } from "react"
 import { Link } from "react-router"
 import { toast } from "sonner"
 import { Photo } from "@/components/common/photo"
@@ -8,9 +7,7 @@ import { MetaBadge } from "@/components/common/status-badge"
 import { ErrorState } from "@/components/feedback/states"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Textarea } from "@/components/ui/textarea"
 import { PATHS } from "@/constants/app"
 import {
   DECISION_NOTE_MIN,
@@ -20,15 +17,21 @@ import {
   REPORT_REASONS,
   REPORT_STATUS,
 } from "@/constants/status"
-import { fullAddress, typeLabel } from "@/features/listings/listing-utils"
-import { formatMonths, formatPeso, formatRelative } from "@/lib/format"
+import { fullAddress, priceUnitLong, slotsLine, typeLabel } from "@/features/listings/listing-utils"
+import { SamplePhotoLabel } from "@/features/listings/sample-photo-label"
+import { formatMonths, formatPeso, formatRelative, pluralize } from "@/lib/format"
 import { qk } from "@/lib/query"
 import { adminService } from "@/services"
 import type { ListingStatus, ModerationAction } from "@/types"
 import { decisionError } from "./decision-error"
 import { DecisionHistory } from "./decision-history"
+import { LandlordCase } from "./landlord-case"
+import { NoteStep } from "./note-step"
+import { PhotoUses } from "./photo-uses"
 import { DecisionBar, FactList } from "./review-split"
+import { useNoteStep } from "./use-note-step"
 import { VerificationChecks } from "./verification-checks"
+import { Waiting } from "./waiting"
 
 const ACTION_LABEL: Record<ModerationAction, string> = {
   approve: "Approve",
@@ -36,6 +39,12 @@ const ACTION_LABEL: Record<ModerationAction, string> = {
   reject: "Reject",
   suspend: "Suspend",
   archive: "Archive",
+}
+
+/** The last button of a decision that asks for a note, where the short label could mean the first step again. */
+const CONFIRM_LABEL: Partial<Record<ModerationAction, string>> = {
+  reject: "Reject listing",
+  suspend: "Suspend listing",
 }
 
 const ACTION_TOAST: Record<ModerationAction, string> = {
@@ -53,16 +62,15 @@ const NO_ACTIONS_HELP: Partial<Record<ListingStatus, string>> = {
 
 export function ListingReview({ listingId, onDecided }: { listingId: string; onDecided: () => void }) {
   const client = useQueryClient()
-  const [note, setNote] = useState("")
-  const [noteError, setNoteError] = useState(false)
+  const { asking, ask, close, cancel, actions: actionsRef } = useNoteStep<ModerationAction>()
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: qk.admin.review(listingId),
     queryFn: () => adminService.getListingForReview(listingId),
   })
 
   const moderate = useMutation({
-    mutationFn: (action: ModerationAction) => adminService.moderate(listingId, action, note.trim() || undefined),
-    onSuccess: async (_status, action) => {
+    mutationFn: ({ action, note }: { action: ModerationAction; note?: string }) => adminService.moderate(listingId, action, note),
+    onSuccess: async (_status, { action }) => {
       await Promise.all([
         client.invalidateQueries({ queryKey: ["admin"] }),
         client.invalidateQueries({ queryKey: ["listings"] }),
@@ -70,24 +78,18 @@ export function ListingReview({ listingId, onDecided }: { listingId: string; onD
         client.invalidateQueries({ queryKey: ["places"] }),
       ])
       toast.success(ACTION_TOAST[action])
-      setNote("")
+      close()
       onDecided()
     },
     onError: (error) => toast.error(decisionError(error)),
   })
 
-  const run = (action: ModerationAction) => {
-    if (MODERATION_NEEDS_NOTE.includes(action) && note.trim().length < DECISION_NOTE_MIN) {
-      setNoteError(true)
-      return
-    }
-    moderate.mutate(action)
-  }
+  const run = (action: ModerationAction) => (MODERATION_NEEDS_NOTE.includes(action) ? ask(action) : moderate.mutate({ action }))
 
   if (isError) return <ErrorState onRetry={() => refetch()} />
   if (isPending) return <Skeleton className="m-4 h-96" />
 
-  const { listing, reports, landlordHidden } = data
+  const { listing, reports, landlordHidden, photoUses } = data
   const actions = MODERATION_ACTIONS[listing.status]
 
   return (
@@ -101,7 +103,11 @@ export function ListingReview({ listingId, onDecided }: { listingId: string; onD
             </p>
             <div className="flex flex-wrap items-center gap-2 pt-0.5">
               <MetaBadge meta={LISTING_STATUS[listing.status]} />
-              <span className="text-caption text-muted-foreground">Updated {formatRelative(listing.updatedAt)}</span>
+              {listing.status === "pending-review" ? (
+                <Waiting since={listing.submittedAt ?? listing.updatedAt} />
+              ) : (
+                <span className="text-caption text-muted-foreground">Updated {formatRelative(listing.updatedAt)}</span>
+              )}
             </div>
           </div>
           {/* Only these two statuses have a public page; the others would open "not available". */}
@@ -115,35 +121,45 @@ export function ListingReview({ listingId, onDecided }: { listingId: string; onD
           )}
         </header>
 
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none sm:-mx-5 sm:px-5">
-          {listing.photos.map((p) => (
-            <Photo key={p.id} src={p.src} alt={p.alt} className="aspect-[4/3] w-52 shrink-0 rounded-lg" />
-          ))}
-        </div>
-
-        <section className="space-y-3 border-t border-border pt-5">
-          <h3 className="font-sans text-sm font-semibold">Submitted details</h3>
+        <section aria-label="Submitted details" className="border-t border-border pt-4">
           <FactList>
             <dt>Address</dt>
             <dd>{fullAddress(listing)}</dd>
             <dt>Rent</dt>
             <dd className="tabular">
               {formatPeso(listing.priceFrom)}
-              {listing.priceTo > listing.priceFrom && ` – ${formatPeso(listing.priceTo)}`}
+              {listing.priceTo > listing.priceFrom && ` to ${formatPeso(listing.priceTo)}`} {priceUnitLong(listing.pricingBasis)}
             </dd>
-            <dt>Advance / deposit</dt>
-            <dd>
-              {formatMonths(listing.terms.advanceMonths)} / {formatMonths(listing.terms.depositMonths)}
-            </dd>
+            <dt>Advance</dt>
+            <dd>{formatMonths(listing.terms.advanceMonths)}</dd>
+            <dt>Deposit</dt>
+            <dd>{formatMonths(listing.terms.depositMonths)}</dd>
             <dt>Units</dt>
-            <dd>{listing.units.map((u) => u.name).join(", ") || "None"}</dd>
+            <dd>{listing.units.length ? `${pluralize(listing.units.length, "unit")}: ${listing.units.map((u) => u.name).join(", ")}. ${slotsLine(listing)}` : "None"}</dd>
           </FactList>
+        </section>
+
+        <section aria-label="Photos and description" className="space-y-4 border-t border-border pt-5">
+          <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 scrollbar-none sm:-mx-5 sm:px-5">
+            {listing.photos.map((p) => (
+              <li key={p.id} className="relative shrink-0">
+                <Photo src={p.src} alt={p.alt} className="aspect-[4/3] w-52 rounded-lg" />
+                <SamplePhotoLabel photo={p} className="absolute bottom-2 left-2" />
+              </li>
+            ))}
+          </ul>
           <p className="max-w-prose text-sm leading-relaxed">{listing.description}</p>
+          {listing.photos.length > 0 && <PhotoUses uses={photoUses} sample={listing.photos.some((p) => p.sample)} />}
         </section>
 
         <section className="space-y-3 border-t border-border pt-5">
           <h3 className="font-sans text-sm font-semibold">Landlord verification</h3>
           <VerificationChecks verifications={listing.landlord.verifications} />
+          <LandlordCase landlordId={listing.landlord.id} name={listing.landlord.displayName}>
+            <Button variant="outline" size="sm" className="pointer-coarse:h-11">
+              Open case<span className="sr-only"> for {listing.landlord.displayName}</span>
+            </Button>
+          </LandlordCase>
         </section>
 
         <section className="space-y-3 border-t border-border pt-5">
@@ -185,36 +201,24 @@ export function ListingReview({ listingId, onDecided }: { listingId: string; onD
 
       {actions.length > 0 && (
         <DecisionBar>
-          <div className="space-y-1.5">
-            <Label htmlFor="moderation-note" className="flex-wrap">
-              Note to landlord
-              <span className="font-normal text-muted-foreground">Required to reject, suspend or request changes</span>
-            </Label>
-            <Textarea
-              id="moderation-note"
-              rows={2}
-              className="min-h-16"
-              value={note}
-              onChange={(e) => {
-                setNote(e.target.value)
-                setNoteError(false)
-              }}
-              aria-invalid={noteError}
-              aria-describedby={noteError ? "moderation-note-help" : undefined}
+          {asking ? (
+            <NoteStep
+              label="Note to landlord"
+              hint={`Add a note of at least ${DECISION_NOTE_MIN} characters so the landlord knows what to fix.`}
               placeholder="e.g. “Photos don't match the address. Please upload photos of the actual rooms.”"
+              confirmLabel={CONFIRM_LABEL[asking] ?? ACTION_LABEL[asking]}
+              variant={asking === "request-changes" ? "default" : "destructive"}
+              pending={moderate.isPending}
+              onConfirm={(note) => moderate.mutate({ action: asking, note })}
+              onCancel={cancel}
             />
-            {noteError && (
-              <p id="moderation-note-help" className="text-meta text-destructive">
-                Add a note of at least 10 characters so the landlord knows what to fix.
-              </p>
-            )}
-          </div>
-          <div className="flex flex-wrap justify-end gap-2">
+          ) : (
+          <div ref={actionsRef} className="flex flex-wrap justify-end gap-2">
             {actions.map((action) =>
               action === "archive" ? (
                 <AlertDialog key={action}>
                   <AlertDialogTrigger asChild>
-                    <Button variant="outline" disabled={moderate.isPending}>
+                    <Button variant="outline" className="pointer-coarse:h-11" disabled={moderate.isPending}>
                       Archive
                     </Button>
                   </AlertDialogTrigger>
@@ -234,16 +238,19 @@ export function ListingReview({ listingId, onDecided }: { listingId: string; onD
               ) : (
                 <Button
                   key={action}
+                  data-decision={action}
+                  className="pointer-coarse:h-11"
                   variant={action === "approve" ? "default" : action === "request-changes" ? "outline" : "destructive"}
                   disabled={moderate.isPending}
                   onClick={() => run(action)}
                 >
-                  {moderate.isPending && moderate.variables === action && <Loader2 className="animate-spin" aria-hidden="true" />}
+                  {moderate.isPending && moderate.variables.action === action && <Loader2 className="animate-spin" aria-hidden="true" />}
                   {ACTION_LABEL[action]}
                 </Button>
               ),
             )}
           </div>
+          )}
         </DecisionBar>
       )}
     </>

@@ -8,7 +8,6 @@ import {
 } from "react";
 import {
   ArrowUpRight,
-  BadgeCheck,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -30,9 +29,11 @@ import { splitFeaturedListings } from "@/features/listings/listing-utils";
 import {
   useFeaturedListings,
   useMunicipalities,
+  useOpenings,
   useUniversities,
 } from "@/features/listings/queries";
 import { formatPeso, pluralize } from "@/lib/format";
+import { openLine } from "@/lib/open-slots";
 import { cn } from "@/lib/utils";
 import { places } from "@/services";
 import {
@@ -40,8 +41,8 @@ import {
   FeaturedRow,
   FeaturedSkeleton,
 } from "./featured-listings";
-import { GulfMap } from "./gulf-map";
 import { PropertyTypeIllustration } from "./property-type-illustration";
+import { ProvinceMap } from "./province-map";
 import { searchUrl } from "./search-params";
 import { useIdleShowcase, type ShowcaseDirection } from "./use-idle-showcase";
 
@@ -115,163 +116,105 @@ function SubsectionHeading({
   );
 }
 
-/** Schools displayed as a minimal two-column directory. */
+/** Schools as a ruled directory under the heading, each with the lowest rent around it. */
 export function NearSchoolsSection() {
   const { data, isPending } = useUniversities();
   const schools = data ?? [];
+  const cell =
+    "border-b border-border/70 sm:max-lg:odd:pr-5 sm:max-lg:even:pl-5 lg:px-6 lg:nth-[3n+1]:pl-0 lg:nth-[3n]:pr-0";
 
   return (
     <section
       id="near-schools"
       aria-labelledby="near-schools-title"
-      className={cn("container-page scroll-mt-24", fullScreen, sectionSpacing)}
+      className={cn("container-page scroll-mt-24", sectionSpacing)}
     >
-      <div className="grid grid-cols-1 items-start gap-8 lg:min-h-section-body lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] lg:items-stretch lg:gap-10 xl:grid-cols-[minmax(0,23rem)_minmax(0,1fr)] xl:gap-14">
-        {/* LEFT — SECTION INTRODUCTION */}
-        <div className="min-w-0 lg:self-center">
-          <h2 id="near-schools-title" className="type-display">
+      <SplitSectionIntro
+        titleId="near-schools-title"
+        title={
+          <>
             Live closer.
             <span className="block text-primary">Study easier.</span>
-          </h2>
+          </>
+        }
+        description="Find a place near your campus. Compare nearby rentals and travel distances before you visit."
+      />
 
-          <p className="mt-4 max-w-sm text-sm leading-7 text-muted-foreground">
-            Find a place near your campus. Compare nearby rentals and travel
-            distances before you visit.
-          </p>
-        </div>
-
-        {/* RIGHT — SCHOOL DIRECTORY */}
-        <div className="flex min-w-0 flex-col">
-          {/* Directory header */}
-
-          <SubsectionHeading
-            className="mb-4"
-            label="Find your campus"
-            title="Explore schools nearby"
-            count={
-              !isPending && schools.length > 0
-                ? pluralize(schools.length, "school")
-                : undefined
-            }
-          />
-
-          {/* LOADING */}
-          {isPending ? (
-            <ul
-              className="grid grid-cols-1 sm:grid-cols-2 lg:flex-1 lg:auto-rows-fr"
-              aria-label="Loading schools"
-            >
-              {Array.from({ length: SCHOOL_PREVIEW }, (_, index) => (
-                <li
-                  key={index}
-                  className={cn(
-                    "border-b border-border/70 py-5",
-                    "sm:py-6 sm:odd:pr-5 sm:even:border-l",
-                    "sm:even:pl-5 lg:odd:pr-7 lg:even:pl-7",
-                  )}
-                >
-                  <Skeleton className="h-5 w-3/4" />
-                  <Skeleton className="mt-2 h-3.5 w-1/2" />
-                  <Skeleton className="mt-6 h-4 w-24" />
-                </li>
-              ))}
-            </ul>
-          ) : schools.length === 0 ? (
-            /* EMPTY STATE */
-            <EmptyState
-              compact
-              headingLevel="h3"
-              icon={GraduationCap}
-              title="No schools listed yet"
-              description="School-based browsing will appear here once campus information becomes available."
-              className="border-y border-border"
-            />
-          ) : (
-            /* SCHOOL INDEX */
-            <ul className="grid grid-cols-1 border-t border-border/70 sm:grid-cols-2 lg:flex-1 lg:auto-rows-fr">
-              {schools.slice(0, SCHOOL_PREVIEW).map((school) => (
-                <li
-                  key={school.id}
-                  className={cn(
-                    "group min-w-0 border-b border-border/60",
-                    "sm:odd:pr-5 sm:even:pl-5",
-                    "lg:odd:pr-7 lg:even:pl-7",
-                  )}
-                >
-                  <Link
-                    to={PATHS.near(school.slug)}
-                    className={cn(
-                      "flex h-full min-w-0 flex-col",
-                      "py-5 sm:py-6",
-                      "transition-colors",
-                      "focus-visible:rounded-sm focus-visible:outline-2",
-                      "focus-visible:outline-offset-2 focus-visible:outline-ring",
-                    )}
-                  >
-                    {/* School name and link indicator */}
-                    <div className="flex items-start justify-between gap-4">
-                      <h4 className="line-clamp-2 font-heading text-[1.1rem] font-semibold leading-snug tracking-[-0.025em] text-foreground transition-colors group-hover:text-primary sm:text-[1.2rem]">
-                        {school.shortName}
-                      </h4>
-
-                      <ArrowUpRight
-                        className="mt-0.5 size-4 shrink-0 text-muted-foreground/60 transition-[color,translate] group-hover:text-primary motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5"
-                        strokeWidth={1.6}
-                        aria-hidden="true"
-                      />
-                    </div>
-
-                    {/* Campus and town */}
-                    <p className="mt-2 line-clamp-2 text-xs leading-5 text-muted-foreground sm:text-sm">
-                      {school.campus},{" "}
-                      {places.municipalityName(school.municipalityId)}
-                    </p>
-
-                    {/* Nearby listing count */}
-                    <div className="mt-auto flex items-center gap-2 pt-5">
-                      <span
-                        aria-hidden="true"
-                        className="size-1.5 rounded-full bg-primary/70"
-                      />
-
-                      <span className="text-xs font-medium text-muted-foreground">
-                        Nearby listings
-                      </span>
-
-                      <span className="ml-auto shrink-0 text-xs font-semibold text-foreground tabular-nums">
-                        {pluralize(school.listingCount, "place")}
-                      </span>
-                    </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {/* VIEW ALL SCHOOLS */}
-          {!isPending && schools.length > SCHOOL_PREVIEW && (
-            <div className="flex justify-end pt-5">
+      {isPending ? (
+        <ul
+          className="grid grid-cols-1 border-t border-border/70 sm:grid-cols-2 lg:grid-cols-3"
+          aria-label="Loading schools"
+        >
+          {Array.from({ length: SCHOOL_PREVIEW }, (_, index) => (
+            <li key={index} className={cn("py-6", cell)}>
+              <Skeleton className="h-6 w-3/4" />
+              <Skeleton className="mt-2 h-4 w-1/2" />
+              <Skeleton className="mt-7 h-6 w-32" />
+            </li>
+          ))}
+        </ul>
+      ) : schools.length === 0 ? (
+        <EmptyState
+          compact
+          headingLevel="h3"
+          icon={GraduationCap}
+          title="No schools listed yet"
+          description="School-based browsing will appear here once campus information becomes available."
+          className="border-y border-border"
+        />
+      ) : (
+        <ul className="grid grid-cols-1 border-t border-border/70 sm:grid-cols-2 lg:grid-cols-3">
+          {schools.slice(0, SCHOOL_PREVIEW).map((school) => (
+            <li key={school.id} className={cn("min-w-0", cell)}>
               <Link
-                to={PATHS.schools}
-                className={cn(
-                  "group inline-flex items-center gap-2",
-                  "text-sm font-medium text-foreground",
-                  "transition-colors hover:text-primary",
-                  "focus-visible:rounded-sm focus-visible:outline-2",
-                  "focus-visible:outline-offset-4 focus-visible:outline-ring",
-                )}
+                to={PATHS.near(school.slug)}
+                className="group flex h-full min-w-0 flex-col py-6 focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
-                See all {schools.length} schools
-                <ArrowUpRight
-                  className="size-4 transition-transform motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5"
-                  strokeWidth={1.7}
-                  aria-hidden="true"
-                />
+                <div className="flex items-start justify-between gap-4">
+                  <h3 className="line-clamp-2 type-card-title transition-colors group-hover:text-primary">
+                    {school.shortName}
+                  </h3>
+                  <ArrowUpRight
+                    className="mt-0.5 size-4 shrink-0 text-muted-foreground/60 transition-[color,translate] group-hover:text-primary motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5"
+                    strokeWidth={1.6}
+                    aria-hidden="true"
+                  />
+                </div>
+                <p className="mt-1.5 line-clamp-2 text-meta text-muted-foreground">
+                  {school.campus},{" "}
+                  {places.municipalityName(school.municipalityId)}
+                </p>
+                <p className="mt-auto flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pt-6 text-meta text-muted-foreground tabular-nums">
+                  {school.lowestRent ? (
+                    <span>
+                      From{" "}
+                      <span className="font-display text-price text-foreground">
+                        {formatPeso(school.lowestRent.monthlyRent)}
+                      </span>{" "}
+                      {school.lowestRent.pricing === "per-bed"
+                        ? "per person"
+                        : "per month"}
+                    </span>
+                  ) : (
+                    <span>No places nearby yet</span>
+                  )}
+                  {school.listingCount > 0 && (
+                    <span>{pluralize(school.listingCount, "place")}</span>
+                  )}
+                </p>
               </Link>
-            </div>
-          )}
-        </div>
-      </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {!isPending && schools.length > SCHOOL_PREVIEW && (
+        <p className="mt-6">
+          <Link to={PATHS.schools} className={textLink}>
+            See all {schools.length} schools
+          </Link>
+        </p>
+      )}
     </section>
   );
 }
@@ -283,6 +226,9 @@ export function NearSchoolsSection() {
 export function FeaturedListingsSection() {
   const { data, isPending, isError, refetch } = useFeaturedListings();
   const [lead, ...others] = splitFeaturedListings(data ?? []).rest;
+
+  // The heading promises checked places with rooms open now. With none to show, don't make the promise.
+  if (data && !lead) return null;
 
   return (
     <section
@@ -312,20 +258,6 @@ export function FeaturedListingsSection() {
           <FeaturedSkeleton />
         ) : isError ? (
           <ErrorState onRetry={() => refetch()} />
-        ) : !lead ? (
-          <EmptyState
-            compact
-            headingLevel="h3"
-            icon={BadgeCheck}
-            title="No verified places open right now"
-            description="Verified places with open rooms will appear here. You can still browse everything listed in Pangasinan."
-            action={
-              <Button asChild variant="outline">
-                <Link to={searchUrl({})}>Browse all places</Link>
-              </Button>
-            }
-            className="border-y border-border"
-          />
         ) : (
           <>
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10 xl:gap-14">
@@ -390,12 +322,18 @@ export function TownsSection() {
               </p>
             </div>
             <span className="text-caption text-muted-foreground">
-              Positions are approximate
+              Simplified map, approximate positions
             </span>
           </div>
 
-          <figure className="overflow-hidden rounded-2xl border border-border bg-pan">
-            <GulfMap towns={data ?? []} />
+          <figure
+            aria-label="Map of Pangasinan"
+            className="overflow-hidden rounded-2xl border border-border bg-pan"
+          >
+            <ProvinceMap towns={data ?? []} />
+            <figcaption className="border-t border-border bg-card px-4 py-2.5 text-caption text-muted-foreground">
+              Each light is a town. The bigger it is and the higher it stands, the more slots are open today.
+            </figcaption>
           </figure>
         </div>
 
@@ -566,6 +504,7 @@ export function CategoriesSection() {
     holdProps,
   } = useIdleShowcase(PROPERTY_TYPE_ORDER);
 
+  const { data: openings } = useOpenings();
   const swipeProps = useSwipe(step);
   const hoverPick = useHoverIntent(showIndex);
   const railRef = useRef<HTMLOListElement>(null);
@@ -627,6 +566,7 @@ export function CategoriesSection() {
               type={activeType}
               gentle={auto}
               direction={direction}
+              open={openings}
               className="w-full max-w-136 lg:max-w-170"
             />
           </div>
@@ -672,9 +612,13 @@ export function CategoriesSection() {
                   <p className="mt-3 max-w-sm text-lead text-muted-foreground">
                     {property.description}
                   </p>
+                  {/* Holds two lines while loading, so nothing below it moves. */}
+                  <p className="mt-4 min-h-[2lh] max-w-sm text-body font-semibold">
+                    {openings && openLine(type, openings[type])}
+                  </p>
                   <Link
                     to={searchUrl({ types: [type] })}
-                    className="group mt-6 inline-flex items-center gap-2 border-b border-ink/25 pb-1 text-body font-semibold transition-colors hover:border-primary hover:text-primary sm:mt-8"
+                    className="group mt-6 inline-flex items-center gap-2 border-b border-ink/25 pb-1 text-body font-semibold transition-colors hover:border-primary hover:text-primary"
                   >
                     Explore {property.plural.toLowerCase()}
                     <ArrowUpRight
@@ -884,7 +828,7 @@ export function TrustSection() {
           <div className="min-w-0">
             <h2 id="trust-title" className="max-w-[19ch] type-display">
               Renting from a stranger takes trust.
-              <span className="block text-mango">Check first.</span>
+              <span className="block text-white/75">Check first.</span>
             </h2>
           </div>
 
@@ -905,7 +849,7 @@ export function TrustSection() {
         <div className="pt-8 sm:pt-10">
           <SubsectionHeading
             className="mb-6"
-            labelClassName="text-mango"
+            labelClassName="text-white/75"
             label="The essentials"
             title="Know what to look out for."
           />
@@ -922,7 +866,7 @@ export function TrustSection() {
           </ul>
         </div>
 
-        <div className="mt-10 flex flex-col gap-5 rounded-2xl bg-mango-soft p-5 text-mango-foreground sm:p-7 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
+        <div className="mt-10 flex flex-col gap-5 rounded-2xl bg-secondary p-5 text-secondary-foreground sm:p-7 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
           <div className="flex min-w-0 items-start gap-4">
             <ShieldAlert
               className="mt-0.5 size-6 shrink-0"

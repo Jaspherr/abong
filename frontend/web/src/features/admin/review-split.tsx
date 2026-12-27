@@ -1,6 +1,7 @@
-import type { ReactNode } from "react"
+import { useEffect, useRef, type ReactNode } from "react"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { useIsDesktop } from "@/hooks/use-media-query"
+import { useReturnFocus } from "@/hooks/use-return-focus"
 import { cn } from "@/lib/utils"
 
 /**
@@ -14,6 +15,7 @@ export function ReviewSplit({
   queue,
   detail,
   open,
+  arriving = false,
   onClose,
 }: {
   label: string
@@ -23,20 +25,38 @@ export function ReviewSplit({
   detail: ReactNode
   /** Whether an item is selected, which opens the sheet on small screens. */
   open: boolean
+  /** The item follows a decision on the one before it, so it slides up and takes the focus the old buttons had. */
+  arriving?: boolean
   onClose: () => void
 }) {
   const split = useIsDesktop()
+  const pane = useRef<HTMLElement>(null)
+  const returnFocus = useReturnFocus()
+
+  useEffect(() => {
+    if (arriving) pane.current?.focus({ preventScroll: true })
+  }, [arriving, itemId])
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:h-[max(26rem,calc(100svh-var(--header-height)-15rem))] lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
       <div className="relative min-w-0 self-start overflow-hidden rounded-xl border border-border bg-card lg:max-h-full lg:overflow-y-auto lg:overscroll-contain">{queue}</div>
       {split ? (
-        <section key={itemId ?? "none"} aria-label={label} className="relative min-h-0 min-w-0 overflow-y-auto overscroll-contain rounded-xl border border-border bg-card">
+        <section
+          key={itemId ?? "none"}
+          ref={pane}
+          tabIndex={-1}
+          aria-label={label}
+          data-arriving={arriving || undefined}
+          className={cn(
+            "relative min-h-0 min-w-0 overflow-y-auto overscroll-contain rounded-xl border border-border bg-card outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            arriving && "motion-safe:animate-in motion-safe:duration-200 motion-safe:ease-soft motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-4",
+          )}
+        >
           {detail}
         </section>
       ) : (
         <Sheet open={open} onOpenChange={(next) => !next && onClose()}>
-          <SheetContent className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-xl">
+          <SheetContent {...returnFocus} className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-xl">
             <SheetTitle className="sr-only">{label}</SheetTitle>
             <SheetDescription className="sr-only">Details and decisions for the selected item</SheetDescription>
             <div className="min-h-0 flex-1 overflow-y-auto">{detail}</div>

@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils"
 
 const PALETTE = [
   "bg-[#d7ebe8] text-[#0a4d4f]",
-  "bg-[#fdebc8] text-[#6b4500]",
+  "bg-[#e8e5e0] text-[#4b463d]",
   "bg-[#e3e8f4] text-[#2b4170]",
   "bg-[#f2e1dc] text-[#7a3424]",
   "bg-[#e6eedc] text-[#3d5520]",

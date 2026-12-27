@@ -31,7 +31,7 @@ export function LineTabs<T extends string>({
               value={tab.value}
               // The content below changes in place, so there is no tab panel to point at.
               aria-controls={undefined}
-              className="h-auto flex-none gap-2 rounded-none px-0 pt-1 pb-3 text-muted-foreground after:bg-primary group-data-horizontal/tabs:after:bottom-0 data-active:font-semibold data-active:text-foreground"
+              className="h-auto flex-none gap-2 rounded-none px-0 pt-1 pb-3 pointer-coarse:pt-2.5 text-muted-foreground after:bg-primary group-data-horizontal/tabs:after:bottom-0 data-active:font-semibold data-active:text-foreground"
             >
               {tab.label}
               {tab.count !== undefined && (

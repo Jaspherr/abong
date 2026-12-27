@@ -15,11 +15,14 @@ const page = (load: () => Promise<{ Component: React.ComponentType }>) => ({ laz
 const publicRoutes: RouteObject[] = [
   { index: true, ...page(() => import("@/pages/public/home-page")) },
   { path: "listing/:id", ...page(() => import("@/pages/public/listing-page")) },
+  { path: "listing/:id/summary", ...page(() => import("@/pages/public/listing-summary-page")) },
   { path: "landlord/:id", ...page(() => import("@/pages/public/landlord-profile-page")) },
   { path: "near", ...page(() => import("@/pages/public/schools-page")) },
   { path: "near/:slug", ...page(() => import("@/pages/public/university-page")) },
   { path: "for-landlords", ...page(() => import("@/pages/public/for-landlords-page")) },
   { path: "safety", ...page(() => import("@/pages/public/safety-page")) },
+  { path: "terms", ...page(() => import("@/pages/public/terms-page")) },
+  { path: "privacy", ...page(() => import("@/pages/public/privacy-page")) },
   {
     Component: AccountLayout,
     children: [
@@ -44,7 +47,8 @@ const landlordRoutes: RouteObject[] = [
   { path: "properties", ...page(() => import("@/pages/landlord/properties-page")) },
   { path: "properties/new", ...page(() => import("@/pages/landlord/property-new-page")) },
   { path: "properties/:id", ...page(() => import("@/pages/landlord/property-detail-page")) },
-  { path: "listings", ...page(() => import("@/pages/landlord/listings-page")) },
+  // Listings were a second view of the same properties. Old links still work.
+  { path: "listings", element: <Navigate to="/landlord/properties" replace /> },
   { path: "inquiries", ...page(() => import("@/pages/landlord/inquiries-page")) },
   { path: "viewings", ...page(() => import("@/pages/landlord/viewings-page")) },
   { path: "renters", ...page(() => import("@/pages/landlord/renters-page")) },

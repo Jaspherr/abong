@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test"
 
 const PORT = 4317
+const RULES = /[\\/]rules[\\/]/
 
 export default defineConfig({
   testDir: "./e2e",
@@ -15,8 +16,10 @@ export default defineConfig({
     channel: process.env.PW_CHANNEL ?? "chrome",
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
-    { name: "mobile", use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } } },
+    // Date, availability and house-rule logic, tested directly without a page.
+    { name: "rules", testMatch: RULES },
+    { name: "desktop", testIgnore: RULES, use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
+    { name: "mobile", testIgnore: RULES, use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } } },
   ],
   webServer: {
     // Tests run against the production build: closer to what ships and free of dev-compile latency.

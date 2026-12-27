@@ -1,5 +1,4 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
-import { History } from "lucide-react"
 import { useState } from "react"
 import { LineTabs } from "@/components/common/line-tabs"
 import { Pagination } from "@/components/common/pagination"
@@ -71,7 +70,6 @@ function AuditPage() {
           <div className="border-b border-border/80 py-8">
             <EmptyState
               compact
-              icon={History}
               title={area === "all" ? "No decisions yet" : `No ${AUDIT_AREAS[area].toLowerCase()} decisions yet`}
               description="Approvals, rejections, suspensions and report outcomes appear here as they're made."
             />

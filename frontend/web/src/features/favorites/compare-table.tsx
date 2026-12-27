@@ -1,20 +1,25 @@
 import { MessageSquare } from "lucide-react"
 import type { ReactNode } from "react"
 import { Link } from "react-router"
-import { Photo } from "@/components/common/photo"
+import { ListingCover } from "@/features/listings/listing-cover"
 import { Button } from "@/components/ui/button"
 import { PATHS } from "@/constants/app"
 import { GENDER_POLICIES, VISITOR_POLICIES } from "@/constants/listing"
 import { InquiryDialog } from "@/features/inquiries/inquiry-dialog"
-import { availabilitySummary, distanceLine, moveInEstimate, priceUnit, typeLabel } from "@/features/listings/listing-utils"
+import { availabilitySummary, distanceLine, priceUnit, typeLabel } from "@/features/listings/listing-utils"
+import { useListingNotes } from "@/features/listings/use-device-lists"
+import { floodAnswers } from "@/lib/flood"
 import { formatMonths, formatPeso } from "@/lib/format"
+import { moveInEstimate } from "@/lib/move-in"
 import type { Listing } from "@/types"
 
 interface Row {
   label: string
   cell: (listing: Listing) => ReactNode
-  /** Numeric value used to mark the cheapest option in the row (only when every listing is priced the same way). */
-  lowest?: (listing: Listing) => number
+  /** Value used to mark the lowest option in the row. Undefined when the places can't be compared by it. */
+  lowest?: (listing: Listing) => number | undefined
+  /** What the lowest option is called. Only rent rows need every place to be priced the same way. */
+  flag?: { label: string; anyPricing: boolean }
 }
 
 const yesNo = (on: boolean, yes: string, no: string) => (on ? yes : <span className="text-muted-foreground">{no}</span>)
@@ -43,18 +48,27 @@ const ROWS: Row[] = [
   { label: "Type", cell: (l) => `${typeLabel(l)}, ${GENDER_POLICIES[l.genderPolicy].toLowerCase()}` },
   { label: "Minimum stay", cell: (l) => formatMonths(l.terms.minimumStayMonths) },
   { label: "Utilities", cell: (l) => yesNo(l.terms.utilitiesIncluded, "Included", "Not all included") },
-  { label: "Curfew", cell: (l) => l.rules.curfew ?? "None" },
+  { label: "Curfew", cell: (l) => l.rules.curfew ?? (l.rules.curfew === null ? "No curfew" : <span className="text-muted-foreground">Not stated</span>) },
   { label: "Visitors", cell: (l) => VISITOR_POLICIES[l.rules.visitors] },
   { label: "Private CR", cell: (l) => yesNo(l.units.some((u) => u.privateCr), "Some rooms", "Shared only") },
   { label: "Aircon", cell: (l) => yesNo(l.units.some((u) => u.aircon), "Some rooms", "Fan only") },
-  { label: "Distance", cell: (l) => distanceLine(l)?.text ?? <span className="text-muted-foreground">Not mapped</span> },
+  { label: "Street flooding", cell: (l) => (l.flood?.street ? `${floodAnswers(l.flood).street}, says the landlord` : <span className="text-muted-foreground">Not stated</span>) },
+  {
+    label: "Distance",
+    cell: (l) => distanceLine(l)?.text ?? <span className="text-muted-foreground">Not mapped</span>,
+    // Without a chosen place, each one is measured from a different school.
+    lowest: (l) => l.anchorDistance?.distanceKm,
+    flag: { label: "Nearest", anyPricing: true },
+  },
   { label: "Verified", cell: (l) => yesNo(l.isVerified, "Verified", "Not yet") },
 ]
 
 /** Side-by-side view of saved places: the facts renters weigh, one row each. */
 export function CompareTable({ listings }: { listings: Listing[] }) {
+  const notes = useListingNotes()
   return (
-    <div className="overflow-x-auto rounded-2xl border border-border bg-card">
+    // Positioned, so the hidden text inside scrolls with the table instead of widening the page.
+    <div className="relative overflow-x-auto rounded-2xl border border-border bg-card">
       <table className="w-full min-w-[36rem] border-collapse text-left text-sm">
         <caption className="sr-only">Comparison of {listings.length} saved places</caption>
         <thead>
@@ -62,8 +76,8 @@ export function CompareTable({ listings }: { listings: Listing[] }) {
             <td className="sticky left-0 z-10 w-36 bg-card p-4" />
             {listings.map((l) => (
               <th key={l.id} scope="col" className="min-w-44 p-4 align-top font-normal">
-                <Link to={PATHS.listing(l.id)} className="group block space-y-2">
-                  <Photo src={l.photos[0]?.src} alt="" className="aspect-[3/2] rounded-lg" />
+                <Link to={PATHS.listing(l.id)} viewTransition className="group block space-y-2">
+                  <ListingCover listing={l} travels alt="" className="aspect-[3/2] rounded-lg" />
                   <span className="line-clamp-2 font-semibold underline underline-offset-4 decoration-transparent transition-colors group-hover:decoration-current">{l.name}</span>
                 </Link>
               </th>
@@ -74,8 +88,8 @@ export function CompareTable({ listings }: { listings: Listing[] }) {
           {ROWS.map((row) => {
             // Per-person and whole-unit prices aren't comparable, so only mark "lowest" when every place is priced the same way.
             const sameBasis = new Set(listings.map((l) => l.pricingBasis)).size === 1
-            const values = row.lowest && sameBasis ? listings.map(row.lowest) : []
-            const min = values.length ? Math.min(...values) : null
+            const values = row.lowest && (sameBasis || row.flag?.anyPricing) ? listings.map(row.lowest).filter((v) => v !== undefined) : []
+            const min = values.length === listings.length ? Math.min(...values) : null
             // Only worth flagging when the options actually differ.
             const flag = min !== null && values.some((v) => v !== min)
             return (
@@ -87,13 +101,25 @@ export function CompareTable({ listings }: { listings: Listing[] }) {
                   <td key={l.id} className="p-4 align-top tabular">
                     {row.cell(l)}
                     {flag && values[i] === min && (
-                      <span className="mt-1 block text-xs font-semibold text-success">Lowest</span>
+                      <span className="mt-1 block text-xs font-semibold text-success">{row.flag?.label ?? "Lowest"}</span>
                     )}
                   </td>
                 ))}
               </tr>
             )
           })}
+          {listings.some((l) => notes[l.id]) && (
+            <tr className="border-b border-border">
+              <th scope="row" className="sticky left-0 z-10 bg-card p-4 align-top font-medium text-muted-foreground">
+                Your note
+              </th>
+              {listings.map((l) => (
+                <td key={l.id} className="p-4 align-top break-words whitespace-pre-line">
+                  {notes[l.id] ?? <span className="text-muted-foreground">None</span>}
+                </td>
+              ))}
+            </tr>
+          )}
           <tr>
             <td className="sticky left-0 z-10 bg-card p-4" />
             {listings.map((l) => (

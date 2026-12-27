@@ -3,7 +3,6 @@ import {
   ArrowUpRight,
   Bookmark,
   Columns3,
-  Heart,
   LayoutGrid,
   MessageSquare,
   Search,
@@ -11,6 +10,7 @@ import {
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
+import { LineHouse } from "@/components/common/line-house";
 import { ErrorState } from "@/components/feedback/states";
 import { ListingGridSkeleton } from "@/components/feedback/skeletons";
 import { Button } from "@/components/ui/button";
@@ -24,6 +24,8 @@ import {
 
 import { PATHS } from "@/constants/app";
 import { CompareTable } from "@/features/favorites/compare-table";
+import { MyPlacePicker } from "@/features/discovery/my-place";
+import { useMyPlace } from "@/features/discovery/use-my-place";
 import { SavedSearchList } from "@/features/favorites/saved-searches";
 import {
   useFavorites,
@@ -31,12 +33,15 @@ import {
 } from "@/features/favorites/use-favorites";
 import { InquiryDialog } from "@/features/inquiries/inquiry-dialog";
 import { ListingCard } from "@/features/listings/listing-card";
+import { PrivateNote } from "@/features/listings/private-note";
+import { RecentlyViewed } from "@/features/listings/recently-viewed";
 import { useListings } from "@/features/listings/queries";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { formatRelative, pluralize } from "@/lib/format";
+import { moveInEstimate } from "@/lib/move-in";
 import { cn } from "@/lib/utils";
 
-type Sort = "saved" | "price-asc" | "price-desc";
+type Sort = "saved" | "price-asc" | "price-desc" | "move-in" | "distance";
 type View = "grid" | "compare";
 
 function FavoritesPage() {
@@ -54,6 +59,7 @@ function FavoritesPage() {
 
   const [sort, setSort] = useState<Sort>("saved");
   const [view, setView] = useState<View>("grid");
+  const { place: myPlace } = useMyPlace();
 
   // ----------------------------------------------------------
   // SAVED LISTING DATA
@@ -83,6 +89,20 @@ function FavoritesPage() {
       return [...list].sort((a, b) => b.priceFrom - a.priceFrom);
     }
 
+    if (sort === "move-in") {
+      return [...list].sort(
+        (a, b) => moveInEstimate(a).total - moveInEstimate(b).total,
+      );
+    }
+
+    if (sort === "distance") {
+      return [...list].sort(
+        (a, b) =>
+          (a.anchorDistance?.distanceKm ?? 0) -
+          (b.anchorDistance?.distanceKm ?? 0),
+      );
+    }
+
     return [...list].sort(
       (a, b) =>
         Date.parse(savedAt.get(b.id) ?? "") -
@@ -90,7 +110,12 @@ function FavoritesPage() {
     );
   }, [listings.data, sort, savedAt]);
 
-  const loading = favorites.isPending || (ids.length > 0 && listings.isPending);
+  // Until the first places arrive, the query holds an empty list from before the ids were known.
+  const loading =
+    favorites.isPending ||
+    (ids.length > 0 &&
+      (listings.isPending ||
+        (listings.isPlaceholderData && listings.data.length === 0)));
 
   const settled = !loading && listings.isSuccess && !listings.isPlaceholderData;
 
@@ -247,7 +272,7 @@ function FavoritesPage() {
                 >
                   <SelectTrigger
                     aria-label="Sort saved places"
-                    className="h-10 w-[155px] rounded-lg border-border bg-card text-xs font-medium sm:w-42"
+                    className="h-10 w-46 rounded-lg border-border bg-card text-xs font-medium"
                   >
                     <SelectValue />
                   </SelectTrigger>
@@ -258,6 +283,12 @@ function FavoritesPage() {
                     <SelectItem value="price-asc">Lowest rent</SelectItem>
 
                     <SelectItem value="price-desc">Highest rent</SelectItem>
+
+                    <SelectItem value="move-in">Lowest move-in cost</SelectItem>
+
+                    {myPlace && (
+                      <SelectItem value="distance">Nearest</SelectItem>
+                    )}
                   </SelectContent>
                 </Select>
               </div>
@@ -268,7 +299,7 @@ function FavoritesPage() {
               UNAVAILABLE LISTING NOTICE
           ============================================= */}
           {unavailable.length > 0 && (
-            <div className="mb-7 flex flex-col gap-4 border-l-[3px] border-warning bg-warning/5 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mb-7 flex flex-col gap-4 border-l-[3px] border-foreground/40 bg-muted px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-foreground">
                   {unavailable.length === 1
@@ -299,7 +330,7 @@ function FavoritesPage() {
               COLLECTION CONTENT
           ============================================= */}
           {loading ? (
-            <ListingGridSkeleton count={3} />
+            <ListingGridSkeleton count={3} className="min-h-svh content-start" />
           ) : favorites.isError || listings.isError ? (
             <ErrorState
               onRetry={() => {
@@ -314,21 +345,7 @@ function FavoritesPage() {
             <div className="grid min-h-[25rem] overflow-hidden border-y border-border bg-muted/20 sm:grid-cols-[0.8fr_1.2fr]">
               {/* Minimal illustration */}
               <div className="relative flex min-h-56 items-center justify-center overflow-hidden bg-muted/50 p-8 sm:min-h-full">
-                <div
-                  aria-hidden="true"
-                  className="relative flex size-36 items-center justify-center border border-border/80 bg-background sm:size-44"
-                >
-                  <Heart
-                    className="size-16 text-primary/30 sm:size-20"
-                    strokeWidth={0.9}
-                  />
-
-                  <span className="absolute -bottom-3 -right-3 flex size-11 items-center justify-center bg-primary text-primary-foreground">
-                    <span className="font-display text-sm font-semibold tabular-nums">
-                      00
-                    </span>
-                  </span>
-                </div>
+                <LineHouse className="w-44 text-muted-foreground sm:w-56" />
 
                 <span className="absolute bottom-5 left-5 text-caption font-semibold text-muted-foreground">
                   Your collection
@@ -390,15 +407,15 @@ function FavoritesPage() {
                   </h3>
                 </div>
 
-                <p className="max-w-xs text-xs leading-5 text-muted-foreground">
-                  Review your saved properties side by side before contacting a
-                  landlord.
-                </p>
+                <div className="w-full max-w-xs space-y-1.5">
+                  <p className="text-xs font-medium" aria-hidden="true">
+                    Measure distances from
+                  </p>
+                  <MyPlacePicker />
+                </div>
               </div>
 
-              <div className="min-w-0 overflow-x-auto">
-                <CompareTable listings={sorted} />
-              </div>
+              <CompareTable listings={sorted} />
             </div>
           ) : (
             /* ==========================================
@@ -439,9 +456,16 @@ function FavoritesPage() {
                       </Button>
                     </InquiryDialog>
                   </div>
+                  <div className="mt-2">
+                    <PrivateNote listingId={listing.id} />
+                  </div>
                 </li>
               ))}
             </ul>
+          )}
+
+          {favorites.isSuccess && (
+            <RecentlyViewed saved={ids} className="mt-12 border-t border-border pt-8" />
           )}
 
           {/* Bottom detail */}

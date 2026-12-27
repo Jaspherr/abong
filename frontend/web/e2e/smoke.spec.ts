@@ -92,7 +92,6 @@ test("every landlord page opens under the shared header", async ({ page }) => {
     ["/landlord/properties", "Properties and units"],
     ["/landlord/properties/new", "Add a property"],
     ["/landlord/properties/santos-boarding-house", "Santos Boarding House"],
-    ["/landlord/listings", "Listings"],
     ["/landlord/inquiries", "Inquiries"],
     ["/landlord/viewings", "Viewing requests"],
     ["/landlord/verification", "Verification"],
@@ -174,7 +173,7 @@ test("landlord can confirm, reschedule and decline viewing requests", async ({ p
   await expect(row("Nicole Perez")).toBeVisible()
 })
 
-test("landlord can search and filter properties and listings", async ({ page }) => {
+test("landlord can search, filter and confirm properties", async ({ page }) => {
   await signInAs(page, "landlord")
   await page.goto("/landlord/properties")
   await page.getByRole("searchbox", { name: "Search properties" }).fill("annex")
@@ -183,12 +182,13 @@ test("landlord can search and filter properties and listings", async ({ page }) 
   await page.getByRole("tab", { name: /Live/ }).click()
   await expect(page.getByText("No properties match")).toBeVisible()
 
-  await page.goto("/landlord/listings")
-  await page.getByRole("button", { name: "Confirm availability for Santos Boarding House" }).click()
+  await page.goto("/landlord/properties")
+  await page.getByRole("button", { name: "Actions for Santos Boarding House" }).click()
+  await page.getByRole("menuitem", { name: "Confirm availability" }).click()
   await expect(page.getByText("Availability confirmed for Santos Boarding House")).toBeVisible()
   await page.getByRole("tab", { name: /Drafts and archived/ }).click()
-  await expect(page.getByText("Santos Annex")).toBeVisible()
-  await expect(page.getByText("Santos Boarding House")).toHaveCount(0)
+  await expect(page.getByRole("heading", { name: "Santos Annex" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Santos Boarding House" })).toHaveCount(0)
 })
 
 test("landlord can add a property, then edit and archive it", async ({ page }) => {
@@ -285,7 +285,9 @@ test("rejecting a listing needs a note, then the review moves on", async ({ page
   await signInAs(page, "admin")
   await page.goto("/admin/listings?review=lingayen-beach-apartment")
   await page.getByRole("button", { name: "Reject" }).click()
-  await expect(page.getByText("Add a note of at least 10 characters")).toBeVisible()
+  // Sending it without a note says what's needed and changes nothing.
+  await page.getByRole("button", { name: "Reject listing" }).click()
+  await expect(page.getByRole("alert").filter({ hasText: "Add a note of at least 10 characters" })).toBeVisible()
   await page.getByLabel("Note to landlord").fill("Photos don't match the address.")
   await page.getByRole("button", { name: "Reject" }).click()
   await expect(page.getByText("Listing rejected")).toBeVisible()
@@ -365,6 +367,7 @@ test("admin works a report from investigating to resolved", async ({ page }) => 
     await start.click()
     await expect(page.getByText("Report investigating")).toBeVisible()
   }
+  await page.getByRole("button", { name: "Mark resolved" }).click()
   await page.getByLabel("Resolution note").fill("Checked with the landlord and corrected the listing.")
   await page.getByRole("button", { name: "Mark resolved" }).click()
   await expect(page.getByText("Report resolved")).toBeVisible()
@@ -409,8 +412,9 @@ test.describe("admin accountability", () => {
     const note = "Photos show a different building from the address."
     await signInAs(page, "admin")
     await page.goto("/admin/listings?review=lingayen-beach-apartment")
-    await page.getByLabel("Note to landlord").fill(note)
     await page.getByRole("button", { name: "Reject" }).click()
+    await page.getByLabel("Note to landlord").fill(note)
+    await page.getByRole("button", { name: "Reject listing" }).click()
     await expect(page.getByText("Listing rejected")).toBeVisible()
 
     // The listing's own history shows the decision.
@@ -458,7 +462,8 @@ test.describe("admin accountability", () => {
     const reports = page.getByRole("list", { name: "Reports" })
     await reports.getByRole("button").first().click()
     await page.getByRole("button", { name: "Dismiss" }).click()
-    await expect(page.getByText("Add a note of at least 10 characters saying what you found.")).toBeVisible()
+    await page.getByRole("button", { name: "Dismiss report" }).click()
+    await expect(page.getByRole("alert").filter({ hasText: "Add a note of at least 10 characters saying what you found." })).toBeVisible()
     await expect(page.getByText("Report dismissed")).toHaveCount(0)
 
     await page.getByLabel("Resolution note").fill("Duplicate of an earlier report, already handled.")
@@ -492,7 +497,7 @@ test.describe("admin accountability", () => {
 
 /** Waits for the demo database to reach storage, so a change survives the next page load. */
 async function savedContains(page: Page, text: string) {
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("abong:demo-db:v1") ?? "")).toContain(text)
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("abong:demo-db:v4") ?? "")).toContain(text)
 }
 
 /** The same, for one account. Seed data already holds other suspended records, so a text match isn't enough. */
@@ -500,7 +505,7 @@ async function savedAccountStatus(page: Page, userId: string, status: string) {
   await expect
     .poll(() =>
       page.evaluate((id) => {
-        const db = JSON.parse(localStorage.getItem("abong:demo-db:v1") ?? "{}") as { users?: Array<{ id: string; status: string }> }
+        const db = JSON.parse(localStorage.getItem("abong:demo-db:v4") ?? "{}") as { users?: Array<{ id: string; status: string }> }
         return db.users?.find((user) => user.id === id)?.status
       }, userId),
     )
@@ -530,8 +535,9 @@ test("a moderation note reaches the landlord, and approval clears it", async ({ 
   const note = "Photos don't match the address."
   await signInAs(page, "admin")
   await page.goto("/admin/listings?review=santos-boarding-house")
-  await page.getByLabel("Note to landlord").fill(note)
   await page.getByRole("button", { name: "Suspend" }).click()
+  await page.getByLabel("Note to landlord").fill(note)
+  await page.getByRole("button", { name: "Suspend listing" }).click()
   await expect(page.getByText("Listing suspended")).toBeVisible()
   await savedContains(page, note.slice(0, 12))
 
@@ -1096,10 +1102,10 @@ test("each role sees its own links before the profile icon, and switching update
   await page.getByRole("menuitem", { name: "Switch demo role" }).click()
   await page.getByRole("menuitem", { name: "Landlord" }).click()
   await expect(page).toHaveURL(/\/landlord\/dashboard/)
-  await expectAccountNav(page, "Your properties", ["Dashboard", "Properties", "Listings", "Inquiries", "Viewings", "Renters"])
+  await expectAccountNav(page, "Your properties", ["Dashboard", "Properties", "Inquiries", "Viewings", "Renters"])
 
   await page.goto("/search")
-  await expectAccountNav(page, "Your properties", ["Dashboard", "Properties", "Listings", "Inquiries", "Viewings", "Renters"])
+  await expectAccountNav(page, "Your properties", ["Dashboard", "Properties", "Inquiries", "Viewings", "Renters"])
   await expect(header.getByRole("navigation", { name: "Your rentals" })).toHaveCount(0)
 
   await header.getByRole("button", { name: /Demo menu for/ }).click()
@@ -1114,7 +1120,7 @@ test("each role sees its own links before the profile icon, and switching update
 test("the header keeps every link on one line at the narrowest desktop width", async ({ page, isMobile }) => {
   test.skip(isMobile, "The desktop bar only shows at 1024px and up.")
   await page.setViewportSize({ width: 1024, height: 700 })
-  for (const [role, nav, count] of [["renter", "Your rentals", 4], ["landlord", "Your properties", 6], ["admin", "Admin", 5]] as const) {
+  for (const [role, nav, count] of [["renter", "Your rentals", 4], ["landlord", "Your properties", 5], ["admin", "Admin", 5]] as const) {
     await signInAs(page, role)
     await page.goto("/search")
     const header = page.getByRole("banner")
@@ -1213,8 +1219,9 @@ test("listing shows the estimated move-in cost", async ({ page }) => {
   await page.goto("/listing/santos-boarding-house")
   const costs = page.getByRole("region", { name: "Rent and move-in costs" })
   // Lowest open bed is ₱2,500 with 1 month advance and 1 month deposit.
-  await expect(costs.getByText("Estimated move-in cost")).toBeVisible()
-  await expect(costs.getByText("₱5,000", { exact: true })).toBeVisible()
+  const firstPayment = costs.locator("dl > div").filter({ has: page.getByText("First payment", { exact: true }) })
+  await expect(firstPayment).toContainText("Estimated")
+  await expect(firstPayment.getByText("₱5,000", { exact: true })).toBeVisible()
 })
 
 test("renter can compare saved places side by side", async ({ page }) => {
@@ -1381,6 +1388,6 @@ test("deleting a review doesn't reopen the stay or viewing for a new one", async
   await expect(page.getByRole("button", { name: "Review the viewing" })).toHaveCount(0)
 
   await page.goto("/viewings")
-  await page.getByRole("button", { name: /History/ }).click()
+  await page.getByRole("button", { name: /Past/ }).click()
   await expect(page.getByRole("button", { name: "Review the viewing" })).toHaveCount(0)
 })

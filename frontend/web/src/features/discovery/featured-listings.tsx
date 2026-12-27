@@ -1,10 +1,10 @@
 import { BadgeCheck, CalendarClock, Footprints } from "lucide-react"
 import { Link } from "react-router"
 
-import { Photo } from "@/components/common/photo"
 import { Skeleton } from "@/components/ui/skeleton"
 import { PATHS } from "@/constants/app"
 import { FavoriteButton } from "@/features/favorites/favorite-button"
+import { CoverLabel, ListingCover } from "@/features/listings/listing-cover"
 import {
   amenityPreview,
   amenityShort,
@@ -12,12 +12,12 @@ import {
   availabilitySummary,
   distanceLine,
   locationLabel,
-  moveInEstimate,
   priceUnit,
   priceUnitLong,
   typeLabel,
 } from "@/features/listings/listing-utils"
-import { formatDate, formatPeso, isAvailabilityStale, pluralize } from "@/lib/format"
+import { formatDate, formatPeso, pluralize } from "@/lib/format"
+import { moveInEstimate } from "@/lib/move-in"
 import { cn } from "@/lib/utils"
 import type { Listing } from "@/types"
 
@@ -51,11 +51,10 @@ function DistanceLine({ listing }: { listing: Listing }) {
   )
 }
 
-/** What's open, and when the landlord last said so. */
+/** What's open, and when the landlord last said so. Featured places are always confirmed recently. */
 function AvailabilityLine({ listing }: { listing: Listing }) {
   const availability = availabilitySummary(listing)
   const tone = AVAILABILITY_TONE[availability.tone]
-  const stale = isAvailabilityStale(listing.availabilityConfirmedAt)
 
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption">
@@ -64,11 +63,11 @@ function AvailabilityLine({ listing }: { listing: Listing }) {
         {availability.text}
       </span>
       <span
-        className={cn("inline-flex items-center gap-1.5", stale ? "font-medium text-warning" : "text-muted-foreground")}
+        className="inline-flex items-center gap-1.5 text-muted-foreground"
         title="When the landlord last confirmed availability"
       >
         <CalendarClock className="size-3.5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
-        {stale ? "Not confirmed recently" : `Confirmed ${formatDate(listing.availabilityConfirmedAt, "MMM d")}`}
+        Confirmed {formatDate(listing.availabilityConfirmedAt, "MMM d")}
       </span>
     </div>
   )
@@ -83,9 +82,10 @@ export function FeaturedLead({ listing }: { listing: Listing }) {
   return (
     <article aria-labelledby={titleId} className="group relative isolate min-w-0">
       <div className="relative">
-        <Photo
-          src={listing.photos[0]?.src}
-          alt={listing.photos[0]?.alt ?? listing.name}
+        <ListingCover
+          listing={listing}
+          alt={listing.name}
+          travels
           className="aspect-[4/3] w-full rounded-2xl sm:aspect-video lg:aspect-[16/10]"
           hoverZoom
         />
@@ -100,10 +100,11 @@ export function FeaturedLead({ listing }: { listing: Listing }) {
           name={listing.name}
           className="absolute top-3 right-3 z-20 sm:top-4 sm:right-4"
         />
+        <CoverLabel listing={listing} className="absolute right-3 bottom-3 sm:right-4 sm:bottom-4" />
       </div>
 
       <h3 id={titleId} className="mt-5 type-section-title text-balance transition-colors group-hover:text-primary">
-        <Link to={PATHS.listing(listing.id)} className={cn(stretchedLink, "after:rounded-2xl")}>
+        <Link to={PATHS.listing(listing.id)} viewTransition className={cn(stretchedLink, "after:rounded-2xl")}>
           {listing.name}
         </Link>
       </h3>
@@ -148,19 +149,21 @@ export function FeaturedRow({ listing }: { listing: Listing }) {
       className="group relative isolate grid min-w-0 grid-cols-[6.5rem_minmax(0,1fr)] gap-x-4 gap-y-3 py-5 first:pt-0 last:pb-0 sm:grid-cols-[11rem_minmax(0,1fr)] sm:grid-rows-[1fr_auto] sm:gap-x-5 lg:grid-cols-[8rem_minmax(0,1fr)] lg:gap-x-4 xl:grid-cols-[11rem_minmax(0,1fr)] xl:gap-x-5"
     >
       <div className="relative aspect-square self-start sm:row-span-2 sm:aspect-auto sm:h-full sm:min-h-40 sm:self-stretch">
-        <Photo
-          src={listing.photos[0]?.src}
-          alt={listing.photos[0]?.alt ?? listing.name}
+        <ListingCover
+          listing={listing}
+          alt={listing.name}
+          travels
           className="absolute inset-0 rounded-xl"
           hoverZoom
         />
         <FavoriteButton listingId={listing.id} name={listing.name} className="absolute top-1.5 right-1.5 z-20" />
+        <CoverLabel listing={listing} className="absolute bottom-1.5 left-1.5" />
       </div>
 
       <div className="min-w-0">
         <h3 id={titleId} className="flex items-start gap-1.5 type-card-title transition-colors group-hover:text-primary">
           <span className="line-clamp-2 min-w-0">
-            <Link to={PATHS.listing(listing.id)} className={cn(stretchedLink, "after:rounded-xl")}>
+            <Link to={PATHS.listing(listing.id)} viewTransition className={cn(stretchedLink, "after:rounded-xl")}>
               {listing.name}
             </Link>
           </span>

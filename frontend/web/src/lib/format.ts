@@ -33,6 +33,12 @@ export function formatDistance(km: number) {
   return `${km < 10 ? km.toFixed(1) : Math.round(km)} km`
 }
 
+/** For a distance already rounded to the nearest half kilometre, because the address isn't shown yet. */
+export function formatRoughDistance(km: number) {
+  if (km === 0) return "Under 500 m"
+  return km < 1 ? `About ${km * 1000} m` : `About ${km} km`
+}
+
 export function formatMonths(months: number) {
   if (months === 0) return "None"
   return `${months} month${months === 1 ? "" : "s"}`
@@ -65,12 +71,9 @@ export function formatRelative(value: string | Date) {
 const DAY_MS = 86_400_000
 
 /** Whole and fractional days elapsed since an ISO timestamp. */
-export function daysSince(value: string) {
-  return (Date.now() - Date.parse(value)) / DAY_MS
+export function daysSince(value: string, now = Date.now()) {
+  return (now - Date.parse(value)) / DAY_MS
 }
-
-/** Availability confirmed longer ago than this is treated as stale everywhere. */
-export const isAvailabilityStale = (confirmedAt: string) => daysSince(confirmedAt) > 21
 
 /** True when a date is later than tomorrow — "available from" is in the future. */
 export function isLaterThanTomorrow(value: string) {

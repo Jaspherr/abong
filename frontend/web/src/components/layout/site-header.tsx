@@ -18,7 +18,7 @@ function NavCount({ item, className }: { item: SiteNavItem; className?: string }
   return (
     <span
       className={cn(
-        "grid h-5 min-w-5 place-items-center rounded-full bg-mango px-1 text-caption leading-none font-semibold text-mango-foreground tabular",
+        "grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-caption leading-none font-semibold text-primary-foreground tabular",
         className,
       )}
     >
@@ -111,7 +111,7 @@ export function SiteHeader({
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 h-(--header-height) border-b transition-colors",
+        "sticky top-0 z-40 h-(--header-height) border-b transition-colors print:hidden",
         variant === "solid" ? "border-border bg-card" : "border-transparent bg-background",
       )}
     >

@@ -1,44 +1,55 @@
-import { NEAR_RADIUS_KM, estimateWalkMinutes, haversineKm } from "@/lib/geo"
-import type { DistanceInfo, Listing, Property, RoomArrangement, SearchFilters, SearchResult } from "@/types"
+import { isAvailabilityStale, slotCounts } from "@/lib/availability"
+import { matchesFlood, matchesFloor } from "@/lib/flood"
+import { NEAR_RADIUS_KM, haversineKm } from "@/lib/geo"
+import { matchesCurfew } from "@/lib/house-rules"
+import { cheapestUnit, moveInEstimate } from "@/lib/move-in"
+import { openByType, type TypeOpenings } from "@/lib/open-slots"
+import { barangaySlug } from "@/lib/place-search"
+import type { DistanceInfo, Listing, Property, PropertyType, RoomArrangement, SearchFilters, SearchResult } from "@/types"
 import { responseStats } from "./reputation"
 import { db } from "./mock/db"
 import { notFound, respond } from "./mock/latency"
 import { places } from "./locations.service"
-import { isLandlordVisible, isPublic } from "./visibility"
+import { myPlaceService } from "./my-place.service"
+import { canSeeExactLocation, isLandlordVisible, isPublic, shownDistance, shownPoint } from "./visibility"
 
-/** Projects a stored property into the public listing shape used by discovery screens. */
-export function toListing(property: Property, anchor?: { label: string; coordinates: Property["coordinates"] }): Listing {
+type Anchor = { label: string; coordinates: Property["coordinates"] }
+
+/** The renter's saved campus or workplace. A backend would take it as a parameter instead. */
+function savedAnchor(): Anchor | undefined {
+  const slug = myPlaceService.get()
+  return slug ? places.anchor(slug) : undefined
+}
+
+/**
+ * Projects a stored property into the public listing shape used by discovery screens. Its distance
+ * is measured from `anchor`: the place being searched around, or the renter's saved one.
+ */
+export function toListing(property: Property, anchor: Anchor | undefined = savedAnchor()): Listing {
   const landlord = db.landlordProfiles.find((l) => l.id === property.landlordId)
   if (!landlord) notFound("Landlord")
 
-  const openUnits = property.units.filter((u) => u.status === "available")
   const rents = property.units.map((u) => u.monthlyRent)
   // The "from" price and its unit (per month vs per person) come from the same unit.
-  const cheapest = [...(openUnits.length ? openUnits : property.units)].sort((a, b) => a.monthlyRent - b.monthlyRent)[0]
-  const availableBedCount = openUnits.reduce(
-    (sum, u) => sum + (u.pricing === "per-bed" ? u.capacity - u.occupiedBeds : 1),
-    0,
-  )
+  const cheapest = cheapestUnit(property.units)
   const arrangements = [...new Set(property.units.map((u) => u.arrangement))] as RoomArrangement[]
 
   const nearestUniversity = db.universities
-    .map<DistanceInfo>((university) => {
-      const distanceKm = haversineKm(property.coordinates, university.coordinates)
-      return { university, distanceKm, walkMinutes: estimateWalkMinutes(distanceKm) }
-    })
+    .map<DistanceInfo>((university) => ({ university, ...shownDistance(property, university.coordinates) }))
     .sort((a, b) => a.distanceKm - b.distanceKm)[0]
 
-  const anchorKm = anchor ? haversineKm(property.coordinates, anchor.coordinates) : undefined
+  const exactLocation = canSeeExactLocation(property)
 
   return {
     ...property,
+    address: exactLocation ? property.address : { ...property.address, street: undefined },
+    coordinates: shownPoint(property),
+    exactLocation,
     priceFrom: cheapest?.monthlyRent ?? 0,
     priceTo: rents.length ? Math.max(...rents) : 0,
     pricingBasis: cheapest?.pricing ?? "per-unit",
     arrangements,
-    availableUnitCount: openUnits.length,
-    availableBedCount,
-    totalUnitCount: property.units.length,
+    slots: slotCounts(property.units),
     isVerified:
       property.propertyVerification === "verified" && landlord.verifications.identity === "verified",
     landlord: {
@@ -50,15 +61,13 @@ export function toListing(property: Property, anchor?: { label: string; coordina
       memberSince: landlord.memberSince,
     },
     nearestUniversity: nearestUniversity && nearestUniversity.distanceKm < 6 ? nearestUniversity : undefined,
-    anchorDistance:
-      anchor && anchorKm !== undefined
-        ? { label: anchor.label, distanceKm: anchorKm, walkMinutes: estimateWalkMinutes(anchorKm) }
-        : undefined,
+    anchorDistance: anchor && { label: anchor.label, ...shownDistance(property, anchor.coordinates) },
   }
 }
 
 function matches(listing: Listing, f: SearchFilters): boolean {
   if (f.location && listing.address.municipalityId !== places.municipality(f.location)?.id) return false
+  if (f.barangay && barangaySlug(listing.address.barangay) !== f.barangay) return false
   if (f.types?.length && !f.types.includes(listing.type)) return false
   if (f.priceMin && listing.priceTo < f.priceMin) return false
   if (f.priceMax && listing.priceFrom > f.priceMax) return false
@@ -66,7 +75,10 @@ function matches(listing: Listing, f: SearchFilters): boolean {
   if (f.gender && listing.genderPolicy !== f.gender && listing.genderPolicy !== "co-ed") return false
   if (f.amenities?.some((a) => !hasAmenity(listing, a))) return false
   if (f.maxMinStay && listing.terms.minimumStayMonths > f.maxMinStay) return false
-  if (f.availableNow && listing.availableUnitCount === 0) return false
+  if (!matchesCurfew(listing.rules.curfew, f.curfew)) return false
+  if (f.visitors && listing.rules.visitors !== f.visitors) return false
+  if (!matchesFlood(listing.flood, f.flood) || !matchesFloor(listing.flood, f.upstairs)) return false
+  if (f.availableNow && listing.slots.open === 0) return false
   if (f.verifiedOnly && !listing.isVerified) return false
   if (f.near && listing.anchorDistance && listing.anchorDistance.distanceKm > NEAR_RADIUS_KM) return false
   if (f.q) {
@@ -91,7 +103,7 @@ function hasAmenity(listing: Listing, amenity: string) {
 
 function recommendedScore(l: Listing) {
   const freshnessDays = (Date.now() - Date.parse(l.availabilityConfirmedAt)) / 86_400_000
-  return (l.isVerified ? 40 : 0) + (l.availableUnitCount > 0 ? 30 : 0) - freshnessDays + Math.log10(l.views + 1) * 4
+  return (l.isVerified ? 40 : 0) + (l.slots.open > 0 ? 30 : 0) - freshnessDays + Math.log10(l.views + 1) * 4
 }
 
 function sortListings(list: Listing[], sort: SearchFilters["sort"] = "recommended") {
@@ -101,6 +113,8 @@ function sortListings(list: Listing[], sort: SearchFilters["sort"] = "recommende
       return sorted.sort((a, b) => a.priceFrom - b.priceFrom)
     case "price-desc":
       return sorted.sort((a, b) => b.priceFrom - a.priceFrom)
+    case "move-in":
+      return sorted.sort((a, b) => moveInEstimate(a).total - moveInEstimate(b).total)
     case "newest":
       return sorted.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
     case "distance":
@@ -137,12 +151,17 @@ export const listingsService = {
     })
   },
 
+  /** Every place here is presented as "verified and available now", so each one has to be both, confirmed recently. */
   getFeatured(limit = 6): Promise<Listing[]> {
     return respond(() =>
       sortListings(db.properties.filter(isPublic).map((p) => toListing(p)))
-        .filter((l) => l.isVerified && l.availableUnitCount > 0)
+        .filter((l) => l.isVerified && l.slots.open > 0 && !isAvailabilityStale(l.availabilityConfirmedAt))
         .slice(0, limit),
     )
+  },
+
+  getOpenings(): Promise<Record<PropertyType, TypeOpenings>> {
+    return respond(() => openByType(db.properties.filter(isPublic)))
   },
 
   getMany(ids: string[]): Promise<Listing[]> {
@@ -160,12 +179,12 @@ export const listingsService = {
       if (!base) return []
       return db.properties
         .filter((p) => p.id !== id && isPublic(p))
-        .map((p) => toListing(p))
         .sort(
           (a, b) =>
             haversineKm(a.coordinates, base.coordinates) - haversineKm(b.coordinates, base.coordinates),
         )
         .slice(0, limit)
+        .map((p) => toListing(p))
     })
   },
 
@@ -178,10 +197,7 @@ export const listingsService = {
         ...db.universities.map((u) => ({ id: u.id, name: u.shortName, kind: "university" as const, coordinates: u.coordinates })),
         ...db.landmarks.map((l) => ({ id: l.id, name: l.name, kind: l.kind, coordinates: l.coordinates })),
       ]
-        .map((place) => {
-          const distanceKm = haversineKm(property.coordinates, place.coordinates)
-          return { ...place, distanceKm, walkMinutes: estimateWalkMinutes(distanceKm) }
-        })
+        .map((place) => ({ ...place, ...shownDistance(property, place.coordinates) }))
         .filter((place) => place.distanceKm < 4)
         .sort((a, b) => a.distanceKm - b.distanceKm)
         .slice(0, 5)

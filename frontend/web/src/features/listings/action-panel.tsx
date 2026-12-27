@@ -4,16 +4,16 @@ import { FavoriteButton } from "@/features/favorites/favorite-button"
 import { InquiryDialog } from "@/features/inquiries/inquiry-dialog"
 import { ViewingRequestDialog } from "@/features/viewings/viewing-request-dialog"
 import { formatPeso } from "@/lib/format"
+import { moveInEstimate } from "@/lib/move-in"
 import { cn } from "@/lib/utils"
 import type { Listing } from "@/types"
-import { availabilitySummary, moveInEstimate, priceUnit } from "./listing-utils"
+import { AVAILABILITY_TONE, availabilitySummary, priceUnit } from "./listing-utils"
 import { shareListing } from "./share-listing"
 
-const TONE = { open: "text-success", soon: "text-warning", full: "text-muted-foreground" } as const
-
 /** Sticky desktop panel with the price and the two primary actions. */
-export function ActionPanel({ listing }: { listing: Listing }) {
+export function ActionPanel({ listing, unitId }: { listing: Listing; unitId?: string }) {
   const availability = availabilitySummary(listing)
+  const tone = AVAILABILITY_TONE[availability.tone]
   const full = availability.tone === "full"
   const moveIn = moveInEstimate(listing)
   return (
@@ -24,7 +24,10 @@ export function ActionPanel({ listing }: { listing: Listing }) {
           <span className="font-display text-4xl leading-none">{formatPeso(listing.priceFrom)}</span>
           <span className="text-muted-foreground"> {priceUnit(listing.pricingBasis)}</span>
         </p>
-        <p className={cn("text-sm font-medium", TONE[availability.tone])}>{availability.text}</p>
+        <p className={cn("flex items-center gap-2 text-sm font-medium", tone.text)}>
+          <span className={cn("size-2 shrink-0 rounded-full", tone.dot)} aria-hidden="true" />
+          {availability.text}
+        </p>
       </div>
       <dl className="divide-y divide-border border-y border-border text-sm tabular">
         <div className="flex items-baseline justify-between gap-3 py-2">
@@ -45,7 +48,7 @@ export function ActionPanel({ listing }: { listing: Listing }) {
         </div>
       </dl>
       <div className="grid gap-2">
-        <InquiryDialog listing={listing}>
+        <InquiryDialog listing={listing} unitId={unitId}>
           <Button size="lg">
             <MessageSquare aria-hidden="true" />
             Message landlord
@@ -75,27 +78,29 @@ export function ActionPanel({ listing }: { listing: Listing }) {
   )
 }
 
-export function MobileActionBar({ listing }: { listing: Listing }) {
+export function MobileActionBar({ listing, unitId }: { listing: Listing; unitId?: string }) {
   const full = availabilitySummary(listing).tone === "full"
   return (
     <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-4 py-3 shadow-[0_-8px_24px_-16px_rgb(23_25_28/0.25)] backdrop-blur-md pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
-      <div className="flex items-center gap-3">
-        <p className="min-w-0 flex-1 tabular">
-          <span className="block leading-tight whitespace-nowrap">
-            <span className="font-display text-xl">{formatPeso(listing.priceFrom)}</span>
-            <span className="text-xs text-muted-foreground"> {priceUnit(listing.pricingBasis)}</span>
-          </span>
-          <span className="block truncate text-xs text-muted-foreground">About {formatPeso(moveInEstimate(listing).total)} to move in</span>
-        </p>
+      <p className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 tabular">
+        <span className="whitespace-nowrap">
+          <span className="font-display text-xl leading-tight">{formatPeso(listing.priceFrom)}</span>
+          <span className="text-xs text-muted-foreground"> {priceUnit(listing.pricingBasis)}</span>
+        </span>
+        <span data-testid="bar-move-in" className="text-xs text-muted-foreground">
+          Estimated {formatPeso(moveInEstimate(listing).total)} to move in
+        </span>
+      </p>
+      <div className="grid grid-cols-2 gap-2">
         <ViewingRequestDialog listing={listing}>
-          <Button variant="outline" disabled={full} aria-label="Request a viewing" className="px-3 min-[400px]:px-4">
-            <CalendarCheck aria-hidden="true" className="hidden min-[360px]:block" />
+          <Button variant="outline" disabled={full} aria-label="Request a viewing" className="h-11">
+            <CalendarCheck aria-hidden="true" />
             Viewing
           </Button>
         </ViewingRequestDialog>
-        <InquiryDialog listing={listing}>
-          <Button className="px-3 min-[400px]:px-4">
-            <MessageSquare aria-hidden="true" className="hidden min-[360px]:block" />
+        <InquiryDialog listing={listing} unitId={unitId}>
+          <Button className="h-11">
+            <MessageSquare aria-hidden="true" />
             Message
           </Button>
         </InquiryDialog>

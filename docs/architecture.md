@@ -38,11 +38,13 @@ src/
 
 | Area | Paths | Guard |
 |---|---|---|
-| Public | `/`, `/search`, `/listing/:id`, `/landlord/:id`, `/near/:slug`, `/for-landlords`, `/safety` | none |
-| Renter | `/favorites` (guests allowed, device-local), `/inquiries`, `/viewings`, `/profile` | `RequireRole role="renter"` |
+| Public | `/`, `/search`, `/listing/:id`, `/landlord/:id`, `/near/:slug`, `/for-landlords`, `/safety`, `/terms`, `/privacy` | none |
+| Renter | `/favorites` (guests allowed, device-local), `/inquiries`, `/viewings`, `/overview`, `/profile` | `RequireRole role="renter"` |
 | Auth | `/login`, `/register`, `/forgot-password` | none |
-| Landlord | `/landlord/dashboard`, `/landlord/properties[/new|/:id]`, `/landlord/listings`, `/landlord/inquiries`, `/landlord/viewings`, `/landlord/verification`, `/landlord/profile` | `RequireRole role="landlord"` |
+| Landlord | `/landlord/dashboard`, `/landlord/properties[/new|/:id]`, `/landlord/inquiries`, `/landlord/viewings`, `/landlord/renters`, `/landlord/reviews`, `/landlord/verification`, `/landlord/profile` | `RequireRole role="landlord"` |
 | Admin | `/admin`, `/admin/users`, `/admin/landlords`, `/admin/listings`, `/admin/verifications`, `/admin/reports`, `/admin/analytics`, `/admin/profile` | `RequireRole role="admin"` |
+
+`/landlord/listings` redirects to `/landlord/properties`, which now shows both.
 
 Guests hitting a guarded route are redirected to `/login?next=…`. Signed-in users with the wrong role see an explanation, plus a demo role switch when `DEMO_MODE` is on.
 
@@ -55,6 +57,10 @@ page → feature hook (TanStack Query) → services/*.service.ts → services/mo
 - **Services** are async and return plain domain objects (cloned, so callers can't mutate the store). They simulate latency so loading states are exercised.
 - **Query keys** are centralised in `lib/query.ts` (`qk`). Mutations invalidate by domain prefix (`["listings"]`, `["properties"]`, `["admin"]`…).
 - **Search state** lives in the URL (`features/discovery/search-params.ts`), so results are shareable and survive refresh.
+- **Demo data over time** is saved in `localStorage` (`services/mock/db.ts`). After a week away, `services/mock/demo-dates.ts` moves every saved date forward together, so the demo doesn't look abandoned. Raise the version in `STORE_KEY` when seed data changes in a way returning visitors must see; this resets their saved changes.
+- **Scroll position** (`app/layouts/scroll-positions.ts`) is saved per history entry, so only Back and Forward restore it. Pass `preventScrollReset: true` when changing the URL for something on the same page.
+- **My campus or workplace** (`services/my-place.service.ts`) is one saved place that every distance is measured from, unless the search is around somewhere else. It stays on the device. Read it with `useMyPlace()`.
+- **Recently viewed and private notes** (`services/recently-viewed.service.ts`, `services/listing-notes.service.ts`) also stay on the device, through `services/device-store.ts`. Read them with the hooks in `features/listings/use-device-lists.ts`.
 - **Auth** is a mock provider (`features/auth`). The session is a user id in `localStorage`.
 
 See [backend-integration.md](backend-integration.md) for swapping the mock layer.
@@ -63,18 +69,24 @@ See [backend-integration.md](backend-integration.md) for swapping the mock layer
 
 `components/maps/map-view.tsx` talks only to the `MapAdapter` interface in `components/maps/types.ts`. The current adapter (`providers/leaflet-osm.ts`) uses Leaflet with OpenStreetMap tiles and is code-split, so Leaflet loads only when a map is on screen. To add Mapbox or Google Maps, implement `MapAdapter` in a new provider file, register it in `PROVIDERS`, and set `VITE_MAP_PROVIDER`.
 
+Maps stay within Pangasinan (`PANGASINAN_BOUNDS`, `MIN_ZOOM`). A map inside a scrolling page takes `yieldsToPage`, which leaves the wheel and one-finger swipes to the page until the map is clicked or focused. A marker with `areaRadiusM` is drawn as a circle instead of a pin.
+
+Prices that would cover each other are drawn as one marker, "5 from ₱2,500", which zooms in when clicked (`components/maps/group-markers.ts`). Labels also move clear of the school or workplace being searched around, so a marker can sit slightly off its point.
+
+`walks` are dotted paths from a school or workplace to the places within a 1.5 km walk, with a mark every five minutes (`lib/walk.ts`, `features/listings/walks.ts`). They're straight-line estimates, never routes, and each map says so. Their minutes are the ones in the listing's distance line, so a mark can't disagree with the words. A path to a hidden address stops at the edge of its circle. Marks shrink and then go as the map zooms out, and `onWalksDrawn` reports how many paths can be seen.
+
 > The public OSM tile server is fine for development but not for production traffic. Use a hosted tile provider before launch.
 
-The homepage "Gulf map" (`features/discovery/gulf-map.tsx`) is a hand-drawn SVG illustration, not a map provider.
+The homepage map of Pangasinan (`features/discovery/province-map.tsx`) is an SVG illustration drawn from a simplified outline, not a map provider. Each town is a light, larger and higher the more slots it has open.
 
 ## Distances
 
-Distances are great-circle (haversine) from approximate coordinates. Walking estimates assume 4.8 km/h with a 1.3× street detour factor, appear only within 1.5 km, and are labelled as estimates in the UI. Replace them with routed travel times when a routing API is available.
+Distances are great-circle (haversine) from approximate coordinates. Until the exact address is shown, they are measured from the shifted point and rounded to half a kilometre (`shownDistance` in `services/visibility.ts`), so comparing several of them can't narrow the address down. Walking estimates assume 4.8 km/h with a 1.3× street detour factor, appear only within 1.5 km, and are labelled as estimates in the UI. Replace them with routed travel times when a routing API is available.
 
 ## Performance
 
 - Route-level code splitting; vendor chunks (`react`, `router-query`, `radix`, `date`) split for long-term caching.
-- Listing photos are local WebP (~960×720, 60–150 KB) with lazy loading and an eager/high-priority first image.
+- Listing photos are local WebP (~960×720, 60–150 KB) with 320 and 640 wide copies, lazy loading and an eager/high-priority first image. After adding a photo to `public/photos`, run `npm run photos -w @abong/web` to make its copies.
 - Leaflet and its CSS load on demand.
 - Search uses `keepPreviousData`, so filter changes don't flash skeletons.
 
@@ -85,3 +97,5 @@ Semantic landmarks with a skip link. Focus moves to `<main>` on navigation. Radi
 ## Testing
 
 `frontend/web/e2e/smoke.spec.ts` covers search, filters, guards, the renter inquiry flow, landlord unit availability, viewing actions, property forms and profile, admin moderation and the 404 page, at desktop (1440×900) and mobile (390×844).
+
+`e2e/trust.spec.ts` covers what renters rely on being true: viewing dates, availability, hidden addresses, scrolling, maps, and the curfew and visitor filters. `e2e/essentials.spec.ts` covers finding and comparing places (distances, move-in costs, towns without listings, flooding), and the landlord and admin tasks that keep listings current. `e2e/light.spec.ts` covers lit windows, covers, the bed diagram, motion and reduced motion. `e2e/helpful.spec.ts` covers the family summary, notes, recently viewed, duplicating a room, shared photos and the landlord case panel. `e2e/signature.spec.ts` covers the house that grows with the property form, the walks on maps, the door on the homepage, the example house for landlords, and the small depth effects. `e2e/focus.spec.ts` checks where focus goes when a dialog without its own button closes. `e2e/rules/` holds tests of plain functions with no browser; run them alone with `npx playwright test --project=rules` from `frontend/web`. More than about six workers can overload a laptop and cause false timeouts (`--workers=6`).

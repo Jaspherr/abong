@@ -1,5 +1,6 @@
 import { AlertTriangle, type LucideIcon } from "lucide-react"
 import type { ReactNode } from "react"
+import { LineHouse } from "@/components/common/line-house"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
@@ -14,7 +15,8 @@ export function EmptyState({
 }: {
   /** Use "h1" when the empty state is the whole page, "h3" when it sits under a section's own h2. */
   headingLevel?: "h1" | "h2" | "h3"
-  icon: LucideIcon
+  /** Leave it out for "nothing here yet": a house with its lights off stands in. */
+  icon?: LucideIcon
   title: string
   description?: ReactNode
   action?: ReactNode
@@ -30,10 +32,14 @@ export function EmptyState({
         className,
       )}
     >
-      <div className="relative grid size-14 place-items-center rounded-2xl bg-secondary text-primary">
-        <Icon className="size-6" aria-hidden="true" />
-        <span className="absolute -top-1 -right-1 size-3 rounded-full border-2 border-background bg-mango" aria-hidden="true" />
-      </div>
+      {Icon ? (
+        <div className="relative grid size-14 place-items-center rounded-2xl bg-secondary text-primary">
+          <Icon className="size-6" aria-hidden="true" />
+          <span className="absolute -top-1 -right-1 size-3 rounded-full border-2 border-background bg-primary" aria-hidden="true" />
+        </div>
+      ) : (
+        <LineHouse className="w-20 text-muted-foreground" />
+      )}
       <div className="max-w-sm space-y-1.5">
         <Heading className="text-lg font-semibold">{title}</Heading>
         {description && <p className="text-sm leading-relaxed text-muted-foreground">{description}</p>}

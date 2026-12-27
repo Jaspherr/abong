@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query"
-import { Plus, UsersRound } from "lucide-react"
+import { Plus } from "lucide-react"
 import { PageHeader, SectionHeading } from "@/components/common/page-header"
 import { EmptyState, ErrorState } from "@/components/feedback/states"
 import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
+import { PageSkeleton } from "@/components/feedback/skeletons"
 import { useAuth } from "@/features/auth/auth-context"
 import { ProposeRentalDialog } from "@/features/rentals/propose-rental-dialog"
 import { RentalActions } from "@/features/rentals/rental-actions"
@@ -44,7 +44,7 @@ function LandlordRentersPage() {
   const rest = all.filter((r) => !toAnswer.includes(r) && !current.includes(r) && !waiting.includes(r))
 
   return (
-    <div className="mx-auto max-w-6xl space-y-10 pb-12">
+    <div className="space-y-10 pb-12 *:not-first:max-w-6xl">
       <PageHeader
         title="Renters"
         description="Stays you and your renters both confirmed. Renters can review a stay after 30 days or once they move out."
@@ -58,12 +58,11 @@ function LandlordRentersPage() {
         }
       />
       {isPending ? (
-        <Skeleton className="h-64 rounded-2xl" />
+        <PageSkeleton heading={false} label="Loading renters" />
       ) : isError ? (
         <ErrorState onRetry={() => refetch()} />
       ) : all.length === 0 ? (
         <EmptyState
-          icon={UsersRound}
           title="No renters recorded yet"
           description="Record a renter once you've replied to them or confirmed their viewing. They confirm it before it counts."
         />

@@ -23,9 +23,20 @@ export function AuditEntryText({ entry, showTarget }: { entry: AuditEntry; showT
 
 /**
  * The decisions recorded about a record, newest first, so whoever picks it up next can
- * see what was already decided and why. Shows nothing until there's something to show.
+ * see what was already decided and why. Shows nothing until there's something to show, unless `empty` says so.
  */
-export function DecisionHistory({ targetIds, title = "Decision history" }: { targetIds: string[]; title?: string }) {
+export function DecisionHistory({
+  targetIds,
+  title = "Decision history",
+  showTargets,
+  empty,
+}: {
+  targetIds: string[]
+  title?: string
+  /** Name the record each decision was about, for a history that covers several. */
+  showTargets?: boolean
+  empty?: string
+}) {
   const { data, isError } = useQuery({
     queryKey: qk.admin.history(targetIds),
     queryFn: () => adminService.getHistory(targetIds),
@@ -34,15 +45,16 @@ export function DecisionHistory({ targetIds, title = "Decision history" }: { tar
   if (isError) {
     return <p className="border-t border-border pt-5 text-sm text-muted-foreground">Decision history couldn't be loaded.</p>
   }
-  if (!data || data.length === 0) return null
+  if (!data || (data.length === 0 && !empty)) return null
 
   return (
     <section className="space-y-3 border-t border-border pt-5">
       <h3 className="font-sans text-sm font-semibold">{title}</h3>
+      {data.length === 0 && <p className="text-sm text-muted-foreground">{empty}</p>}
       <ol className="space-y-3">
         {data.map((entry) => (
           <li key={entry.id}>
-            <AuditEntryText entry={entry} />
+            <AuditEntryText entry={entry} showTarget={showTargets} />
           </li>
         ))}
       </ol>

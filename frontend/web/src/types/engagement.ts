@@ -30,6 +30,22 @@ export interface Inquiry {
 
 export type ViewingStatus = "pending" | "confirmed" | "declined" | "completed" | "cancelled"
 
+export type ViewingSide = "renter" | "landlord"
+
+/** What a viewing means right now, worked out from its status and time (lib/viewing-stage.ts). Never stored. */
+export type ViewingStage =
+  | "needs-reply"
+  | "upcoming"
+  /** Never answered, and its time has passed. */
+  | "expired"
+  /** Confirmed, its time has passed, and this side hasn't said whether it happened. */
+  | "awaiting-outcome"
+  | "happened"
+  | "missed"
+  | "declined"
+  | "completed"
+  | "cancelled"
+
 export interface ViewingRequest {
   id: string
   listingId: string
@@ -42,6 +58,11 @@ export interface ViewingRequest {
   time: string
   message?: string
   status: ViewingStatus
+  /**
+   * What each side said after a confirmed viewing's time passed. A landlord's "it happened" is
+   * stored as "completed" instead, since that is what opens a review.
+   */
+  outcome?: Partial<Record<ViewingSide, "happened" | "missed">>
   landlordNote?: string
   createdAt: string
   updatedAt: string

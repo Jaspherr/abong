@@ -540,6 +540,8 @@ class Drawing {
 
   private showOriginal(shown: boolean) {
     this.source.style.visibility = shown ? "visible" : "hidden";
+    // The windows light once the building stands, and go out as it comes apart.
+    this.source.ownerSVGElement?.toggleAttribute("data-lit", shown);
     this.layer.style.visibility = shown ? "hidden" : "";
   }
 
@@ -549,6 +551,7 @@ class Drawing {
     this.layer.replaceChildren();
     this.layer.style.visibility = "";
     this.source.style.visibility = "";
+    this.source.ownerSVGElement?.removeAttribute("data-lit");
   }
 }
 

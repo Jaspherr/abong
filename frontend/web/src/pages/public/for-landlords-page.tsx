@@ -3,6 +3,7 @@ import { Link } from "react-router"
 import { Photo } from "@/components/common/photo"
 import { Button } from "@/components/ui/button"
 import { PATHS } from "@/constants/app"
+import { OpeningHouse } from "@/features/landlord/opening-house"
 import { useDocumentTitle } from "@/hooks/use-document-title"
 
 const FEATURES = [
@@ -49,7 +50,8 @@ function ForLandlordsPage() {
             Rent out rooms in Pangasinan without the guesswork.
           </h1>
 
-          <p className="mt-6 max-w-[57ch] text-base leading-[1.8] text-muted-foreground sm:text-lg">
+          {/* Not in ch: that changes with the font, so a line went missing once Figtree had loaded. */}
+          <p className="mt-6 max-w-[41rem] text-base leading-[1.8] text-muted-foreground sm:text-lg">
             Abong is free for landlords. List your boarding house, apartment or house, and reach students, workers and
             families looking for monthly rentals.
           </p>
@@ -85,6 +87,8 @@ function ForLandlordsPage() {
           </div>
         </div>
       </section>
+
+      <OpeningHouse />
 
       {/* Four concise capabilities, separated by rules rather than cards or dashboard widgets. */}
       <section className="container-page py-16 sm:py-20 lg:py-24" aria-labelledby="features-title">

@@ -36,7 +36,7 @@ export function MockDocumentPicker({
     <label
       htmlFor={id}
       className={cn(
-        "flex cursor-pointer items-center gap-3 rounded-xl border border-dashed px-3 py-3 transition-colors hover:border-primary/40 hover:bg-muted/50 has-focus-visible:ring-3 has-focus-visible:ring-ring/40",
+        "relative flex cursor-pointer items-center gap-3 rounded-xl border border-dashed px-3 py-3 transition-colors hover:border-primary/40 hover:bg-muted/50 has-focus-visible:ring-3 has-focus-visible:ring-ring/40",
         invalid ? "border-destructive/60" : "border-border",
       )}
     >

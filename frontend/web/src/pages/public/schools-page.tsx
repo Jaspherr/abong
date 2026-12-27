@@ -70,7 +70,7 @@ function CampusTile({
         <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-5">
 
           <div className="flex items-center justify-between gap-3">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            <span className="text-caption font-semibold text-muted-foreground">
               Campus
             </span>
 
@@ -117,7 +117,7 @@ function CampusTile({
             {school.listingCount}
           </span>{" "}
 
-          <span className="mt-2 text-[10px] font-medium leading-4 text-muted-foreground">
+          <span className="mt-2 text-caption font-medium text-muted-foreground">
             {school.listingCount === 1
               ? "place"
               : "places"}{" "}
@@ -238,7 +238,7 @@ function SchoolsPage() {
   // ----------------------------------------------------------
 
   return (
-    <main className="container-page min-w-0 py-7 sm:py-9 lg:py-10">
+    <div className="container-page min-w-0 py-7 sm:py-9 lg:py-10">
 
       {/* =====================================================
           PAGE INTRODUCTION
@@ -257,8 +257,8 @@ function SchoolsPage() {
               />
             </span>
 
-            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-              Abong / Campus Explorer
+            <span className="text-caption font-semibold text-muted-foreground">
+              Campus explorer
             </span>
           </div>
 
@@ -388,7 +388,7 @@ function SchoolsPage() {
       {/* =====================================================
           QUICK TOWN FILTERS
       ===================================================== */}
-      {!isPending && !isError && popularTowns.length > 0 && (
+      {!isError && (isPending || popularTowns.length > 0) && (
         <div className="flex items-center gap-3 border-b border-border/70 py-3">
 
           <SlidersHorizontal
@@ -417,6 +417,8 @@ function SchoolsPage() {
               All campuses
             </button>
 
+            {isPending && Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-8 w-28 shrink-0 rounded-full" />)}
+
             {popularTowns.map((town) => (
               <button
                 key={town.name}
@@ -433,12 +435,7 @@ function SchoolsPage() {
               >
                 {town.name}
 
-                <span className={cn(
-                  "text-[10px] tabular-nums",
-                  selectedTown === town.name
-                    ? "text-background/70"
-                    : "text-muted-foreground/70",
-                )}>
+                <span className="text-caption tabular-nums">
                   {town.count}
                 </span>
               </button>
@@ -586,7 +583,7 @@ function SchoolsPage() {
           </span>
         </footer>
       )}
-    </main>
+    </div>
   )
 }
 

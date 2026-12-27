@@ -1,7 +1,8 @@
-import type { ListingPhoto, NotificationKind, Rental, RentalPhase, User } from "@/types"
+import type { Listing, NotificationKind, Property, Rental, RentalPhase, User } from "@/types"
 import { formatDate } from "@/lib/format"
 import { recordDecision, requireNote } from "./audit"
 import { inMutualContact } from "./contact"
+import { toListing } from "./listings.service"
 import { db, nextId } from "./mock/db"
 import { ServiceError, notFound, respond } from "./mock/latency"
 import { requireAdmin, requireUser } from "./mock/session"
@@ -33,13 +34,16 @@ export interface RentalWithContext extends Rental {
   side: "renter" | "landlord"
   /** Proposed by the other side and waiting for the viewer to answer. */
   awaitingMe: boolean
-  photo?: ListingPhoto
+  /** What the place's cover is drawn from. No units: it's someone's home, not an offer. Missing when the property was removed. */
+  cover?: Pick<Property, "id" | "type" | "photos">
   /** Whether the listing page is still public, so the UI can link to it. */
   listingPublic: boolean
   renter: Pick<User, "id" | "name">
   landlord: { id: string; userId: string; name: string }
   /** The renter's conversation with this landlord about the property, for a "Message" link. */
   inquiryId?: string
+  /** For a renter who lives there or is about to: the listing's facts, with the exact address. */
+  home?: Listing
   /** For the renter only: whether and when they can review the stay. */
   review?: Eligibility
 }
@@ -70,16 +74,18 @@ function hydrate(rental: Rental, side: "renter" | "landlord"): RentalWithContext
   const inquiry = db.inquiries
     .filter((i) => i.renterId === rental.renterId && i.landlordId === rental.landlordId)
     .sort((a, b) => Number(b.listingId === rental.listingId) - Number(a.listingId === rental.listingId))[0]
+  const phase = rentalPhase(rental)
   return {
     ...rental,
-    phase: rentalPhase(rental),
+    phase,
     side,
     awaitingMe: rental.status === "pending" && rental.proposedBy !== side,
-    photo: property?.photos[0],
+    cover: property && { id: property.id, type: property.type, photos: property.photos },
     listingPublic: property ? isPublic(property) : false,
     renter: { id: renter.id, name: renter.name },
     landlord: { id: landlord.id, userId: landlord.userId, name: landlord.displayName },
     inquiryId: inquiry?.id,
+    home: property && side === "renter" && (phase === "current" || phase === "upcoming") ? toListing(property) : undefined,
     review: side === "renter" ? residenceEligibility(rental) : undefined,
   }
 }

@@ -10,13 +10,24 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
-import { AMENITIES, GENDER_POLICIES, PROPERTY_TYPE_ORDER, PROPERTY_TYPES, VISITOR_POLICIES } from "@/constants/listing"
+import { AMENITIES, FLOOR_LEVELS, GENDER_POLICIES, PROPERTY_TYPE_ORDER, PROPERTY_TYPES, STREET_FLOODING, VISITOR_POLICIES } from "@/constants/listing"
 import { useMunicipalities } from "@/features/listings/queries"
 import { useFormState } from "@/hooks/use-form-state"
 import { pluralize } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { places, type PropertyDraft } from "@/services"
-import type { AmenityId, GenderPolicy, Property, PropertyType, VisitorPolicy } from "@/types"
+import type { AmenityId, FloorLevel, GenderPolicy, Property, PropertyType, StreetFlooding, VisitorPolicy } from "@/types"
+import { BuildingHouse } from "./building-house"
+import { sectionState } from "./form-sections"
+
+/** "unstated" is its own answer, so an unanswered question isn't published as "No curfew". */
+type CurfewRule = "unstated" | "none" | "set"
+
+const CURFEW_RULES: Record<CurfewRule, string> = {
+  unstated: "Not stated",
+  none: "No curfew",
+  set: "There's a curfew",
+}
 
 interface Values extends Record<string, unknown> {
   name: string
@@ -27,10 +38,12 @@ interface Values extends Record<string, unknown> {
   barangay: string
   street: string
   zipCode: string
+  flooding: StreetFlooding | "unstated"
+  floor: FloorLevel | "unstated"
   photos: UploadedImage[]
   gender: GenderPolicy
   amenities: AmenityId[]
-  hasCurfew: boolean
+  curfewRule: CurfewRule
   curfew: string
   visitors: VisitorPolicy
   cooking: boolean
@@ -43,18 +56,29 @@ interface Values extends Record<string, unknown> {
 }
 
 // Utilities are a payment term (see the switch below), not an amenity, so there is one source of truth.
-const FORM_SECTIONS: { id: string; short: string; fields: (keyof Values)[] }[] = [
+const FORM_SECTIONS: {
+  id: string
+  short: string
+  fields: (keyof Values)[]
+  /** Fields that start with an answer, in sections where every field does. */
+  defaults?: (keyof Values)[]
+}[] = [
   { id: "basics", short: "Basics", fields: ["name", "type", "tagline", "description"] },
   { id: "location", short: "Location", fields: ["municipalityId", "barangay", "zipCode"] },
   { id: "photos", short: "Photos", fields: ["photos"] },
-  { id: "audience", short: "Who it's for", fields: [] },
-  { id: "rules", short: "House rules", fields: ["curfew"] },
-  { id: "terms", short: "Payment terms", fields: ["advanceMonths", "depositMonths", "minimumStayMonths"] },
+  { id: "audience", short: "Who it's for", fields: [], defaults: ["gender", "amenities"] },
+  { id: "rules", short: "House rules", fields: ["curfew"], defaults: ["curfewRule", "curfew", "visitors", "cooking", "smoking"] },
+  {
+    id: "terms",
+    short: "Payment terms",
+    fields: ["advanceMonths", "depositMonths", "minimumStayMonths"],
+    defaults: ["advanceMonths", "depositMonths", "minimumStayMonths", "utilitiesIncluded", "utilitiesNote"],
+  },
 ]
 
 function FormSection({ id, title, description, children }: { id: string; title: string; description: string; children: ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-24 space-y-5 border-t border-border py-7 first:border-t-0 first:pt-0">
+    <section id={id} data-form-section={id} className="scroll-mt-24 space-y-5 border-t border-border py-7 first:border-t-0 first:pt-0">
       <div className="space-y-1">
         <h2 className="type-card-title">{title}</h2>
         <p className="max-w-prose text-meta text-muted-foreground">{description}</p>
@@ -76,7 +100,7 @@ const validate = (v: Values) => {
   if (!v.barangay.trim()) e.barangay = "Enter the barangay."
   if (!/^\d{4}$/.test(v.zipCode)) e.zipCode = "ZIP codes have 4 digits."
   if (v.photos.length < 1) e.photos = "Add at least one photo. Listings with 5+ photos get more inquiries."
-  if (v.hasCurfew && !v.curfew) e.curfew = "Set the curfew time."
+  if (v.curfewRule === "set" && !v.curfew) e.curfew = "Set the curfew time."
   for (const key of ["advanceMonths", "depositMonths", "minimumStayMonths"] as const) {
     if (!/^\d{1,2}$/.test(v[key])) e[key] = "Enter a number of months."
   }
@@ -93,10 +117,12 @@ function toValues(p?: Property): Values {
     barangay: p?.address.barangay ?? "",
     street: p?.address.street ?? "",
     zipCode: p?.address.zipCode ?? "",
+    flooding: p?.flood?.street ?? "unstated",
+    floor: p?.flood?.floor ?? "unstated",
     photos: p?.photos.map((ph) => ({ id: ph.id, src: ph.src, name: ph.alt })) ?? [],
     gender: p?.genderPolicy ?? "co-ed",
     amenities: p?.amenities ?? [],
-    hasCurfew: Boolean(p?.rules.curfew),
+    curfewRule: p?.rules.curfew ? "set" : p?.rules.curfew === null ? "none" : "unstated",
     curfew: p?.rules.curfew ? to24h(p.rules.curfew) : "22:00",
     visitors: p?.rules.visitors ?? "daytime-only",
     cooking: p?.rules.cooking ?? true,
@@ -133,11 +159,16 @@ function toDraft(v: Values, existing?: Property): PropertyDraft {
     address: { street: v.street.trim() || undefined, barangay: v.barangay.trim(), municipalityId: v.municipalityId, province: "Pangasinan", zipCode: v.zipCode },
     // Until a map provider supports pin placement, new properties sit at the town centre.
     coordinates: existing?.address.municipalityId === v.municipalityId ? existing.coordinates : (town?.coordinates ?? { lat: 15.98, lng: 120.36 }),
-    photos: v.photos.map((p) => ({ id: p.id, src: p.src, alt: `Photo of ${v.name.trim()}` })),
+    // Photos that were already there keep what they say, so a sample stays labelled as one.
+    photos: v.photos.map((p) => existing?.photos.find((photo) => photo.id === p.id) ?? { id: p.id, src: p.src, alt: `Photo of ${v.name.trim()}` }),
+    flood:
+      v.flooding === "unstated" && v.floor === "unstated"
+        ? undefined
+        : { street: v.flooding === "unstated" ? undefined : v.flooding, floor: v.floor === "unstated" ? undefined : v.floor },
     amenities: v.amenities.filter((id) => id !== "utilities-included"),
     genderPolicy: v.gender,
     rules: {
-      curfew: v.hasCurfew ? to12h(v.curfew) : null,
+      curfew: v.curfewRule === "set" ? to12h(v.curfew) : v.curfewRule === "none" ? null : undefined,
       visitors: v.visitors,
       pets: v.amenities.includes("pets"),
       smoking: v.smoking,
@@ -172,9 +203,25 @@ export function PropertyForm({
   const form = useFormState<Values>(toValues(property), validate)
   const { values, set, blur, errorFor } = form
   const [pending, setPending] = useState<"primary" | "secondary" | null>(null)
+  const [seen, setSeen] = useState<ReadonlySet<string>>(new Set())
+  const markSeen = (id: string | undefined) => {
+    if (id && !seen.has(id)) setSeen(new Set(seen).add(id))
+  }
   const missing = validate(values)
   const missingCount = Object.keys(missing).length
   const edited = Boolean(property) && JSON.stringify(values) !== JSON.stringify(toValues(property))
+
+  const blank = toValues()
+  const stateOf = (s: (typeof FORM_SECTIONS)[number]) =>
+    sectionState({
+      missing: s.fields.some((field) => missing[field]),
+      // A saved property's answers are the landlord's own, even where they match the defaults.
+      onlyDefaults: !property && Boolean(s.defaults?.every((field) => JSON.stringify(values[field]) === JSON.stringify(blank[field]))),
+      seen: seen.has(s.id),
+    })
+  const toCheck = FORM_SECTIONS.filter((s) => stateOf(s) === "check-defaults").length
+  const finished = FORM_SECTIONS.filter((s) => stateOf(s) === "done").length
+  const progress = `${finished} of ${FORM_SECTIONS.length} sections finished`
 
   const handle = async (intent: "primary" | "secondary") => {
     if (!form.attempt()) {
@@ -203,21 +250,37 @@ export function PropertyForm({
       <nav aria-label="Form sections" className="-mx-4 overflow-x-auto px-4 scrollbar-none sm:-mx-6 sm:px-6 lg:sticky lg:top-[calc(var(--header-height)+1.5rem)] lg:mx-0 lg:overflow-visible lg:px-0">
         <ul className="flex gap-x-4 text-sm whitespace-nowrap lg:flex-col lg:gap-y-0.5">
           {FORM_SECTIONS.map((s) => {
-            const done = s.fields.every((field) => !missing[field])
+            const state = stateOf(s)
+            const done = state === "done"
             const Mark = done ? CheckCircle2 : Circle
             return (
               <li key={s.id}>
-                <a href={`#${s.id}`} className="flex items-center gap-2 rounded-lg py-1.5 font-medium text-muted-foreground transition-colors hover:text-foreground lg:px-2 lg:hover:bg-muted">
-                  <Mark className={cn("size-4 shrink-0", done ? "text-success" : "text-muted-foreground/60")} aria-hidden="true" />
-                  {s.short}
-                  {!done && <span className="sr-only"> (not finished)</span>}
+                <a href={`#${s.id}`} onClick={() => markSeen(s.id)} className="flex items-start gap-2 rounded-lg py-1.5 font-medium text-muted-foreground transition-colors hover:text-foreground lg:px-2 lg:hover:bg-muted">
+                  <Mark className={cn("mt-0.5 size-4 shrink-0", done ? "text-success" : "text-muted-foreground")} aria-hidden="true" />
+                  <span>
+                    {s.short}
+                    {state === "unfinished" && <span className="sr-only"> (not finished)</span>}
+                    {state === "check-defaults" && <span className="block text-caption font-normal">Check defaults</span>}
+                  </span>
                 </a>
               </li>
             )
           })}
         </ul>
+        {!property && (
+          <div className="mt-6 hidden space-y-2 px-2 lg:block">
+            <BuildingHouse finished={finished} className="w-full" />
+            <p className="text-caption text-muted-foreground" aria-hidden="true">
+              {progress}
+            </p>
+          </div>
+        )}
       </nav>
-      <div className="min-w-0 rounded-xl border border-border bg-card px-4 pt-5 sm:px-8 sm:pt-7">
+      <div
+        className="min-w-0 rounded-xl border border-border bg-card px-4 pt-5 sm:px-8 sm:pt-7"
+        // Reaching a section by keyboard or tap counts as opening it.
+        onFocus={(e) => markSeen(e.target.closest<HTMLElement>("[data-form-section]")?.dataset.formSection)}
+      >
       <FormSection id="basics" title="Basics" description="What renters see first in search results.">
         <FormField label="Property name" required error={errorFor("name")}>
           <Input value={values.name} onChange={(e) => set("name", e.target.value)} onBlur={() => blur("name")} placeholder="e.g. Santos Boarding House" />
@@ -273,6 +336,36 @@ export function PropertyForm({
           <FormField label="ZIP code" required error={errorFor("zipCode")}>
             <Input inputMode="numeric" maxLength={4} value={values.zipCode} onChange={(e) => set("zipCode", e.target.value.replace(/\D/g, ""))} onBlur={() => blur("zipCode")} placeholder="2400" />
           </FormField>
+          <FormField label="Street flooding" optional hint="Shown to renters as your statement.">
+            <Select value={values.flooding} onValueChange={(v) => set("flooding", v as Values["flooding"])}>
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="unstated">Not stated</SelectItem>
+                {(Object.keys(STREET_FLOODING) as StreetFlooding[]).map((answer) => (
+                  <SelectItem key={answer} value={answer}>
+                    {STREET_FLOODING[answer]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormField>
+          <FormField label="Floor level" optional hint="Where the rooms you rent out are.">
+            <Select value={values.floor} onValueChange={(v) => set("floor", v as Values["floor"])}>
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="unstated">Not stated</SelectItem>
+                {(Object.keys(FLOOR_LEVELS) as FloorLevel[]).map((level) => (
+                  <SelectItem key={level} value={level}>
+                    {FLOOR_LEVELS[level]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormField>
         </div>
       </FormSection>
 
@@ -312,14 +405,21 @@ export function PropertyForm({
       </FormSection>
 
       <FormSection id="rules" title="House rules" description="Clear rules up front mean fewer surprises at the viewing.">
-        <div className="flex items-center justify-between gap-4">
-          <Label htmlFor="has-curfew" className="flex flex-col items-start gap-0.5 font-normal">
-            <span className="font-medium">Curfew</span>
-            <span className="text-meta text-muted-foreground">Gate closing time for boarders</span>
-          </Label>
-          <Switch id="has-curfew" checked={values.hasCurfew} onCheckedChange={(on) => set("hasCurfew", on)} />
-        </div>
-        {values.hasCurfew && (
+        <FormField label="Curfew" hint="Gate closing time for boarders. Renters can filter by this.">
+          <Select value={values.curfewRule} onValueChange={(v) => set("curfewRule", v as CurfewRule)}>
+            <SelectTrigger className="w-full sm:w-72">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {(Object.keys(CURFEW_RULES) as CurfewRule[]).map((rule) => (
+                <SelectItem key={rule} value={rule}>
+                  {CURFEW_RULES[rule]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </FormField>
+        {values.curfewRule === "set" && (
           <FormField label="Curfew time" error={errorFor("curfew")} className="sm:w-48">
             <Input type="time" value={values.curfew} onChange={(e) => set("curfew", e.target.value)} />
           </FormField>
@@ -377,9 +477,21 @@ export function PropertyForm({
 
       {/* Actions stay in reach while scrolling a long form. */}
       <div className="sticky bottom-0 z-10 -mx-4 flex flex-col gap-3 rounded-b-xl border-t border-border bg-card px-4 py-3 sm:-mx-8 sm:flex-row sm:items-center sm:px-8">
-        <p className="min-w-0 flex-1 text-meta text-muted-foreground">
-          {missingCount ? `${pluralize(missingCount, "required detail")} still to fill in` : "All required details are filled in"}
-        </p>
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          {!property && (
+            <>
+              {/* The list of sections has scrolled away on small screens, so the house is built down here. */}
+              <BuildingHouse finished={finished} className="w-16 shrink-0 lg:hidden" />
+              <span role="status" className="sr-only">
+                {progress}
+              </span>
+            </>
+          )}
+          <p className="min-w-0 text-meta text-muted-foreground">
+            {missingCount ? `${pluralize(missingCount, "required detail")} still to fill in` : "All required details are filled in"}
+            {toCheck > 0 && `. ${pluralize(toCheck, "section")} still ${toCheck === 1 ? "uses" : "use"} our defaults`}
+          </p>
+        </div>
         <div className="flex flex-col-reverse gap-2 sm:flex-row">
         {cancelTo && (
           <Button type="button" variant="ghost" asChild>

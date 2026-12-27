@@ -1,25 +1,29 @@
 import { BadgeCheck, CalendarCheck, CheckCheck, ChevronRight, FilePen, Plus } from "lucide-react"
 import type { ReactNode } from "react"
 import { Link } from "react-router"
-import { toast } from "sonner"
 import { PageHeader } from "@/components/common/page-header"
-import { Photo } from "@/components/common/photo"
+import { ListingThumb } from "@/features/listings/listing-cover"
 import { MetaBadge } from "@/components/common/status-badge"
 import { PersonAvatar } from "@/features/profile/person-avatar"
 import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
+import { PageSkeleton } from "@/components/feedback/skeletons"
+import { ErrorState } from "@/components/feedback/states"
 import { PATHS } from "@/constants/app"
 import { LISTING_STATUS } from "@/constants/status"
 import { useAuth } from "@/features/auth/auth-context"
+import { ConfirmAvailabilityDialog } from "@/features/landlord/confirm-availability-dialog"
 import { OccupancyBar } from "@/features/landlord/occupancy-bar"
-import { useLandlordInquiries, useLandlordProperties, useLandlordRentals, useLandlordVerification, useLandlordViewings, usePropertyAction } from "@/features/landlord/queries"
+import { useLandlordInquiries, useLandlordProperties, useLandlordRentals, useLandlordVerification, useLandlordViewings } from "@/features/landlord/queries"
 import { isLivingThere, stayDates } from "@/features/rentals/rental-utils"
 import { LandlordViewingActions } from "@/features/viewings/landlord-viewing-actions"
 import { DateBlock } from "@/features/viewings/viewing-card"
 import { useDocumentTitle } from "@/hooks/use-document-title"
+import { slotCounts } from "@/lib/availability"
 import { daysSince, formatDate, formatRelative, formatTime, pluralize } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import { propertiesService, type RentalWithContext } from "@/services"
+import { viewingStage } from "@/lib/viewing-stage"
+import type { RentalWithContext } from "@/services"
+import type { ViewingStage } from "@/types"
 
 function greeting() {
   const h = new Date().getHours()
@@ -101,19 +105,18 @@ function LandlordDashboardPage() {
   const viewings = useLandlordViewings()
   const verification = useLandlordVerification()
   const rentals = useLandlordRentals()
-  const confirm = usePropertyAction((lid, pid: string) => propertiesService.confirmAvailability(lid, pid))
 
   const all = properties.data ?? []
   const active = all.filter((p) => p.status === "active")
-  const units = active.flatMap((p) => p.units)
-  const available = units.filter((u) => u.status === "available").length
-  const occupied = units.filter((u) => u.status === "occupied").length
+  const slots = slotCounts(active.flatMap((p) => p.units))
   const threads = inquiries.data ?? []
   const unread = threads.filter((i) => i.unreadForLandlord > 0)
   const read = threads.filter((i) => i.unreadForLandlord === 0)
   const bySchedule = <T extends { date: string; time: string }>(a: T, b: T) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`)
-  const pending = (viewings.data ?? []).filter((v) => v.status === "pending").sort(bySchedule)
-  const upcoming = (viewings.data ?? []).filter((v) => v.status === "confirmed").sort(bySchedule)
+  const visitsAt = (stage: ViewingStage) => (viewings.data ?? []).filter((v) => viewingStage(v, "landlord") === stage).sort(bySchedule)
+  const pending = visitsAt("needs-reply")
+  const upcoming = visitsAt("upcoming")
+  const toReport = visitsAt("awaiting-outcome")
   const statuses = verification.data?.statuses
   const needsVerification = Boolean(statuses) && !Object.values(statuses ?? {}).every((s) => s === "verified")
   const stale = active.filter((p) => daysSince(p.availabilityConfirmedAt) > 14)
@@ -125,35 +128,54 @@ function LandlordDashboardPage() {
   const livingAt = (propertyId: string) =>
     stays.filter((r) => r.listingId === propertyId && isLivingThere(r)).sort((a, b) => a.startDate.localeCompare(b.startDate))
 
-  const loading = properties.isPending || inquiries.isPending || viewings.isPending || rentals.isPending
-  const todoCount = pending.length + unread.length + toAnswer.length + stale.length + needsChanges.length + drafts.length + (needsVerification ? 1 : 0)
+  const loading = properties.isPending || inquiries.isPending || viewings.isPending || rentals.isPending || verification.isPending
+  // With any of these missing, "nothing needs you" could be wrong.
+  const failed = [properties, inquiries, viewings, rentals, verification].filter((query) => query.isLoadingError)
+  const todoCount = pending.length + toReport.length + unread.length + toAnswer.length + (stale.length ? 1 : 0) + needsChanges.length + drafts.length + (needsVerification ? 1 : 0)
   const summary = loading
     ? "Checking on your properties."
-    : todoCount
-      ? `${pluralize(todoCount, "thing")} need${todoCount === 1 ? "s" : ""} you across your properties.`
-      : "You're all caught up. Nothing needs you right now."
+    : failed.length
+      ? "We couldn't check on your properties."
+      : todoCount
+        ? `${pluralize(todoCount, "thing")} need${todoCount === 1 ? "s" : ""} you across your properties.`
+        : "You're all caught up. Nothing needs you right now."
+
+  const header = <PageHeader title={`${greeting()}, ${user?.name.split(" ")[0]}`} description={summary} />
+
+  if (loading) {
+    return (
+      <div className="space-y-7 pb-8">
+        {header}
+        <PageSkeleton heading={false} label="Loading your dashboard" />
+      </div>
+    )
+  }
+
+  if (failed.length) {
+    return (
+      <div className="space-y-7 pb-8">
+        {header}
+        <ErrorState title="Your dashboard didn't load" onRetry={() => failed.forEach((query) => void query.refetch())} />
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-7 pb-8">
-      <PageHeader
-        title={`${greeting()}, ${user?.name.split(" ")[0]}`}
-        description={summary}
-      />
+      {header}
 
       <nav aria-label="Summary" className="grid grid-cols-2 gap-x-6 gap-y-4 border-y border-border py-4 lg:grid-cols-4">
         <Fact to={PATHS.landlord.inquiries} value={unread.length} label="Unread inquiries" detail={unread.length ? "Waiting for your reply" : "All caught up"} emphasis={unread.length > 0} />
         <Fact to={PATHS.landlord.viewings} value={pending.length} label="Pending viewings" detail={pending.length ? "Confirm or suggest a time" : "Nothing to confirm"} emphasis={pending.length > 0} />
-        <Fact to={PATHS.landlord.listings} value={active.length} label="Active listings" detail={`${all.length - active.length} not live`} />
-        <Fact to={PATHS.landlord.properties} value={available} label="Units open" detail={units.length ? `${occupied} of ${units.length} occupied` : "No units yet"} />
+        <Fact to={PATHS.landlord.properties} value={active.length} label="Active listings" detail={`${all.length - active.length} not live`} />
+        <Fact to={PATHS.landlord.properties} value={slots.open} label="Slots open" detail={slots.total ? `${slots.taken} of ${slots.total} taken` : "No units yet"} />
       </nav>
 
-      <div className="grid grid-cols-1 items-start gap-7 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-7 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-7">
           <section aria-labelledby="todo-title" className="space-y-3">
             <SectionTitle id="todo-title" title="Needs you" />
-            {loading ? (
-              <Skeleton className="h-64 rounded-xl" />
-            ) : todoCount === 0 ? (
+            {todoCount === 0 ? (
               <div className="flex items-center gap-3 rounded-xl border border-border bg-card p-5">
                 {iconLead(CheckCheck)}
                 <p className="text-sm text-muted-foreground">New messages and viewing requests will show up here.</p>
@@ -167,6 +189,15 @@ function LandlordDashboardPage() {
                     title={`${v.renter.name} wants to visit`}
                     detail={`${formatTime(v.time)}, ${v.listing.name}${v.unitName ? `, ${v.unitName}` : ""}`}
                     actions={<LandlordViewingActions viewing={v} />}
+                  />
+                ))}
+                {toReport.map((v) => (
+                  <TodoRow
+                    key={v.id}
+                    lead={<DateBlock date={v.date} muted />}
+                    title={`Did ${v.renter.name}'s viewing happen?`}
+                    detail={`${formatTime(v.time)}, ${v.listing.name}${v.unitName ? `, ${v.unitName}` : ""}`}
+                    actions={<LandlordViewingActions viewing={v} showQuestion={false} />}
                   />
                 ))}
                 {unread.map((t) => (
@@ -199,29 +230,28 @@ function LandlordDashboardPage() {
                     }
                   />
                 ))}
-                {stale.map((p) => (
+                {stale.length > 0 && (
                   <TodoRow
-                    key={p.id}
                     lead={iconLead(CalendarCheck)}
-                    title={`Is ${p.name} still available?`}
-                    detail={`Last confirmed ${formatRelative(p.availabilityConfirmedAt)}. Renters see a warning on listings that aren't reconfirmed.`}
+                    title={stale.length === 1 ? `Is ${stale[0].name} still available?` : `${stale.length} properties need their availability confirmed`}
+                    detail={
+                      stale.length === 1
+                        ? `Last confirmed ${formatRelative(stale[0].availabilityConfirmedAt)}. Renters see when a listing isn't reconfirmed.`
+                        : `${stale.map((p) => p.name).join(", ")}. Renters see when a listing isn't reconfirmed.`
+                    }
                     actions={
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={confirm.isPending}
-                        aria-label={`Confirm availability for ${p.name}`}
-                        onClick={() => confirm.mutate(p.id, { onSuccess: () => toast.success(`Availability confirmed for ${p.name}`) })}
-                      >
-                        Confirm availability
-                      </Button>
+                      <ConfirmAvailabilityDialog properties={active}>
+                        <Button size="sm" variant="outline">
+                          {active.length === 1 ? "Review and confirm" : "Review and confirm all"}
+                        </Button>
+                      </ConfirmAvailabilityDialog>
                     }
                   />
-                ))}
+                )}
                 {needsChanges.map((p) => (
                   <TodoRow
                     key={p.id}
-                    lead={<Photo src={p.photos[0]?.src} alt="" className="size-10 shrink-0 rounded-lg" />}
+                    lead={<ListingThumb listing={p} className="size-10 shrink-0 rounded-lg" />}
                     title={`${p.name} isn't live`}
                     detail={LISTING_STATUS[p.status].label}
                     actions={
@@ -264,56 +294,6 @@ function LandlordDashboardPage() {
             )}
           </section>
 
-          <section aria-labelledby="props-title" className="space-y-3">
-            <SectionTitle
-              id="props-title"
-              title="Your properties"
-              action={
-                <div className="flex flex-wrap items-center gap-1">
-                  <Button variant="ghost" size="sm" asChild>
-                    <Link to={PATHS.landlord.properties}>Manage</Link>
-                  </Button>
-                  <Button variant="outline" size="sm" asChild>
-                    <Link to={PATHS.landlord.newProperty}>
-                      <Plus aria-hidden="true" />
-                      Add property
-                    </Link>
-                  </Button>
-                </div>
-              }
-            />
-            {properties.isPending || rentals.isPending ? (
-              <Skeleton className="h-48 rounded-xl" />
-            ) : all.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-border p-5 text-sm text-muted-foreground">Properties you add will show up here.</p>
-            ) : (
-              <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-                {all.map((p) => {
-                  const beds = p.units.reduce((s, u) => s + u.capacity, 0)
-                  const taken = p.units.reduce((s, u) => s + u.occupiedBeds, 0)
-                  return (
-                    <li key={p.id}>
-                      <Link to={PATHS.landlord.property(p.id)} className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/40 sm:px-5">
-                        <Photo src={p.photos[0]?.src} alt="" className="size-12 shrink-0 rounded-lg" />
-                        <div className="min-w-0 flex-1">
-                          <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                            <span className="truncate font-medium transition-colors group-hover:text-primary">{p.name}</span>
-                            <MetaBadge meta={LISTING_STATUS[p.status]} />
-                          </p>
-                          {beds > 0 ? <OccupancyBar occupied={taken} capacity={beds} className="mt-1" /> : <p className="text-meta text-muted-foreground">No units yet</p>}
-                          <RenterLine renters={livingAt(p.id)} taken={taken} />
-                        </div>
-                        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                      </Link>
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </section>
-        </div>
-
-        <div className="min-w-0 space-y-7">
           <section aria-labelledby="viewings-title" className="space-y-3">
             <SectionTitle
               id="viewings-title"
@@ -324,9 +304,7 @@ function LandlordDashboardPage() {
                 </Button>
               }
             />
-            {viewings.isPending ? (
-              <Skeleton className="h-40 rounded-xl" />
-            ) : upcoming.length === 0 ? (
+            {upcoming.length === 0 ? (
               <p className="rounded-xl border border-dashed border-border p-5 text-sm text-muted-foreground">No viewings scheduled.</p>
             ) : (
               <ul className="divide-y divide-border rounded-xl border border-border bg-card">
@@ -345,6 +323,53 @@ function LandlordDashboardPage() {
               </ul>
             )}
           </section>
+        </div>
+
+        <div className="min-w-0 space-y-7">
+          <section aria-labelledby="props-title" className="space-y-3">
+            <SectionTitle
+              id="props-title"
+              title="Your properties"
+              action={
+                <div className="flex flex-wrap items-center gap-1">
+                  <Button variant="ghost" size="sm" asChild>
+                    <Link to={PATHS.landlord.properties}>Manage</Link>
+                  </Button>
+                  <Button variant="outline" size="sm" asChild>
+                    <Link to={PATHS.landlord.newProperty}>
+                      <Plus aria-hidden="true" />
+                      Add property
+                    </Link>
+                  </Button>
+                </div>
+              }
+            />
+            {all.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-border p-5 text-sm text-muted-foreground">Properties you add will show up here.</p>
+            ) : (
+              <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+                {all.map((p) => {
+                  const { taken, total } = slotCounts(p.units)
+                  return (
+                    <li key={p.id}>
+                      <Link to={PATHS.landlord.property(p.id)} className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/40 sm:px-5">
+                        <ListingThumb listing={p} className="size-12 shrink-0 rounded-lg" />
+                        <div className="min-w-0 flex-1">
+                          <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                            <span className="truncate font-medium transition-colors group-hover:text-primary">{p.name}</span>
+                            <MetaBadge meta={LISTING_STATUS[p.status]} />
+                          </p>
+                          {total > 0 ? <OccupancyBar occupied={taken} capacity={total} className="mt-1" /> : <p className="text-meta text-muted-foreground">No units yet</p>}
+                          <RenterLine renters={livingAt(p.id)} taken={taken} />
+                        </div>
+                        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
 
           <section aria-labelledby="messages-title" className="space-y-3">
             <SectionTitle
@@ -356,9 +381,7 @@ function LandlordDashboardPage() {
                 </Button>
               }
             />
-            {inquiries.isPending ? (
-              <Skeleton className="h-40 rounded-xl" />
-            ) : read.length === 0 ? (
+            {read.length === 0 ? (
               <p className="rounded-xl border border-dashed border-border p-5 text-sm text-muted-foreground">{threads.length ? "Every conversation is listed under Needs you." : "No messages yet."}</p>
             ) : (
               <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
