@@ -1,6 +1,6 @@
 # Domain model
 
-Types live in `apps/web/src/types`. They're written to move into `shared/` once the backend exists.
+Types live in `frontend/web/src/types`. They're written to move into `shared/` once the backend exists.
 
 ```text
 User (role: renter | landlord | admin)

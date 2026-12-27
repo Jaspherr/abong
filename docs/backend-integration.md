@@ -1,6 +1,6 @@
 # Replacing the mock layer with a real API
 
-The UI never touches mock data directly. Everything goes through `apps/web/src/services/*.service.ts`, re-exported from `services/index.ts`. To integrate a backend:
+The UI never touches mock data directly. Everything goes through `frontend/web/src/services/*.service.ts`, re-exported from `services/index.ts`. To integrate a backend:
 
 1. **Add an HTTP client** (`services/http.ts`) with base URL from `VITE_API_URL`, auth header injection and error mapping to `ServiceError` (`not-found | forbidden | invalid | unknown`). The UI already branches on `error.code === "not-found"`.
 2. **Re-implement each service** with the same function signatures, one domain at a time. Keep projections like `toListing` on the server and return the `Listing` shape directly.

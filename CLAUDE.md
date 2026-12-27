@@ -4,12 +4,12 @@ Working notes for AI agents and contributors on Abong, a long-term rental market
 
 ## Repo
 
-- npm workspaces; only `apps/web` is implemented. `backend/`, `shared/`, `apps/mobile`, `apps/admin` are documented placeholders. Don't add code there without being asked.
+- npm workspaces; only `frontend/web` is implemented. `backend/`, `shared/`, `frontend/mobile`, `frontend/admin` are documented placeholders. Don't add code there without being asked.
 - Run commands from the repo root: `npm run dev | build | typecheck | lint | check | test:e2e`.
 - Windows dev environment; the scripts are cross-platform.
-- To pick a dev port, run `npx vite --port <n> --strictPort` from `apps/web`. `npm run dev -- --port …` doesn't forward the flags through the workspace script (Vite treats the number as its root). A second Vite instance also re-optimizes the shared dependency cache, which leaves an already-running server failing with 504 "Outdated Optimize Dep" until it restarts.
+- To pick a dev port, run `npx vite --port <n> --strictPort` from `frontend/web`. `npm run dev -- --port …` doesn't forward the flags through the workspace script (Vite treats the number as its root). A second Vite instance also re-optimizes the shared dependency cache, which leaves an already-running server failing with 504 "Outdated Optimize Dep" until it restarts.
 
-## Web app conventions (`apps/web/src`)
+## Web app conventions (`frontend/web/src`)
 
 - **Layering:** `pages → features → components/services`. Pages compose; features hold domain logic; `components/` is domain-agnostic. Never import `data/` or `services/mock/` outside `services/`.
 - **Data:** add or modify data access in `services/*.service.ts` (async, returns domain types), consume it via TanStack Query hooks with keys from `lib/query.ts` (`qk`), and invalidate by domain prefix after mutations.
