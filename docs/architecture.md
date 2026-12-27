@@ -73,9 +73,11 @@ Maps stay within Pangasinan (`PANGASINAN_BOUNDS`, `MIN_ZOOM`). A map inside a sc
 
 Prices that would cover each other are drawn as one marker, "5 from ₱2,500", which zooms in when clicked (`components/maps/group-markers.ts`). Labels also move clear of the school or workplace being searched around, so a marker can sit slightly off its point.
 
+`walks` are dotted paths from a school or workplace to the places within a 1.5 km walk, with a mark every five minutes (`lib/walk.ts`, `features/listings/walks.ts`). They're straight-line estimates, never routes, and each map says so. Their minutes are the ones in the listing's distance line, so a mark can't disagree with the words. A path to a hidden address stops at the edge of its circle. Marks shrink and then go as the map zooms out, and `onWalksDrawn` reports how many paths can be seen.
+
 > The public OSM tile server is fine for development but not for production traffic. Use a hosted tile provider before launch.
 
-The homepage map of Pangasinan (`features/discovery/province-map.tsx`) is an SVG illustration drawn from a simplified outline, not a map provider. Each town is a light sized by its open slots.
+The homepage map of Pangasinan (`features/discovery/province-map.tsx`) is an SVG illustration drawn from a simplified outline, not a map provider. Each town is a light, larger and higher the more slots it has open.
 
 ## Distances
 
@@ -96,4 +98,4 @@ Semantic landmarks with a skip link. Focus moves to `<main>` on navigation. Radi
 
 `frontend/web/e2e/smoke.spec.ts` covers search, filters, guards, the renter inquiry flow, landlord unit availability, viewing actions, property forms and profile, admin moderation and the 404 page, at desktop (1440×900) and mobile (390×844).
 
-`e2e/trust.spec.ts` covers what renters rely on being true: viewing dates, availability, hidden addresses, scrolling, maps, and the curfew and visitor filters. `e2e/essentials.spec.ts` covers finding and comparing places (distances, move-in costs, towns without listings, flooding), and the landlord and admin tasks that keep listings current. `e2e/light.spec.ts` covers lit windows, covers, the bed diagram, motion and reduced motion. `e2e/helpful.spec.ts` covers the family summary, notes, recently viewed, duplicating a room, shared photos and the landlord case panel. `e2e/focus.spec.ts` checks where focus goes when a dialog without its own button closes. `e2e/rules/` holds tests of plain functions with no browser; run them alone with `npx playwright test --project=rules` from `frontend/web`. More than about six workers can overload a laptop and cause false timeouts (`--workers=6`).
+`e2e/trust.spec.ts` covers what renters rely on being true: viewing dates, availability, hidden addresses, scrolling, maps, and the curfew and visitor filters. `e2e/essentials.spec.ts` covers finding and comparing places (distances, move-in costs, towns without listings, flooding), and the landlord and admin tasks that keep listings current. `e2e/light.spec.ts` covers lit windows, covers, the bed diagram, motion and reduced motion. `e2e/helpful.spec.ts` covers the family summary, notes, recently viewed, duplicating a room, shared photos and the landlord case panel. `e2e/signature.spec.ts` covers the house that grows with the property form, the walks on maps, the door on the homepage, the example house for landlords, and the small depth effects. `e2e/focus.spec.ts` checks where focus goes when a dialog without its own button closes. `e2e/rules/` holds tests of plain functions with no browser; run them alone with `npx playwright test --project=rules` from `frontend/web`. More than about six workers can overload a laptop and cause false timeouts (`--workers=6`).

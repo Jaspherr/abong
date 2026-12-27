@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { PATHS } from "@/constants/app"
 import { GENDER_POLICIES } from "@/constants/listing"
 import { MyPlacePicker } from "@/features/discovery/my-place"
+import { useMyPlace } from "@/features/discovery/use-my-place"
 import { searchUrl } from "@/features/discovery/search-params"
 import { useAuth } from "@/features/auth/auth-context"
 import { FavoriteButton } from "@/features/favorites/favorite-button"
@@ -21,12 +22,14 @@ import { AmenityGrid, DetailSection, FloodStatement, HouseRules, KeyFacts, Landl
 import { CostPlanner } from "@/features/listings/cost-planner"
 import { ListingGallery } from "@/features/listings/listing-gallery"
 import { distanceLine, fullAddress, typeLabel } from "@/features/listings/listing-utils"
+import { measuredFrom, walksFrom } from "@/features/listings/walks"
 import { PrivateNote } from "@/features/listings/private-note"
 import { useListing, useNearbyPlaces, useSimilarListings } from "@/features/listings/queries"
 import { ReportListingDialog } from "@/features/listings/report-listing-dialog"
 import { useDocumentTitle } from "@/hooks/use-document-title"
 import { formatPesoShort } from "@/lib/format"
 import { APPROXIMATE_RADIUS_M } from "@/lib/geo"
+import { walkPath } from "@/lib/walk"
 import { places, recentlyViewedService } from "@/services"
 
 const GENDER_ICON = { male: Mars, female: Venus, "co-ed": UsersRound } as const
@@ -38,6 +41,7 @@ function ListingPage() {
   const similar = useSimilarListings(id)
   const [picked, setPicked] = useState<string>()
   const { user } = useAuth()
+  const { place: myPlace } = useMyPlace()
   useDocumentTitle(listing?.name)
 
   const seenId = listing?.id
@@ -75,7 +79,13 @@ function ListingPage() {
   const town = places.municipality(listing.address.municipalityId)
   const distance = distanceLine(listing)
   const GenderIcon = GENDER_ICON[listing.genderPolicy]
+  const start = measuredFrom(listing, myPlace?.slug)
+  // The path leads to the edge of the circle, because the exact spot isn't known. From inside the circle there's no path.
+  const walks = walksFrom(start, [listing])
+    .map((walk) => ({ ...walk, stopShortM: listing.exactLocation ? undefined : APPROXIMATE_RADIUS_M }))
+    .filter(walkPath)
   const nearbyMarkers = (nearby.data ?? []).slice(0, 3).map((p) => ({ id: p.id, kind: "place" as const, position: p.coordinates, title: p.name }))
+  const startMarker = walks.map(({ from }) => ({ id: `start:${start?.label}`, kind: "place" as const, position: from, title: start?.label ?? "" }))
 
   return (
     <div className="pb-28 lg:pb-0">
@@ -173,10 +183,17 @@ function ListingPage() {
                 <MapView
                   label={`Map showing ${listing.exactLocation ? "" : "the approximate area of "}${listing.name}`}
                   yieldsToPage
-                  markers={[{ id: listing.id, kind: "listing", position: listing.coordinates, title: listing.name, label: formatPesoShort(listing.priceFrom), verified: listing.isVerified, areaRadiusM: listing.exactLocation ? undefined : APPROXIMATE_RADIUS_M }, ...nearbyMarkers]}
+                  markers={[{ id: listing.id, kind: "listing", position: listing.coordinates, title: listing.name, label: formatPesoShort(listing.priceFrom), verified: listing.isVerified, areaRadiusM: listing.exactLocation ? undefined : APPROXIMATE_RADIUS_M }, ...nearbyMarkers, ...startMarker]}
+                  walks={walks}
                   activeId={listing.id}
                   className="h-72 rounded-xl sm:h-80"
                 />
+                {walks.map(({ minutes }) => (
+                  <p key={minutes} className="mt-2 text-caption text-muted-foreground">
+                    Dotted line: about {minutes} min on foot from {start?.label}
+                    {minutes > 5 && ", with a mark every 5 minutes"}. A straight-line estimate, not a route.
+                  </p>
+                ))}
                 <div className="mt-5 space-y-1.5">
                   <p className="text-sm font-medium" aria-hidden="true">
                     Measure distances from

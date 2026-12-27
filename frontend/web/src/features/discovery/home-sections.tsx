@@ -332,7 +332,7 @@ export function TownsSection() {
           >
             <ProvinceMap towns={data ?? []} />
             <figcaption className="border-t border-border bg-card px-4 py-2.5 text-caption text-muted-foreground">
-              Each light is a town. A bigger light means more slots open today.
+              Each light is a town. The bigger it is and the higher it stands, the more slots are open today.
             </figcaption>
           </figure>
         </div>

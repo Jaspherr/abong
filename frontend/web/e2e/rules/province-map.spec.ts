@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { municipalities, otherTowns } from "@/data/locations"
-import { PROVINCE, dotSize } from "@/features/discovery/province-outline"
+import { PROVINCE, dotSize, raisedBy } from "@/features/discovery/province-outline"
 
 /** Whether a point is inside the outline, by counting the edges a line from it crosses. */
 function inside(lat: number, lng: number) {
@@ -38,4 +38,13 @@ test("a town's dot grows with its open slots", () => {
   expect(dotSize(5, 20)).toBeGreaterThan(dotSize(1, 20))
   // Nothing open anywhere.
   expect(dotSize(0, 0)).toBe(10)
+})
+
+test("a town stands higher with more open slots, and flat with none", () => {
+  expect(raisedBy(0, 20)).toBe(0)
+  expect(raisedBy(0, 0)).toBe(0)
+  expect(raisedBy(20, 20)).toBe(12)
+  expect(raisedBy(5, 20)).toBeGreaterThan(raisedBy(1, 20))
+  // One open slot still shows.
+  expect(raisedBy(1, 60)).toBeGreaterThanOrEqual(3)
 })

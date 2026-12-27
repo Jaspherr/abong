@@ -1,3 +1,4 @@
+import type { Walk } from "@/lib/walk"
 import type { Coordinates } from "@/types"
 
 /** Geographic centre of the province — used when there is nothing to fit. */
@@ -25,6 +26,11 @@ export interface MapMarker {
   areaRadiusM?: number
 }
 
+/** A dotted path to the marker with the same id. */
+export interface MapWalk extends Walk {
+  id: string
+}
+
 export interface MapViewOptions {
   center: Coordinates
   zoom: number
@@ -43,6 +49,7 @@ export interface MapViewOptions {
  */
 export interface MapInstance {
   setMarkers(markers: MapMarker[], activeId?: string | null): void
+  setWalks(walks: MapWalk[]): void
   setActive(activeId: string | null): void
   fitToMarkers(padding?: number): void
   setView(center: Coordinates, zoom: number): void
@@ -54,7 +61,7 @@ export interface MapAdapter {
   create(
     element: HTMLElement,
     options: MapViewOptions,
-    events: { onMarkerClick?: (id: string) => void; onMarkerHover?: (id: string | null) => void },
+    events: { onMarkerClick?: (id: string) => void; onMarkerHover?: (id: string | null) => void; onWalksDrawn?: (count: number) => void },
   ): MapInstance
 }
 

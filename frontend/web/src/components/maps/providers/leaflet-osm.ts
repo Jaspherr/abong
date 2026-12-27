@@ -1,8 +1,9 @@
 import L from "leaflet"
 import "leaflet/dist/leaflet.css"
 import { formatPeso } from "@/lib/format"
+import { walkPath } from "@/lib/walk"
 import { clearOfPlaces, groupMarkers, type MarkerGroup } from "../group-markers"
-import { MIN_ZOOM, PANGASINAN_BOUNDS, type MapAdapter, type MapInstance, type MapMarker } from "../types"
+import { MIN_ZOOM, PANGASINAN_BOUNDS, type MapAdapter, type MapInstance, type MapMarker, type MapWalk } from "../types"
 
 /**
  * Standard OpenStreetMap tiles. Fine for development and demos under the OSM
@@ -13,6 +14,10 @@ const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 
 const FIT_PADDING = 48
+/** Pixels a walk needs from end to end to be worth drawing, unless it's the one being pointed at. */
+const WALK_ROOM = 20
+/** Pixels between a walk's marks: enough for full-size ones with their minutes, or for small ones without. */
+const TICK_ROOM = { full: 24, small: 12 }
 
 const escapeHtml = (value: string) =>
   value.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] ?? ch)
@@ -80,11 +85,26 @@ export const leafletOsmAdapter: MapAdapter = {
 
     const layer = L.layerGroup().addTo(map)
     const areaLayer = L.layerGroup().addTo(map)
+    const walkLayer = L.layerGroup().addTo(map)
+    let walks: MapWalk[] = []
     const areas: L.LatLngBounds[] = []
     /** What's drawn now: a marker for one place, or one that stands for several. */
     let drawn: Array<{ marker: L.Marker; ids: string[]; kind: MapMarker["kind"]; verified: boolean }> = []
     let pins: MapMarker[] = []
     let activeId: string | null = null
+
+    /** Leaflet ignores a new view while it's still zooming to the last one, so that one waits its turn. */
+    const animating = map as unknown as { _animatingZoom: boolean }
+    let nextView: (() => void) | undefined
+    const show = (view: () => void) => {
+      if (animating._animatingZoom) nextView = view
+      else view()
+    }
+    map.on("zoomend", () => {
+      const view = nextView
+      nextView = undefined
+      view?.()
+    })
 
     const at = (marker: MapMarker) => L.latLng(marker.position.lat, marker.position.lng)
 
@@ -155,7 +175,46 @@ export const leafletOsmAdapter: MapAdapter = {
       }
       applyActive()
     }
-    map.on("zoomend", draw)
+    /** Zoomed out, a walk shrinks to a smudge, so what's drawn depends on the room there is. */
+    const drawWalks = () => {
+      walkLayer.clearLayers()
+      let count = 0
+      for (const walk of walks) {
+        const path = walkPath(walk)
+        if (!path) continue
+        const active = walk.id === activeId
+        const start = L.latLng(walk.from.lat, walk.from.lng)
+        const end = L.latLng(path.end.lat, path.end.lng)
+        const way = map.project(end).subtract(map.project(start))
+        if (!active && way.distanceTo([0, 0]) < WALK_ROOM) continue
+        count++
+        const line = L.polyline([start, end], { className: "abong-walk", interactive: false }).addTo(walkLayer).getElement() as SVGElement
+        line.dataset.active = String(active)
+        const [first] = path.ticks
+        if (!first) continue
+        const room = map.project([first.at.lat, first.at.lng]).distanceTo(map.project(start))
+        if (room < TICK_ROOM.small) continue
+        for (const { minutes, at: { lat, lng } } of path.ticks) {
+          // The words beside the map give the minutes too, so a mark is only for the eye.
+          const tick = L.marker([lat, lng], {
+            icon: L.divIcon({ className: "abong-walk-tick", html: active && room >= TICK_ROOM.full ? `<span>${minutes} min</span>` : "", iconSize: [0, 0] }),
+            interactive: false,
+            keyboard: false,
+            zIndexOffset: -1000,
+          }).addTo(walkLayer).getElement()!
+          tick.setAttribute("aria-hidden", "true")
+          tick.dataset.walk = walk.id
+          tick.dataset.size = room < TICK_ROOM.full ? "small" : "full"
+          // Beside a steep line and under a flat one, so the minutes don't cover the way.
+          tick.dataset.label = Math.abs(way.y) > Math.abs(way.x) ? "beside" : "under"
+        }
+      }
+      events.onWalksDrawn?.(count)
+    }
+    map.on("zoomend", () => {
+      draw()
+      drawWalks()
+    })
 
     return {
       setMarkers(markers, nextActive = null) {
@@ -170,29 +229,31 @@ export const leafletOsmAdapter: MapAdapter = {
         pins = markers.filter((data) => !data.areaRadiusM)
         draw()
       },
+      setWalks(next) {
+        walks = next
+        drawWalks()
+      },
       setActive(next) {
         activeId = next
         applyActive()
+        drawWalks()
       },
       fitToMarkers(padding = FIT_PADDING) {
         const points = pins.map(at)
-        if (points.length === 1 && areas.length === 0) {
-          map.setView(points[0], 15)
-          return
-        }
+        if (points.length === 1 && areas.length === 0) return show(() => map.setView(points[0], 15))
         const bounds = L.latLngBounds(points)
         areas.forEach((area) => bounds.extend(area))
-        if (bounds.isValid()) map.fitBounds(bounds, { padding: [padding, padding], maxZoom: 15 })
+        if (bounds.isValid()) show(() => map.fitBounds(bounds, { padding: [padding, padding], maxZoom: 15 }))
       },
       setView(center, zoom) {
-        map.setView([center.lat, center.lng], zoom)
+        show(() => map.setView([center.lat, center.lng], zoom))
       },
       invalidateSize() {
         map.invalidateSize()
       },
       destroy() {
         // Leaflet ends a zoom on a timer that remove() doesn't cancel, and it fails once the map is gone.
-        ;(map as unknown as { _animatingZoom: boolean })._animatingZoom = false
+        animating._animatingZoom = false
         map.remove()
       },
     }

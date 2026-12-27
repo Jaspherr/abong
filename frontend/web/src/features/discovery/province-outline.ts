@@ -23,5 +23,12 @@ export const PROVINCE: readonly Point[] = [
 const SMALLEST = 10
 const LARGEST = 26
 
+const HIGHEST = 12
+/** Low enough to tell from a full town, but clearly off the ground. */
+const LOWEST = 3
+
+/** Pixels a town stands above the map: more open slots, higher. */
+export const raisedBy = (open: number, most: number) => (open > 0 && most > 0 ? Math.round(LOWEST + Math.sqrt(open / most) * (HIGHEST - LOWEST)) : 0)
+
 /** Pixels across for a town's dot. Its area, not its width, follows the number of open slots. */
 export const dotSize = (open: number, most: number) => Math.round(SMALLEST + (most > 0 ? Math.sqrt(open / most) : 0) * (LARGEST - SMALLEST))

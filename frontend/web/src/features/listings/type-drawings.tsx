@@ -67,23 +67,26 @@ function BoardingHouse() {
       <path d="M100 215H420M100 221H420" />
       <path d="M95 300H477" />
 
-      {/* Upper rooms, seen over the gallery rail */}
-      {rooms.map((x) => (
-        <g key={x}>
-          <path d={`M${x} 191V152H${x + 24}V191`} />
-          <rect x={x + 32} y="158" width="28" height="26" />
-          <path d={`M${x + 46} 158V184`} />
-        </g>
-      ))}
+      {/* The rooms stand behind the front, so the hero can move them a little on their own. */}
+      <g data-depth="">
+        {/* Upper rooms, seen over the gallery rail */}
+        {rooms.map((x) => (
+          <g key={x}>
+            <path d={`M${x} 191V152H${x + 24}V191`} />
+            <rect x={x + 32} y="158" width="28" height="26" />
+            <path d={`M${x + 46} 158V184`} />
+          </g>
+        ))}
 
-      {/* Lower rooms */}
-      {rooms.map((x) => (
-        <g key={x}>
-          <rect x={x} y="237" width="24" height="63" />
-          <circle cx={x + 19} cy="270" r="1.4" />
-          <Window x={x + 32} y={243} width={28} height={26} plain />
-        </g>
-      ))}
+        {/* Lower rooms */}
+        {rooms.map((x) => (
+          <g key={x}>
+            <rect x={x} y="237" width="24" height="63" />
+            <circle cx={x + 19} cy="270" r="1.4" />
+            <Window x={x + 32} y={243} width={28} height={26} plain />
+          </g>
+        ))}
+      </g>
 
       {/* Gallery rail */}
       <path d="M110 191H410" />
@@ -542,7 +545,7 @@ export function LitWindows({ type, open, arrives }: { type: PropertyType; open: 
   const step = Math.min(70, LIGHTING_MS / Math.max(shown.length, 1));
 
   return (
-    <g className="fill-mango" stroke="none">
+    <g className="fill-mango" stroke="none" data-depth="">
       {shown.map(([x, y, width, height], index) => (
         <rect
           key={`${x}-${y}`}

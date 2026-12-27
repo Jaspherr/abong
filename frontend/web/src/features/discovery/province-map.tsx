@@ -1,8 +1,9 @@
 import { Link } from "react-router"
+import { useSeen } from "@/hooks/use-seen"
 import { formatPeso, pluralize } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { MunicipalityWithCount } from "@/services"
-import { PROVINCE, dotSize } from "./province-outline"
+import { PROVINCE, dotSize, raisedBy } from "./province-outline"
 import { searchUrl } from "./search-params"
 
 /*
@@ -44,12 +45,14 @@ const LABEL_POSITION = {
   bottom: "top-full left-1/2 mt-0.5 -translate-x-1/2",
 } as const
 
-/** Towns as lights on the province: the more slots open, the bigger the light. */
+/** Towns as lights on the province: the more slots open, the bigger the light and the higher it stands. */
 export function ProvinceMap({ towns, className }: { towns: MunicipalityWithCount[]; className?: string }) {
   const most = Math.max(0, ...towns.map((town) => town.openSlots))
+  // They rise once the map is on screen.
+  const [ref, seen] = useSeen<HTMLDivElement>()
 
   return (
-    <div className={cn("relative w-full", className)} style={{ aspectRatio: `${WIDTH} / ${HEIGHT}` }}>
+    <div ref={ref} className={cn("relative w-full", className)} style={{ aspectRatio: `${WIDTH} / ${HEIGHT}` }}>
       <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="absolute inset-0 size-full" aria-hidden="true">
         <defs>
           <pattern id="gulf-lines" width="14" height="8" patternUnits="userSpaceOnUse">
@@ -68,6 +71,8 @@ export function ProvinceMap({ towns, className }: { towns: MunicipalityWithCount
         const { x, y } = project(town.coordinates.lat, town.coordinates.lng)
         const size = dotSize(town.openSlots, most)
         const open = town.openSlots > 0
+        const raised = raisedBy(town.openSlots, most)
+        const side = LABEL_SIDE[town.id] ?? "right"
         return (
           <Link
             key={town.id}
@@ -77,15 +82,25 @@ export function ProvinceMap({ towns, className }: { towns: MunicipalityWithCount
             style={{ left: `${(x / WIDTH) * 100}%`, top: `${(y / HEIGHT) * 100}%` }}
             aria-label={`${town.name}: ${open ? `${pluralize(town.openSlots, "slot")} open` : "nothing open right now"}${town.priceFrom ? `, from ${formatPeso(town.priceFrom)}` : ""}`}
           >
-            <span
-              data-dot={open ? "open" : "none"}
-              className={cn(
-                "block rounded-full border-[1.5px] max-sm:scale-80 border-foreground/75 transition-transform motion-safe:group-hover:scale-115 motion-safe:group-focus-visible:scale-115",
-                open ? "bg-mango" : "bg-card",
+            <span className="relative block transition-transform max-sm:scale-80 motion-safe:group-hover:scale-115 motion-safe:group-focus-visible:scale-115" style={{ width: size, height: size }}>
+              {/* The side of the raised town, from the ground up to its light. */}
+              {open && (
+                <span
+                  className="absolute inset-x-0 bottom-0 origin-bottom rounded-full bg-foreground/80 transition-transform duration-700 ease-soft"
+                  style={{ top: -raised, transform: seen ? undefined : `scaleY(${size / (size + raised)})` }}
+                />
               )}
-              style={{ width: size, height: size }}
-            />
-            <span className={cn("pointer-events-none absolute text-caption font-semibold whitespace-nowrap text-ink", LABEL_POSITION[LABEL_SIDE[town.id] ?? "right"], CROWDED.has(town.id) && "max-sm:hidden max-sm:group-hover:block max-sm:group-focus-visible:block")}>
+              <span
+                data-dot={open ? "open" : "none"}
+                className={cn("absolute inset-0 rounded-full border-[1.5px] border-foreground/75 transition-transform duration-700 ease-soft", open ? "bg-mango" : "bg-card")}
+                style={{ transform: seen && raised ? `translateY(${-raised}px)` : undefined }}
+              />
+            </span>
+            <span
+              className={cn("pointer-events-none absolute text-caption font-semibold whitespace-nowrap text-ink", LABEL_POSITION[side], CROWDED.has(town.id) && "max-sm:hidden max-sm:group-hover:block max-sm:group-focus-visible:block")}
+              // A name above a town clears its light, wherever that ends up.
+              style={side === "top" ? { marginBottom: raised + Math.max(0, size / 2 - 12) + 2 } : undefined}
+            >
               <span className="rounded-sm bg-card/85 px-0.5">{town.name.replace(" City", "")}</span>
               {open && (
                 <span className="ml-1 hidden rounded-sm bg-ink px-1.5 py-0.5 text-white transition-opacity group-hover:inline-block group-focus-visible:inline-block starting:opacity-0">

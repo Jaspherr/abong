@@ -12,6 +12,7 @@ import { searchUrl } from "@/features/discovery/search-params"
 import { ListingCard } from "@/features/listings/listing-card"
 import { priceUnit } from "@/features/listings/listing-utils"
 import { useSearchListings } from "@/features/listings/queries"
+import { walksFrom } from "@/features/listings/walks"
 import { useDocumentTitle } from "@/hooks/use-document-title"
 import { formatPeso, formatPesoShort } from "@/lib/format"
 import { NEAR_RADIUS_KM } from "@/lib/geo"
@@ -86,6 +87,8 @@ function UniversityPage() {
     ...(school.data ? [{ id: "school", kind: "place" as const, position: school.data.coordinates, title: school.data.shortName }] : []),
   ]
 
+  const walks = walksFrom(school.data && { label: school.data.shortName, coordinates: school.data.coordinates }, listings)
+
   return (
     <div>
       <section className="border-b border-border bg-card">
@@ -135,7 +138,15 @@ function UniversityPage() {
               <Link to={searchUrl({ near: slug })}>Open in search with filters</Link>
             </Button>
           </div>
-          <MapView label="Map of places near campus" yieldsToPage markers={markers} className="h-72 rounded-3xl sm:h-96" />
+          <figure className="space-y-3">
+            <MapView label="Map of places near campus" yieldsToPage markers={markers} walks={walks} className="h-72 rounded-3xl sm:h-96" />
+            {walks.length > 0 && (
+              <figcaption className="text-caption text-muted-foreground">
+                Dotted lines show the walk to each place, with a mark every 5 minutes. {ring !== "walk" && "Zoom in or choose Walking distance to see the marks. "}
+                They're straight-line estimates, not routes.
+              </figcaption>
+            )}
+          </figure>
         </div>
       </section>
 

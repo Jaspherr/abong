@@ -17,6 +17,7 @@ import { pluralize } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { places, type PropertyDraft } from "@/services"
 import type { AmenityId, FloorLevel, GenderPolicy, Property, PropertyType, StreetFlooding, VisitorPolicy } from "@/types"
+import { BuildingHouse } from "./building-house"
 import { sectionState } from "./form-sections"
 
 /** "unstated" is its own answer, so an unanswered question isn't published as "No curfew". */
@@ -219,6 +220,8 @@ export function PropertyForm({
       seen: seen.has(s.id),
     })
   const toCheck = FORM_SECTIONS.filter((s) => stateOf(s) === "check-defaults").length
+  const finished = FORM_SECTIONS.filter((s) => stateOf(s) === "done").length
+  const progress = `${finished} of ${FORM_SECTIONS.length} sections finished`
 
   const handle = async (intent: "primary" | "secondary") => {
     if (!form.attempt()) {
@@ -264,6 +267,14 @@ export function PropertyForm({
             )
           })}
         </ul>
+        {!property && (
+          <div className="mt-6 hidden space-y-2 px-2 lg:block">
+            <BuildingHouse finished={finished} className="w-full" />
+            <p className="text-caption text-muted-foreground" aria-hidden="true">
+              {progress}
+            </p>
+          </div>
+        )}
       </nav>
       <div
         className="min-w-0 rounded-xl border border-border bg-card px-4 pt-5 sm:px-8 sm:pt-7"
@@ -466,10 +477,21 @@ export function PropertyForm({
 
       {/* Actions stay in reach while scrolling a long form. */}
       <div className="sticky bottom-0 z-10 -mx-4 flex flex-col gap-3 rounded-b-xl border-t border-border bg-card px-4 py-3 sm:-mx-8 sm:flex-row sm:items-center sm:px-8">
-        <p className="min-w-0 flex-1 text-meta text-muted-foreground">
-          {missingCount ? `${pluralize(missingCount, "required detail")} still to fill in` : "All required details are filled in"}
-          {toCheck > 0 && `. ${pluralize(toCheck, "section")} still ${toCheck === 1 ? "uses" : "use"} our defaults`}
-        </p>
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          {!property && (
+            <>
+              {/* The list of sections has scrolled away on small screens, so the house is built down here. */}
+              <BuildingHouse finished={finished} className="w-16 shrink-0 lg:hidden" />
+              <span role="status" className="sr-only">
+                {progress}
+              </span>
+            </>
+          )}
+          <p className="min-w-0 text-meta text-muted-foreground">
+            {missingCount ? `${pluralize(missingCount, "required detail")} still to fill in` : "All required details are filled in"}
+            {toCheck > 0 && `. ${pluralize(toCheck, "section")} still ${toCheck === 1 ? "uses" : "use"} our defaults`}
+          </p>
+        </div>
         <div className="flex flex-col-reverse gap-2 sm:flex-row">
         {cancelTo && (
           <Button type="button" variant="ghost" asChild>

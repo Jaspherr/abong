@@ -373,7 +373,8 @@ test.describe("layout and colour", () => {
     const total = /^(\d+)/.exec((await page.getByRole("heading", { level: 1 }).innerText()).trim())![1]
     const said = (await page.getByRole("main").innerText()).match(new RegExp(`\\b${total}\\s+(place|result|rental|propert)`, "gi"))
     expect(said).toHaveLength(1)
-    const photo = await first.locator("img").boundingBox()
+    // The frame is what people see. The image in it is a little taller, so it can shift on hover.
+    const photo = await first.locator("[data-photo]").first().boundingBox()
     expect(photo!.width / photo!.height).toBeCloseTo(1.6, 1)
   })
 
@@ -402,8 +403,11 @@ test.describe("layout and colour", () => {
           })
           .map((el) => {
             // A lit window is part of a drawing, so its words are beside the drawing.
-            const near = el.closest("svg") ? el.closest("a, article, li, figure, section") : el.parentElement
-            return `${near?.getAttribute("aria-label") ?? ""} ${near?.textContent?.trim() ?? ""}`
+            let near = el.closest("svg") ? el.closest("a, article, li, figure, section") : el.parentElement
+            const words = () => `${near?.getAttribute("aria-label") ?? ""} ${near?.textContent?.trim() ?? ""}`
+            // A wrapper with no words of its own is only there to place the light, so look at what it sits in.
+            while (near && !words().trim()) near = near.parentElement
+            return words()
           })
           .filter((text) => !/\d (?:slots?|rooms?|units?) open|\bopen\b|Available now|\d+ of \d+ taken/.test(text))
           .map((text) => text.slice(0, 60))
@@ -609,7 +613,7 @@ test.describe("admin queues", () => {
 
 test.describe("loading", () => {
   const PAGES = {
-    guest: ["/", "/search", "/near", "/near/phinma-upang", "/listing/santos-boarding-house", "/landlord/l1"],
+    guest: ["/", "/search", "/search?near=phinma-upang", "/for-landlords", "/near", "/near/phinma-upang", "/listing/santos-boarding-house", "/landlord/l1"],
     renter: ["/overview", "/favorites", "/inquiries", "/viewings"],
     landlord: ["/landlord/dashboard", "/landlord/properties", "/landlord/properties/santos-boarding-house", "/landlord/inquiries", "/landlord/viewings", "/landlord/renters"],
     admin: ["/admin", "/admin/listings", "/admin/verifications", "/admin/reports", "/admin/reviews", "/admin/analytics"],

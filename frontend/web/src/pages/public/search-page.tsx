@@ -37,6 +37,7 @@ import { SaveSearchButton } from "@/features/favorites/saved-searches";
 import { ListingCard } from "@/features/listings/listing-card";
 import { ListingMiniCard } from "@/features/listings/listing-mini-card";
 import { useSearchListings } from "@/features/listings/queries";
+import { walksFrom } from "@/features/listings/walks";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useListMotion } from "@/hooks/use-list-motion";
 import { useIsDesktop } from "@/hooks/use-media-query";
@@ -101,6 +102,7 @@ function SearchPage() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [mobileView, setMobileView] = useState<MobileView>("list");
   const [mapExpanded, setMapExpanded] = useState(false);
+  const [walksDrawn, setWalksDrawn] = useState(0);
   const cardRefs = useRef(new Map<string, HTMLElement>());
   const listRef = useListMotion<HTMLUListElement>(
     data?.listings.map((listing) => listing.id).join() ?? "",
@@ -120,6 +122,18 @@ function SearchPage() {
   const total = data?.total ?? 0;
   const refinementCount = countRefinements(filters);
 
+  const mySlug = myPlace?.slug;
+  const start = useMemo(
+    () => anchor ?? (mySlug ? places.anchor(mySlug) : undefined),
+    [anchor, mySlug],
+  );
+  const walks = useMemo(
+    () => walksFrom(start, data?.listings ?? []),
+    [start, data],
+  );
+  // The renter's own campus joins the map only when something is a walk from it, so it can't pull the map away.
+  const mapStart = anchor ?? (walks.length > 0 ? start : undefined);
+
   const markers = useMemo<MapMarker[]>(() => {
     const items: MapMarker[] = (data?.listings ?? []).map((listing) => ({
       id: listing.id,
@@ -131,16 +145,17 @@ function SearchPage() {
       verified: listing.isVerified,
     }));
 
-    if (anchor) {
+    if (mapStart) {
       items.push({
-        id: "anchor",
+        // Named, so the dot moves when another campus is chosen.
+        id: `anchor:${mapStart.label}`,
         kind: "place",
-        position: anchor.coordinates,
-        title: anchor.label,
+        position: mapStart.coordinates,
+        title: mapStart.label,
       });
     }
     return items;
-  }, [data, anchor]);
+  }, [data, mapStart]);
 
   const selectedListing = listings.find((listing) => listing.id === activeId);
   const visibleActiveId = selectedListing ? activeId : null;
@@ -233,13 +248,23 @@ function SearchPage() {
               id="search-results-title"
               tabIndex={-1}
               aria-live="polite"
-              className="min-w-0 type-section-title outline-none"
+              // A set starting width, so a longer heading arriving can't push the buttons onto a second line.
+              className="min-w-0 flex-1 basis-64 type-section-title outline-none"
             >
-              {isPending
-                ? "Finding places…"
-                : isError
-                  ? "Explore places to rent"
-                  : `${pluralize(total, "place")} ${locationHeading}`}
+              {isPending ? (
+                <>
+                  Places {locationHeading}
+                  {/* Room for the count, so the heading keeps its lines when it arrives. */}
+                  <span className="invisible" aria-hidden="true">
+                    {" "}
+                    00
+                  </span>
+                </>
+              ) : isError ? (
+                "Explore places to rent"
+              ) : (
+                `${pluralize(total, "place")} ${locationHeading}`
+              )}
             </h1>
             <div className="flex flex-wrap items-center gap-2">
               <SaveSearchButton filters={filters} />
@@ -377,13 +402,22 @@ function SearchPage() {
             <MapView
               label="Map of search results"
               markers={markers}
+              walks={walks}
               center={anchor?.coordinates ?? town?.coordinates}
               zoom={anchor || town ? 13 : MIN_ZOOM}
               activeId={visibleActiveId}
               onMarkerClick={focusCard}
               onMarkerHover={isDesktop ? setActiveId : undefined}
+              onWalksDrawn={setWalksDrawn}
               className="size-full"
             />
+
+            {walksDrawn > 0 && (
+              <p className="pointer-events-none absolute top-3 right-3 z-[600] max-w-56 rounded-md bg-card/95 px-2 py-1 text-caption text-muted-foreground lg:top-auto lg:right-auto lg:bottom-3 lg:left-3">
+                Dotted lines: walks from {start?.label}, with a mark every 5
+                minutes. Straight-line estimates, not routes.
+              </p>
+            )}
 
             {isDesktop && (
               <button

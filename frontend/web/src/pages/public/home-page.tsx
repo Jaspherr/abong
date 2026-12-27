@@ -4,6 +4,8 @@ import { Link } from "react-router"
 
 import { LineHouse } from "@/components/common/line-house"
 import { PATHS } from "@/constants/app"
+import { DoorReveal } from "@/features/discovery/door-reveal"
+import { HeroHouse } from "@/features/discovery/hero-house"
 import { HeroSearch } from "@/features/discovery/hero-search"
 import {
   CategoriesSection,
@@ -28,7 +30,6 @@ import { coverPhoto } from "@/lib/cover"
 import { formatPeso, pluralize } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { CoverLabel, ListingCover } from "@/features/listings/listing-cover"
-import { TypeDrawing } from "@/features/listings/type-drawings"
 import { searchUrl } from "@/features/discovery/search-params"
 import { places } from "@/services"
 import type { Listing } from "@/types"
@@ -77,6 +78,8 @@ function HeroListing({
         drawingClassName="top-[8%] bottom-auto h-1/2"
         hoverZoom
       />
+
+      {priority && coverPhoto(listing) && <DoorReveal />}
 
       {/* Contrast overlay, for photos only: a drawing is dark enough already. */}
       {coverPhoto(listing) && (
@@ -224,7 +227,7 @@ function HeroGallery({ first, second }: HeroGalleryProps) {
             data-hero-house=""
             className="flex min-h-0 flex-1 flex-col items-center justify-end gap-3 overflow-hidden rounded-2xl bg-primary p-4 text-center text-primary-foreground outline-none hover:bg-primary-hover focus-visible:ring-4 focus-visible:ring-primary/40 xl:p-5"
           >
-            <TypeDrawing type="boarding-house" open={open} arrives className="min-h-0 w-full flex-1" />
+            <HeroHouse open={open} className="min-h-0 w-full flex-1" />
             {/* Holds its line while loading, so the drawing above doesn't move. */}
             <span className="min-h-lh text-lead font-semibold">
               {openings && `${pluralize(open, "slot")} open today`}

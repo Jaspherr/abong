@@ -60,13 +60,19 @@ shadcn/ui primitives in `components/ui` are kept close to upstream but resized a
 - `ListingCover` / `ListingThumb` (`features/listings/listing-cover.tsx`): a listing's own photo, or a line drawing of its type with one lit window per open slot. A stock interior is never a cover. Say which it is with `CoverLabel`
 - `LineHouse`: the small house. Unlit for "nothing here yet" (`EmptyState` without an `icon`), lit when something is open
 - `ListingCard` / `ListingMiniCard`: cover, type and town, name, distance to nearest school (with a walk estimate when close), up to three highlights, price with unit (`/ month` or `/ person`), availability
+- `BuildingHouse` (`features/landlord/building-house.tsx`): gains one part for each finished section of the add-property form. Its windows are never gold, because nothing is open yet
+- `OpeningHouse` (`features/landlord/opening-house.tsx`): the example house on the landlords' page, seen from the street, with its front off, or floor by floor. It says it's an example, and its lit windows, gold beds and words come from one list
 - `StatusBadge` / `MetaBadge`, `VerifiedBadge`, `AvailabilityConfirmed`
 - `EmptyState` (with page-level `h1` option), `ErrorState`, skeleton set. Placeholders fill the screen (`PageSkeleton`) until what a page shows first has arrived, so nothing moves while it loads
 - `PageHeader`, `SectionHeading`, `Pagination`, `UserAvatar` (initials only; demo data never uses faces)
 
 ## Motion
 
-One entrance per page (`animate-rise`, 320ms, soft ease-out). Everything else responds to input, and hover stays quiet: colours fade in 150ms on one shared curve (`--default-transition-*` in `index.css`), cards change border and shadow without moving, card photos zoom to 1.03 over 400ms (`<Photo hoverZoom />`), arrows nudge 2px, and buttons press to 0.98. Things that change state move once. Windows light 70ms apart over 420ms each. The rest take 120 to 300ms: search results slide to their new place (`useListMotion`), a viewing's line draws on to its next step, and the next item in an admin queue slides up. A cover travels from its card to the listing page, and a photo from its tile to the viewer, through View Transitions (`lib/view-transition.ts`); browsers without them open the page as before. Movement is gated with `motion-safe:`, and `prefers-reduced-motion` also shortens every transition and animation globally.
+One entrance per page (`animate-rise`, 320ms, soft ease-out). Everything else responds to input, and hover stays quiet: colours fade in 150ms on one shared curve (`--default-transition-*` in `index.css`), cards change border and shadow without moving, card photos zoom to 1.03 and shift 4px inside their frame over 400ms (`<Photo hoverZoom />`), arrows nudge 2px, and buttons press to 0.98. Things that change state move once. Windows light 70ms apart over 420ms each. The rest take 120 to 300ms: search results slide to their new place (`useListMotion`), a viewing's line draws on to its next step, and the next item in an admin queue slides up. A cover travels from its card to the listing page, and a photo from its tile to the viewer, through View Transitions (`lib/view-transition.ts`); browsers without them open the page as before.
+
+Three things play when they're first seen (`useSeen`): towns rise on the homepage map, the example house opens once, and on the first homepage visit of a browser session the logo's arch opens onto the first photo (`DoorReveal`). That arch covers the photo only, never the headline, search or price, and holds only while the photo itself is loading. The rooms of the hero house shift up to 4px as a mouse crosses the hero. Depth stays this small: no tilting cards, scroll-locked sections or page loaders.
+
+Movement is gated with `motion-safe:`, and `prefers-reduced-motion` also shortens every transition and animation globally.
 
 ## Copy
 

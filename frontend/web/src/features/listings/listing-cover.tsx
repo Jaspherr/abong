@@ -49,7 +49,7 @@ export function ListingCover({
         open={openIn(listing)}
         className={cn(
           "absolute inset-0 m-auto h-full w-[82%]",
-          hoverZoom && "transition-[scale] duration-400 motion-safe:group-hover:scale-[1.03]",
+          hoverZoom && "transition-[scale,translate] duration-400 motion-safe:group-hover:-translate-y-1 motion-safe:group-hover:scale-[1.03]",
           drawingClassName,
         )}
       />
