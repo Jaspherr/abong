@@ -1,4 +1,4 @@
-import { Building2, Plus, SearchX } from "lucide-react"
+import { Building2, CalendarCheck, Plus, SearchX } from "lucide-react"
 import { useMemo, useState } from "react"
 import { Link } from "react-router"
 import { LineTabs } from "@/components/common/line-tabs"
@@ -8,6 +8,7 @@ import { SearchInput } from "@/components/forms/search-input"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { PATHS } from "@/constants/app"
+import { ConfirmAvailabilityDialog } from "@/features/landlord/confirm-availability-dialog"
 import { LISTING_FILTER_KEYS, LISTING_FILTERS, matchesPropertySearch, type ListingFilter } from "@/features/landlord/listing-filters"
 import { PropertyCard } from "@/features/landlord/property-card"
 import { useLandlordProperties } from "@/features/landlord/queries"
@@ -23,18 +24,30 @@ function PropertiesPage() {
     [data, filter, search],
   )
 
+  const live = (data ?? []).filter((p) => p.status === "active")
+
   return (
     <div className="space-y-6 pb-8">
       <PageHeader
         title="Properties and units"
-        description="Each property holds the rooms, bedspaces or units you rent out."
+        description="Your rooms, bedspaces and units, and how each listing is doing with renters."
         actions={
-          <Button asChild>
-            <Link to={PATHS.landlord.newProperty}>
-              <Plus aria-hidden="true" />
-              Add property
-            </Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {live.length > 0 && (
+              <ConfirmAvailabilityDialog properties={live}>
+                <Button variant="outline" className="pointer-coarse:h-11">
+                  <CalendarCheck aria-hidden="true" />
+                  Review and confirm all
+                </Button>
+              </ConfirmAvailabilityDialog>
+            )}
+            <Button className="pointer-coarse:h-11" asChild>
+              <Link to={PATHS.landlord.newProperty}>
+                <Plus aria-hidden="true" />
+                Add property
+              </Link>
+            </Button>
+          </div>
         }
       />
       {isPending ? (

@@ -1,10 +1,11 @@
 import { favorites, inquiries, notifications, viewings } from "@/data/engagement"
-import { landmarks, municipalities, universities } from "@/data/locations"
+import { landmarks, municipalities, otherTowns, universities } from "@/data/locations"
 import { activity, reports, verificationRequests } from "@/data/moderation"
 import { properties } from "@/data/properties"
 import { rentals, reviewReports, reviews } from "@/data/rentals"
 import { landlordProfiles, renterProfiles, users } from "@/data/users"
 import type { AuditEntry, ProfilePhoto } from "@/types"
+import { shiftDates, staleDemoDays } from "./demo-dates"
 
 /**
  * In-memory stand-in for the future backend. Services read and mutate this
@@ -14,7 +15,8 @@ import type { AuditEntry, ProfilePhoto } from "@/types"
  * (inquiries sent, listings approved…) survive reloads. Bump the version when
  * the seed data shape changes.
  */
-const STORE_KEY = "abong:demo-db:v1"
+const OLD_STORE_KEYS = ["abong:demo-db:v1", "abong:demo-db:v2"]
+const STORE_KEY = "abong:demo-db:v3"
 
 function seed() {
   return structuredClone({
@@ -44,8 +46,14 @@ type MutableStore = ReturnType<typeof seed>
 function load(): MutableStore {
   const fresh = seed()
   try {
+    for (const key of OLD_STORE_KEYS) localStorage.removeItem(key)
     const raw = localStorage.getItem(STORE_KEY)
-    return raw ? { ...fresh, ...(JSON.parse(raw) as Partial<MutableStore>) } : fresh
+    if (!raw) return fresh
+    const saved = JSON.parse(raw) as Partial<MutableStore>
+    // A listing's creation date never changes, so the gap between the two copies is the demo's age.
+    const [sample] = fresh.properties
+    const days = staleDemoDays(saved.properties?.find((p) => p.id === sample.id)?.createdAt, sample.createdAt)
+    return { ...fresh, ...(days ? shiftDates(saved, days) : saved) }
   } catch {
     return fresh
   }
@@ -56,6 +64,7 @@ export const db = {
   municipalities,
   universities,
   landmarks,
+  otherTowns,
   ...load(),
 }
 
@@ -66,7 +75,7 @@ let resetting = false
 function save() {
   savePending = false
   if (resetting) return
-  const { municipalities: _m, universities: _u, landmarks: _l, ...mutable } = db
+  const { municipalities: _m, universities: _u, landmarks: _l, otherTowns: _o, ...mutable } = db
   try {
     localStorage.setItem(STORE_KEY, JSON.stringify(mutable))
   } catch {
@@ -93,6 +102,7 @@ export function resetDemoData() {
   try {
     localStorage.removeItem(STORE_KEY)
     localStorage.removeItem("abong:saved-searches")
+    localStorage.removeItem("abong:my-place")
   } catch {
     // Nothing persisted, nothing to clear.
   }

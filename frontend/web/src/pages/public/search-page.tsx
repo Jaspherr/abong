@@ -1,6 +1,5 @@
 import {
   Check,
-  Compass,
   Expand,
   List,
   Map as MapIcon,
@@ -8,11 +7,12 @@ import {
   SearchX,
 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
+import { Link } from "react-router";
 
 import { EmptyState, ErrorState } from "@/components/feedback/states";
 import { ListingGridSkeleton } from "@/components/feedback/skeletons";
 import { MapView } from "@/components/maps/map-view";
-import type { MapMarker } from "@/components/maps/types";
+import { MIN_ZOOM, type MapMarker } from "@/components/maps/types";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -24,12 +24,14 @@ import {
 import { SORT_OPTIONS } from "@/constants/listing";
 import { ActiveFilters } from "@/features/discovery/active-filters";
 import { FiltersSheet } from "@/features/discovery/filters-sheet";
+import { MyPlacePicker } from "@/features/discovery/my-place";
+import { useMyPlace } from "@/features/discovery/use-my-place";
 import { PlaceCombobox } from "@/features/discovery/place-combobox";
 import {
   placeFromFilters,
   placeToFilters,
 } from "@/features/discovery/place-filters";
-import { countRefinements } from "@/features/discovery/search-params";
+import { countRefinements, searchUrl } from "@/features/discovery/search-params";
 import { useSearchFilters } from "@/features/discovery/use-search-filters";
 import { SaveSearchButton } from "@/features/favorites/saved-searches";
 import { ListingCard } from "@/features/listings/listing-card";
@@ -37,7 +39,7 @@ import { ListingMiniCard } from "@/features/listings/listing-mini-card";
 import { useSearchListings } from "@/features/listings/queries";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { useIsDesktop } from "@/hooks/use-media-query";
-import { formatPesoShort } from "@/lib/format";
+import { formatPesoShort, pluralize } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { places } from "@/services";
 import type { SearchFilters, SortKey } from "@/types";
@@ -46,10 +48,7 @@ type MobileView = "list" | "map";
 
 function resultsHeading(filters: SearchFilters, anchorLabel?: string) {
   if (anchorLabel) return `near ${anchorLabel}`;
-  if (filters.location) {
-    return `in ${places.municipality(filters.location)?.name ?? "Pangasinan"}`;
-  }
-  return "in Pangasinan";
+  return `in ${placeFromFilters(filters)?.label ?? "Pangasinan"}`;
 }
 
 function QuickFilter({
@@ -96,6 +95,7 @@ function SearchPage() {
   const { data, isPending, isError, isFetching, refetch } =
     useSearchListings(filters);
   const isDesktop = useIsDesktop();
+  const { place: myPlace } = useMyPlace();
 
   const [activeId, setActiveId] = useState<string | null>(null);
   const [mobileView, setMobileView] = useState<MobileView>("list");
@@ -106,6 +106,9 @@ function SearchPage() {
     () => (filters.near ? places.anchor(filters.near) : undefined),
     [filters.near],
   );
+  const town = filters.location
+    ? places.municipality(filters.location)
+    : undefined;
   const locationHeading = resultsHeading(filters, anchor?.label);
   useDocumentTitle(`Places to rent ${locationHeading}`);
 
@@ -119,6 +122,7 @@ function SearchPage() {
       kind: "listing",
       position: listing.coordinates,
       label: formatPesoShort(listing.priceFrom),
+      price: listing.priceFrom,
       title: `${listing.name}, from ${formatPesoShort(listing.priceFrom)}`,
       verified: listing.isVerified,
     }));
@@ -151,38 +155,24 @@ function SearchPage() {
   const clearFilters = () => {
     replaceAll(
       refinementCount > 0
-        ? { location: filters.location, near: filters.near }
+        ? {
+            location: filters.location,
+            barangay: filters.barangay,
+            near: filters.near,
+          }
         : {},
     );
   };
 
   return (
-    <main className="min-h-[calc(100svh-var(--header-height))] bg-background">
+    <div className="min-h-[calc(100svh-var(--header-height))] bg-background">
       {/* SEARCH TOOLBAR */}
       <div className="sticky top-(--header-height) z-30 border-b border-border bg-background/95 backdrop-blur-lg">
         <div className="flex min-h-16 min-w-0 items-center gap-2 px-4 py-2 sm:gap-3 sm:px-6 lg:px-8">
-          <div className="mr-3 hidden shrink-0 items-center gap-2.5 xl:flex">
-            <span className="grid size-9 place-items-center rounded-lg border border-border text-primary">
-              <Compass
-                className="size-4.5"
-                strokeWidth={1.6}
-                aria-hidden="true"
-              />
-            </span>
-            <div>
-              <p className="text-xs font-semibold text-foreground">
-                Explore Abong
-              </p>
-              <p className="text-[11px] text-muted-foreground">
-                Pangasinan rentals
-              </p>
-            </div>
-          </div>
-
           <div className="min-w-0 flex-1 md:max-w-[24rem]">
             <PlaceCombobox
               className="w-full"
-              value={placeFromFilters(filters.location, filters.near)}
+              value={placeFromFilters(filters)}
               onChange={(place) =>
                 update({ ...placeToFilters(place), sort: undefined })
               }
@@ -191,6 +181,9 @@ function SearchPage() {
           </div>
 
           <FiltersSheet filters={filters} onApply={replaceAll} />
+
+          {/* A search around a place already measures from it. */}
+          {isDesktop && !anchor && <MyPlacePicker className="w-60 shrink-0" />}
 
           <div className="ml-1 hidden items-center gap-2 border-l border-border pl-3 lg:flex">
             <QuickFilter
@@ -226,72 +219,28 @@ function SearchPage() {
         {/* RESULTS COLUMN */}
         <section
           className={cn(
-            "min-w-0 px-4 pb-28 pt-6 sm:px-6 sm:pt-7 lg:px-7 lg:pb-10 xl:px-9",
+            "min-w-0 px-4 pb-28 pt-5 sm:px-6 lg:px-7 lg:pb-10 xl:px-9",
             !isDesktop && mobileView === "map" && "hidden",
           )}
           aria-labelledby="search-results-title"
         >
-          {/* INTRODUCTION */}
-          <div className="border-b border-border pb-5">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
-                <span
-                  className="size-1.5 rounded-full bg-primary"
-                  aria-hidden="true"
-                />
-                Rental explorer
-              </span>
-              <span className="text-[11px] text-muted-foreground">
-                Pangasinan, Philippines
-              </span>
-            </div>
-
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 pb-4">
             <h1
               id="search-results-title"
+              tabIndex={-1}
               aria-live="polite"
-              className="font-heading text-[clamp(1.85rem,3vw,2.7rem)] font-semibold leading-[1.13] tracking-[-0.045em] text-foreground"
+              className="min-w-0 type-section-title outline-none"
             >
-              {isPending ? (
-                "Finding places…"
-              ) : isError ? (
-                "Explore places to rent"
-              ) : (
-                <>
-                  <span className="font-display text-primary tabular-nums">
-                    {total}
-                  </span>{" "}
-                  {total === 1 ? "place" : "places"}{" "}
-                  <span className="text-muted-foreground">
-                    {locationHeading}
-                  </span>
-                </>
-              )}
+              {isPending
+                ? "Finding places…"
+                : isError
+                  ? "Explore places to rent"
+                  : `${pluralize(total, "place")} ${locationHeading}`}
             </h1>
-
-            {anchor && (
-              <p className="mt-2 max-w-lg text-xs leading-5 text-muted-foreground">
-                Distances are straight-line estimates from {anchor.label}, for
-                comparison only.
-              </p>
-            )}
-          </div>
-
-          {/* RESULTS CONTROLS */}
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-3 py-4">
-            <div className="flex items-center gap-2">
-              <h2 className="font-heading text-base font-semibold tracking-tight text-foreground">
-                Properties
-              </h2>
-              {!isPending && !isError && (
-                <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground tabular-nums">
-                  {total}
-                </span>
-              )}
-            </div>
             <div className="flex flex-wrap items-center gap-2">
               <SaveSearchButton filters={filters} />
               <label htmlFor="search-sort" className="sr-only">
-                Sort properties
+                Sort places
               </label>
               <Select
                 value={filters.sort ?? (anchor ? "distance" : "recommended")}
@@ -299,14 +248,17 @@ function SearchPage() {
               >
                 <SelectTrigger
                   id="search-sort"
-                  className="h-9 w-39 rounded-lg border-border bg-card text-xs font-medium"
+                  className="h-9 w-46 rounded-lg border-border bg-card text-xs font-medium"
                 >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent align="end">
                   {(Object.keys(SORT_OPTIONS) as SortKey[]).map((key) => (
                     <SelectItem key={key} value={key}>
-                      {SORT_OPTIONS[key]}
+                      {/* With no place chosen, each listing is measured from the school closest to it. */}
+                      {key === "distance" && !anchor && !myPlace
+                        ? "Nearest to a school"
+                        : SORT_OPTIONS[key]}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -314,17 +266,15 @@ function SearchPage() {
             </div>
           </div>
 
-          <div className="border-b border-border/70 pb-3">
-            <ActiveFilters filters={filters} onChange={update} />
-          </div>
+          {!isDesktop && !anchor && <MyPlacePicker className="mb-4" />}
+
+          <ActiveFilters filters={filters} onChange={update} emptyFocusId="search-results-title" />
 
           {/* RESULT LISTINGS */}
-          <div className="pt-5">
-            {isFetching && !isPending && (
-              <p className="mb-3 text-xs text-muted-foreground" role="status">
-                Updating results…
-              </p>
-            )}
+          <div>
+            <p className="sr-only" role="status">
+              {isFetching && !isPending ? "Updating results…" : ""}
+            </p>
 
             {isPending ? (
               <ListingGridSkeleton count={6} className="sm:grid-cols-2" />
@@ -343,11 +293,27 @@ function SearchPage() {
                     : "There are no listings here yet. Try another town in Pangasinan."
                 }
                 action={
-                  <Button variant="outline" onClick={clearFilters}>
-                    {refinementCount > 0
-                      ? "Clear filters"
-                      : "Search all of Pangasinan"}
-                  </Button>
+                  <>
+                    <Button variant="outline" onClick={clearFilters}>
+                      {refinementCount > 0
+                        ? "Clear filters"
+                        : "Search all of Pangasinan"}
+                    </Button>
+                    {town &&
+                      places.nearbyTowns(town.id).map((nearby) => (
+                        <Button key={nearby.id} variant="ghost" asChild>
+                          <Link
+                            to={searchUrl({
+                              ...filters,
+                              location: nearby.slug,
+                              barangay: undefined,
+                            })}
+                          >
+                            Try {nearby.name}
+                          </Link>
+                        </Button>
+                      ))}
+                  </>
                 }
               />
             ) : (
@@ -386,8 +352,8 @@ function SearchPage() {
 
           {!isPending && !isError && total > 0 && (
             <p className="mt-8 border-t border-border pt-4 text-xs leading-5 text-muted-foreground">
-              Choose a property to see more details, or compare its position on
-              the map.
+              Distances are straight-line estimates
+              {anchor ? ` from ${anchor.label}` : ""}, for comparison only.
             </p>
           )}
         </section>
@@ -406,23 +372,13 @@ function SearchPage() {
             <MapView
               label="Map of search results"
               markers={markers}
+              center={anchor?.coordinates ?? town?.coordinates}
+              zoom={anchor || town ? 13 : MIN_ZOOM}
               activeId={visibleActiveId}
               onMarkerClick={focusCard}
               onMarkerHover={isDesktop ? setActiveId : undefined}
               className="size-full"
             />
-
-            {/* Floating map information, without obscuring map interactions */}
-            <div className="pointer-events-none absolute left-4 top-4 z-[500] max-w-[calc(100%-7rem)] rounded-xl border border-border/80 bg-card/95 px-4 py-3 shadow-sm backdrop-blur-md sm:left-5 sm:top-5">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                Location preview
-              </p>
-              <p className="mt-1 text-sm font-semibold text-foreground">
-                {isPending
-                  ? "Loading places…"
-                  : `${listings.length} ${listings.length === 1 ? "property" : "properties"} on the map`}
-              </p>
-            </div>
 
             {isDesktop && (
               <button
@@ -476,7 +432,7 @@ function SearchPage() {
           )}
         </Button>
       )}
-    </main>
+    </div>
   );
 }
 

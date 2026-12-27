@@ -4,8 +4,9 @@ import { Photo } from "@/components/common/photo"
 import { MetaBadge } from "@/components/common/status-badge"
 import { PersonAvatar } from "@/features/profile/person-avatar"
 import { PATHS } from "@/constants/app"
-import { VIEWING_STATUS } from "@/constants/status"
+import { VIEWING_STAGE } from "@/constants/status"
 import { formatTime } from "@/lib/format"
+import { viewingStage } from "@/lib/viewing-stage"
 import type { ViewingWithContext } from "@/services"
 import { LandlordViewingActions } from "./landlord-viewing-actions"
 
@@ -19,7 +20,7 @@ export function LandlordViewingRow({ viewing: v }: { viewing: ViewingWithContext
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
           <PersonAvatar userId={v.renter.id} name={v.renter.name} className="size-7 text-caption" />
           <h3 className="font-sans text-body font-semibold">{v.renter.name}</h3>
-          <MetaBadge meta={VIEWING_STATUS[v.status]} />
+          <MetaBadge meta={VIEWING_STAGE[viewingStage(v, "landlord")]} />
         </div>
         <Link to={PATHS.landlord.property(v.listing.id)} className="group/place flex w-fit max-w-full items-center gap-2 text-meta text-muted-foreground hover:text-foreground">
           <Photo src={v.listing.photos[0]?.src} alt="" className="size-7 shrink-0 rounded-md" />

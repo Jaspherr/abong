@@ -20,6 +20,8 @@ interface MapViewProps {
   /** Re-fit the viewport whenever the set of markers changes. */
   fitToMarkers?: boolean
   interactive?: boolean
+  /** Set when the map sits inside a page people scroll past. */
+  yieldsToPage?: boolean
   onMarkerClick?: (id: string) => void
   onMarkerHover?: (id: string | null) => void
   className?: string
@@ -33,6 +35,7 @@ export function MapView({
   zoom = 13,
   fitToMarkers = true,
   interactive = true,
+  yieldsToPage = false,
   onMarkerClick,
   onMarkerHover,
   className,
@@ -55,7 +58,7 @@ export function MapView({
         if (cancelled || !containerRef.current) return
         instanceRef.current = adapter.create(
           containerRef.current,
-          { center, zoom, interactive },
+          { center, zoom, interactive, yieldsToPage },
           {
             onMarkerClick: (id) => handlers.current.onMarkerClick?.(id),
             onMarkerHover: (id) => handlers.current.onMarkerHover?.(id),
@@ -73,16 +76,16 @@ export function MapView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const markerKey = markers.map((m) => m.id).join("|")
+  const markerKey = markers.map((m) => `${m.id}:${m.areaRadiusM ?? "pin"}`).join("|")
   useEffect(() => {
     const map = instanceRef.current
     if (status !== "ready" || !map) return
     map.setMarkers(markers, activeId)
     if (fitToMarkers && markers.length) map.fitToMarkers()
     else map.setView(center, zoom)
-    // Keyed on the marker set, not object identity, to avoid refitting on every render.
+    // Keyed on the marker set and the centre's values, not object identity, to avoid refitting on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, markerKey])
+  }, [status, markerKey, center.lat, center.lng, zoom])
 
   useEffect(() => {
     instanceRef.current?.setActive(activeId)

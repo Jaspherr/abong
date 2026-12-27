@@ -39,6 +39,7 @@ export function FiltersSheet({
   const clearRefinements: SearchFilters = {
     q: filters.q,
     location: filters.location,
+    barangay: filters.barangay,
     near: filters.near,
     sort: filters.sort,
   }
@@ -68,7 +69,7 @@ export function FiltersSheet({
       </DialogTrigger>
 
       <DialogContent
-        className="flex max-h-[90dvh] w-[calc(100%-1.5rem)] min-h-0 flex-col gap-0 overflow-hidden rounded-2xl border-border/80 bg-background p-0 shadow-xl sm:max-w-[660px]"
+        className="flex max-h-[90dvh] w-[calc(100%-1.5rem)] min-h-0 flex-col gap-0 overflow-hidden supports-[overflow:clip]:overflow-clip rounded-2xl border-border/80 bg-background p-0 shadow-xl sm:max-w-[660px]"
       >
         <DialogHeader className="shrink-0 space-y-2 border-b border-border/70 px-6 py-6 pr-14 text-left sm:px-8 sm:py-7 sm:pr-14">
           <DialogTitle className="font-display text-2xl font-semibold tracking-[-0.035em] text-foreground sm:text-[1.75rem]">

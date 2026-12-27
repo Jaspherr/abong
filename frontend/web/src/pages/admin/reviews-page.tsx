@@ -13,10 +13,12 @@ import { PATHS } from "@/constants/app"
 import { REVIEW_ASPECTS, REVIEW_KIND, REVIEW_REPORT_REASONS } from "@/constants/reviews"
 import { DECISION_NOTE_MIN } from "@/constants/status"
 import { AdminPageHeader, HeaderMetric } from "@/features/admin/admin-page-header"
+import { Waiting } from "@/features/admin/waiting"
 import { Stars } from "@/features/reviews/stars"
 import { useDocumentTitle } from "@/hooks/use-document-title"
 import { formatDate, formatRelative, pluralize } from "@/lib/format"
 import { qk } from "@/lib/query"
+import { oldestFirst } from "@/lib/waiting"
 import { rentalsService, reviewsService } from "@/services"
 import type { Review, ReviewAspect } from "@/types"
 
@@ -144,8 +146,9 @@ function Disputes() {
           </div>
           <div className="rounded-xl bg-muted px-4 py-3">
             <p className="text-meta font-semibold">
-              Reported by {r.openedByName}, {r.dispute ? formatRelative(r.dispute.openedAt) : ""}
+              Reported by {r.openedByName}
             </p>
+            {r.dispute && <Waiting since={r.dispute.openedAt} />}
             <p className="mt-1 text-body whitespace-pre-line">{r.dispute?.reason}</p>
           </div>
           <p className="text-caption text-muted-foreground">
@@ -185,6 +188,7 @@ function Reported() {
           <ReviewBody review={review} />
           <div className="space-y-2">
             <p className="text-meta font-semibold">{pluralize(review.reports.length, "report")}</p>
+            <Waiting since={oldestFirst(review.reports, (report) => report.createdAt)[0].createdAt} />
             <ul className="space-y-1.5">
               {review.reports.map((report) => (
                 <li key={report.id} className="text-meta">

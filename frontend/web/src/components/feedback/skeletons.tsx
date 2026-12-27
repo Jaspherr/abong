@@ -17,7 +17,7 @@ export function ListingCardSkeleton({ layout = "vertical" }: { layout?: "vertica
   }
   return (
     <div className="flex flex-col gap-3" aria-hidden="true">
-      <Skeleton className="aspect-[4/3] w-full rounded-2xl" />
+      <Skeleton className="aspect-[16/10] w-full rounded-2xl" />
       <Skeleton className="h-3 w-24" />
       <Skeleton className="h-5 w-3/4" />
       <Skeleton className="h-3 w-1/2" />
@@ -28,7 +28,7 @@ export function ListingCardSkeleton({ layout = "vertical" }: { layout?: "vertica
 
 export function ListingGridSkeleton({ count = 6, className }: { count?: number; className?: string }) {
   return (
-    <div className={cn("grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3", className)} role="status" aria-label="Loading listings">
+    <div className={cn("grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3", className)} role="status" aria-label="Loading listings">
       {Array.from({ length: count }, (_, i) => (
         <ListingCardSkeleton key={i} />
       ))}
@@ -51,9 +51,33 @@ export function TableSkeleton({ rows = 6, columns = 5 }: { rows?: number; column
   )
 }
 
+/**
+ * Fills the screen until everything a page shows first has arrived, so nothing below moves while
+ * it loads. Pass `heading={false}` when the page's own heading is already showing.
+ */
+export function PageSkeleton({ label, heading = true }: { label: string; heading?: boolean }) {
+  return (
+    <div className="min-h-svh space-y-8" role="status" aria-label={label}>
+      {heading && (
+        <div className="space-y-3">
+          <Skeleton className="h-9 w-2/3 max-w-sm" />
+          <Skeleton className="h-5 w-full max-w-md" />
+        </div>
+      )}
+      <Skeleton className="h-64 rounded-xl" />
+      <div className="space-y-3">
+        <Skeleton className="h-6 w-40" />
+        {Array.from({ length: 4 }, (_, i) => (
+          <Skeleton key={i} className="h-16 rounded-xl" />
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export function DetailSkeleton() {
   return (
-    <div className="container-page py-6" role="status" aria-label="Loading listing">
+    <div className="container-page min-h-svh py-6" role="status" aria-label="Loading listing">
       <Skeleton className="h-4 w-48" />
       <div className="mt-5 grid gap-2 sm:grid-cols-4 sm:grid-rows-2">
         <Skeleton className="aspect-[4/3] rounded-2xl sm:col-span-2 sm:row-span-2 sm:aspect-auto sm:h-full" />

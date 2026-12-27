@@ -4,7 +4,7 @@ import { daysAgo, daysFromNow, hoursAgo } from "./time"
 export const favorites: Favorite[] = [
   { listingId: "santos-boarding-house", savedAt: daysAgo(2) },
   { listingId: "mayombo-ladies-dorm", savedAt: daysAgo(4) },
-  { listingId: "perez-blvd-suites", savedAt: daysAgo(9) },
+  { listingId: "herrero-suites", savedAt: daysAgo(9) },
 ]
 
 export const inquiries: Inquiry[] = [
@@ -23,13 +23,13 @@ export const inquiries: Inquiry[] = [
       {
         id: "m1",
         senderId: "u-renter-1",
-        body: "Hi po! Is the bedspace in Room 101 still available for January? I'm a nursing student at UPang.",
+        body: "Hi po! Is the bedspace in Room 101 still available for next semester? I'm a nursing student at UPang.",
         sentAt: daysAgo(2, 4),
       },
       {
         id: "m2",
         senderId: "u-landlord-1",
-        body: "Hello Mika! Yes, one slot is open from January. It's a 4-bed fan room with a shared CR on the same floor.",
+        body: "Hello Mika! Yes, one slot is open. It's a 4-bed fan room with a shared CR on the same floor.",
         sentAt: daysAgo(2, 2),
       },
       {
@@ -48,7 +48,7 @@ export const inquiries: Inquiry[] = [
   },
   {
     id: "inq-2",
-    listingId: "perez-blvd-suites",
+    listingId: "herrero-suites",
     renterId: "u-renter-1",
     landlordId: "l8",
     status: "open",
@@ -149,8 +149,8 @@ export const viewings: ViewingRequest[] = [
   },
   {
     id: "v-2",
-    listingId: "perez-blvd-suites",
-    unitId: "perez-blvd-suites-u2",
+    listingId: "herrero-suites",
+    unitId: "herrero-suites-u2",
     renterId: "u-renter-1",
     landlordId: "l8",
     date: daysFromNow(6),
@@ -267,7 +267,7 @@ export const notifications: Notification[] = [
     kind: "listing",
     title: "Santos Lucao Apartments submitted",
     body: "Our team usually reviews new listings within 1–2 days.",
-    href: "/landlord/listings",
+    href: "/landlord/properties",
     createdAt: daysAgo(1),
     read: true,
   },

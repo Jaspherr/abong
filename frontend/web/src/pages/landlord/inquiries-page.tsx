@@ -14,7 +14,11 @@ function LandlordInquiriesPage() {
     <div className="space-y-6 pb-4">
       <PageHeader
         title="Inquiries"
-        description={unread ? `${unread} waiting for your reply. Quick replies keep your response rate high.` : "You're all caught up."}
+        description={
+          isPending || unread
+            ? `${isPending ? "Checking your messages." : `${unread} waiting for your reply.`} Quick replies keep your response rate high.`
+            : "You're all caught up."
+        }
       />
       <Inbox threads={data} isPending={isPending} perspective="landlord" currentUserId={user!.id} />
     </div>

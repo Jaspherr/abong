@@ -990,7 +990,7 @@ export function Inbox({
       }
 
       return next
-    })
+    }, { preventScrollReset: true })
   }
 
   // Desktop automatically selects the most recent thread.
@@ -1010,7 +1010,8 @@ export function Inbox({
 
   if (isPending) {
     return (
-      <div className="grid h-[calc(100dvh-13rem)] min-h-[32rem] max-h-[56rem] overflow-hidden rounded-2xl border border-border bg-card lg:grid-cols-[minmax(17rem,21rem)_minmax(0,1fr)]">
+      // Keyed so the real inbox is new on the page, instead of these boxes changing width.
+      <div key="loading" className="grid h-[calc(100dvh-13rem)] min-h-[32rem] max-h-[56rem] overflow-hidden rounded-2xl border border-border bg-card lg:grid-cols-[minmax(17rem,21rem)_minmax(0,1fr)]">
 
         <div className="border-r border-border p-5">
           <Skeleton className="h-6 w-28" />

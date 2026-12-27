@@ -1,4 +1,4 @@
-import { isToday, isTomorrow, parseISO } from "date-fns"
+import { parseISO } from "date-fns"
 import { CalendarDays } from "lucide-react"
 import { useMemo, useState } from "react"
 import { LineTabs } from "@/components/common/line-tabs"
@@ -9,26 +9,26 @@ import { useLandlordViewings } from "@/features/landlord/queries"
 import { LandlordViewingRow } from "@/features/viewings/landlord-viewing-row"
 import { useDocumentTitle } from "@/hooks/use-document-title"
 import { formatDate } from "@/lib/format"
+import { manilaDate } from "@/lib/manila-time"
+import { viewingStage } from "@/lib/viewing-stage"
 import type { ViewingWithContext } from "@/services"
-import type { ViewingStatus } from "@/types"
 
 type Tab = "pending" | "upcoming" | "past"
 
-const TAB_MATCH: Record<Tab, (s: ViewingStatus) => boolean> = {
-  pending: (s) => s === "pending",
-  upcoming: (s) => s === "confirmed",
-  past: (s) => s === "completed" || s === "declined" || s === "cancelled",
+function tabOf(viewing: ViewingWithContext): Tab {
+  const stage = viewingStage(viewing, "landlord")
+  return stage === "needs-reply" ? "pending" : stage === "upcoming" ? "upcoming" : "past"
 }
 
 const EMPTY: Record<Tab, { title: string; description: string }> = {
   pending: { title: "No requests waiting", description: "New requests from renters show up here first." },
   upcoming: { title: "No viewings coming up", description: "Viewings you confirm are listed here by day." },
-  past: { title: "No past viewings yet", description: "Completed, declined and cancelled viewings will be listed here." },
+  past: { title: "No past viewings yet", description: "Viewings that are over, declined or never answered will be listed here." },
 }
 
 function dayLabel(date: string) {
   const day = parseISO(date)
-  const prefix = isToday(day) ? "Today, " : isTomorrow(day) ? "Tomorrow, " : ""
+  const prefix = date === manilaDate() ? "Today, " : date === manilaDate(Date.now() + 86_400_000) ? "Tomorrow, " : ""
   return `${prefix}${formatDate(day, prefix ? "MMM d" : "EEEE, MMM d")}`
 }
 
@@ -47,9 +47,9 @@ function LandlordViewingsPage() {
   useDocumentTitle("Viewing requests")
   const { data, isPending, isError, refetch } = useLandlordViewings()
   const [tab, setTab] = useState<Tab>("pending")
-  const count = (t: Tab) => (data ?? []).filter((v) => TAB_MATCH[t](v.status)).length
+  const count = (t: Tab) => (data ?? []).filter((v) => tabOf(v) === t).length
   const days = useMemo(() => {
-    const rows = (data ?? []).filter((v) => TAB_MATCH[tab](v.status))
+    const rows = (data ?? []).filter((v) => tabOf(v) === tab)
     return byDay(tab === "past" ? rows.reverse() : rows)
   }, [data, tab])
 

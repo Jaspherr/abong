@@ -10,14 +10,16 @@ Avoided on purpose: Airbnb-style imagery-first layouts, gradient washes, all-cap
 
 | Token | Value | Use |
 |---|---|---|
-| `--brand-gulf` | `#0b6466` | Primary actions, links, focus ring. Lingayen Gulf teal |
-| `--brand-gulf-deep` | `#084a4c` | Primary hover |
-| `--brand-ink` | `#142b33` | Text, dark surfaces (footer, trust section) |
-| `--brand-salt` | `#f4f6f5` | Page background. Cool salt-flat neutral |
-| `--brand-mango` | `#f3b23a` | Sparing highlights: counts needing attention, the logo's sun |
-| `--brand-mist` | `#dce3e1` | Hairlines |
+| `--brand-green` | `#1c5b45` | Primary actions, links, focus ring |
+| `--brand-green-deep` | `#144634` | Primary hover |
+| `--brand-ink` | `#17191c` | Text, dark surfaces (footer, trust section) |
+| `--brand-ground` | `#f6f6f3` | Page background. Warm white |
+| `--brand-amber` | `#d99a0b` | An open slot, and nothing else |
+| `--brand-line` | `#e3e3de` | Hairlines |
 
-**Logo:** an arched doorway inside a rounded tile, with a small mango "sun". It's an open door rather than a roof (`components/common/logo.tsx`, `public/favicon.svg`).
+**Gold means open.** `mango` (the amber) appears only where a bed, room or unit is free. Don't use it for counts, warnings, charts or decoration, and always put words beside it.
+
+**Logo:** an arched doorway inside a rounded tile. It's an open door rather than a roof (`components/common/logo.tsx`, `public/favicon.svg`).
 
 To rebrand, change the `--brand-*` values in `src/index.css`, the logo component, and `BRAND` in `src/constants/app.ts`.
 
@@ -30,7 +32,7 @@ Status meaning is fixed app-wide through `constants/status.ts` → `Tone` → `S
 | Tone | Meaning |
 |---|---|
 | success | Live, verified, confirmed, available |
-| warning | Waiting on someone (pending review, pending viewing) |
+| warning | Waiting on someone (pending review, pending viewing). Dark grey, because gold means open |
 | danger | Rejected, suspended, needs intervention |
 | info | Needs an update from the landlord |
 | neutral | Draft, archived, completed, occupied |
@@ -57,7 +59,7 @@ shadcn/ui primitives in `components/ui` are kept close to upstream but resized a
 
 - `ListingCard` / `ListingMiniCard`: photo, type and town, name, distance to nearest school (with a walk estimate when close), up to three highlights, price with unit (`/ month` or `/ person`), availability
 - `StatusBadge` / `MetaBadge`, `VerifiedBadge`, `AvailabilityConfirmed`
-- `EmptyState` (with page-level `h1` option), `ErrorState`, skeleton set
+- `EmptyState` (with page-level `h1` option), `ErrorState`, skeleton set. Placeholders fill the screen (`PageSkeleton`) until what a page shows first has arrived, so nothing moves while it loads
 - `PageHeader`, `SectionHeading`, `Pagination`, `UserAvatar` (initials only; demo data never uses faces)
 
 ## Motion

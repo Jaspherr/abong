@@ -1,4 +1,4 @@
-import { ChevronRight, Clock3, MapPin, SearchX, Share2, Venus, Mars, UsersRound } from "lucide-react"
+import { ChevronRight, Footprints, MapPin, SearchX, Share2, Venus, Mars, UsersRound } from "lucide-react"
 import { Link, useParams } from "react-router"
 import { StatusBadge } from "@/components/common/status-badge"
 import { AvailabilityConfirmed, VerifiedBadge } from "@/components/common/trust-badges"
@@ -8,19 +8,22 @@ import { MapView } from "@/components/maps/map-view"
 import { Button } from "@/components/ui/button"
 import { PATHS } from "@/constants/app"
 import { GENDER_POLICIES } from "@/constants/listing"
+import { MyPlacePicker } from "@/features/discovery/my-place"
 import { searchUrl } from "@/features/discovery/search-params"
 import { FavoriteButton } from "@/features/favorites/favorite-button"
 import { ActionPanel, MobileActionBar } from "@/features/listings/action-panel"
 import { shareListing } from "@/features/listings/share-listing"
 import { ListingCard } from "@/features/listings/listing-card"
 import { ListingReviews } from "@/features/reviews/listing-reviews"
-import { AmenityGrid, DetailSection, HouseRules, KeyFacts, LandlordCard, MoveInCosts, NearbyList, UnitsList } from "@/features/listings/listing-details"
+import { AmenityGrid, DetailSection, FloodStatement, HouseRules, KeyFacts, LandlordCard, NearbyList, UnitsList } from "@/features/listings/listing-details"
+import { CostPlanner } from "@/features/listings/cost-planner"
 import { ListingGallery } from "@/features/listings/listing-gallery"
-import { fullAddress, typeLabel } from "@/features/listings/listing-utils"
+import { distanceLine, fullAddress, typeLabel } from "@/features/listings/listing-utils"
 import { useListing, useNearbyPlaces, useSimilarListings } from "@/features/listings/queries"
 import { ReportListingDialog } from "@/features/listings/report-listing-dialog"
 import { useDocumentTitle } from "@/hooks/use-document-title"
-import { formatDistance, formatPesoShort } from "@/lib/format"
+import { formatPesoShort } from "@/lib/format"
+import { APPROXIMATE_RADIUS_M } from "@/lib/geo"
 import { places } from "@/services"
 
 const GENDER_ICON = { male: Mars, female: Venus, "co-ed": UsersRound } as const
@@ -56,6 +59,7 @@ function ListingPage() {
   }
 
   const town = places.municipality(listing.address.municipalityId)
+  const distance = distanceLine(listing)
   const GenderIcon = GENDER_ICON[listing.genderPolicy]
   const nearbyMarkers = (nearby.data ?? []).slice(0, 3).map((p) => ({ id: p.id, kind: "place" as const, position: p.coordinates, title: p.name }))
 
@@ -115,11 +119,10 @@ function ListingPage() {
                 <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 {fullAddress(listing)}
               </p>
-              {listing.nearestUniversity && (
+              {distance && (
                 <p className="flex items-center gap-2 text-body text-muted-foreground">
-                  <Clock3 className="size-4 shrink-0" aria-hidden="true" />
-                  About {formatDistance(listing.nearestUniversity.distanceKm)} from{" "}
-                  {listing.nearestUniversity.university.shortName}
+                  <Footprints className="size-4 shrink-0" aria-hidden="true" />
+                  About {distance.text}
                 </p>
               )}
             </header>
@@ -135,7 +138,7 @@ function ListingPage() {
                 </div>
               </DetailSection>
               <DetailSection id="costs" title="Rent and move-in costs">
-                <MoveInCosts listing={listing} />
+                <CostPlanner listing={listing} />
               </DetailSection>
               <DetailSection id="units" title="Rooms and availability">
                 <UnitsList listing={listing} />
@@ -148,14 +151,26 @@ function ListingPage() {
               </DetailSection>
               <DetailSection id="location" title="Location">
                 <p className="mb-4 text-sm text-muted-foreground">
-                  Exact address is shared by the landlord once your viewing is confirmed. Pin shows the approximate location.
+                  {listing.exactLocation
+                    ? "You can see the full address. Other people see only the barangay and a rough area until their viewing is confirmed."
+                    : `The exact address is shown once your viewing is confirmed. Until then, the place is somewhere inside the circle, about ${APPROXIMATE_RADIUS_M} m around.`}
                 </p>
                 <MapView
-                  label={`Map showing ${listing.name}`}
-                  markers={[{ id: listing.id, kind: "listing", position: listing.coordinates, title: listing.name, label: formatPesoShort(listing.priceFrom), verified: listing.isVerified }, ...nearbyMarkers]}
+                  label={`Map showing ${listing.exactLocation ? "" : "the approximate area of "}${listing.name}`}
+                  yieldsToPage
+                  markers={[{ id: listing.id, kind: "listing", position: listing.coordinates, title: listing.name, label: formatPesoShort(listing.priceFrom), verified: listing.isVerified, areaRadiusM: listing.exactLocation ? undefined : APPROXIMATE_RADIUS_M }, ...nearbyMarkers]}
                   activeId={listing.id}
                   className="h-72 rounded-xl sm:h-80"
                 />
+                <div className="mt-5 space-y-1.5">
+                  <p className="text-sm font-medium" aria-hidden="true">
+                    Measure distances from
+                  </p>
+                  <MyPlacePicker className="max-w-sm" />
+                </div>
+                <div className="mt-5">
+                  <FloodStatement listing={listing} />
+                </div>
                 <div className="mt-5">
                   <h3 className="mb-1 text-sm font-semibold">Nearby schools and landmarks</h3>
                   <NearbyList places={nearby.data ?? []} />

@@ -134,7 +134,7 @@ export function ProfilePhotoControl({
         {children}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
+      <div className="relative mt-4 flex flex-wrap items-center gap-2">
         <input
           ref={inputRef}
           type="file"

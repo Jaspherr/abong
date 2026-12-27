@@ -8,7 +8,6 @@ import {
 } from "react";
 import {
   ArrowUpRight,
-  BadgeCheck,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -284,6 +283,9 @@ export function FeaturedListingsSection() {
   const { data, isPending, isError, refetch } = useFeaturedListings();
   const [lead, ...others] = splitFeaturedListings(data ?? []).rest;
 
+  // The heading promises checked places with rooms open now. With none to show, don't make the promise.
+  if (data && !lead) return null;
+
   return (
     <section
       className={cn(
@@ -312,20 +314,6 @@ export function FeaturedListingsSection() {
           <FeaturedSkeleton />
         ) : isError ? (
           <ErrorState onRetry={() => refetch()} />
-        ) : !lead ? (
-          <EmptyState
-            compact
-            headingLevel="h3"
-            icon={BadgeCheck}
-            title="No verified places open right now"
-            description="Verified places with open rooms will appear here. You can still browse everything listed in Pangasinan."
-            action={
-              <Button asChild variant="outline">
-                <Link to={searchUrl({})}>Browse all places</Link>
-              </Button>
-            }
-            className="border-y border-border"
-          />
         ) : (
           <>
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10 xl:gap-14">
@@ -884,7 +872,7 @@ export function TrustSection() {
           <div className="min-w-0">
             <h2 id="trust-title" className="max-w-[19ch] type-display">
               Renting from a stranger takes trust.
-              <span className="block text-mango">Check first.</span>
+              <span className="block text-white/75">Check first.</span>
             </h2>
           </div>
 
@@ -905,7 +893,7 @@ export function TrustSection() {
         <div className="pt-8 sm:pt-10">
           <SubsectionHeading
             className="mb-6"
-            labelClassName="text-mango"
+            labelClassName="text-white/75"
             label="The essentials"
             title="Know what to look out for."
           />
@@ -922,7 +910,7 @@ export function TrustSection() {
           </ul>
         </div>
 
-        <div className="mt-10 flex flex-col gap-5 rounded-2xl bg-mango-soft p-5 text-mango-foreground sm:p-7 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
+        <div className="mt-10 flex flex-col gap-5 rounded-2xl bg-secondary p-5 text-secondary-foreground sm:p-7 lg:flex-row lg:items-center lg:justify-between lg:gap-8">
           <div className="flex min-w-0 items-start gap-4">
             <ShieldAlert
               className="mt-0.5 size-6 shrink-0"

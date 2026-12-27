@@ -21,7 +21,7 @@ export function TimeSlotPicker({
           <label
             key={slot}
             className={cn(
-              "flex h-10 cursor-pointer items-center justify-center rounded-lg border text-sm font-medium tabular transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/40",
+              "relative flex h-10 cursor-pointer items-center justify-center rounded-lg border text-sm font-medium tabular transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/40",
               checked ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:border-foreground/30",
               invalid && !checked && "border-destructive/50",
             )}

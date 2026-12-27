@@ -1,17 +1,17 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { FileText, Loader2 } from "lucide-react"
-import { useState } from "react"
 import { toast } from "sonner"
 import { MetaBadge } from "@/components/common/status-badge"
 import { Button } from "@/components/ui/button"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
 import { DECISION_NOTE_MIN, VERIFICATION_STATUS, VERIFICATION_TYPES } from "@/constants/status"
 import { formatDate } from "@/lib/format"
 import { verificationService, type VerificationQueueItem } from "@/services"
 import { decisionError } from "./decision-error"
 import { DecisionHistory } from "./decision-history"
+import { NoteStep } from "./note-step"
 import { DecisionBar, FactList } from "./review-split"
+import { useNoteStep } from "./use-note-step"
+import { Waiting } from "./waiting"
 
 type Decision = "verified" | "needs-update" | "rejected"
 
@@ -29,26 +29,21 @@ export function VerificationReview({
   onDecided: () => void
 }) {
   const client = useQueryClient()
-  const [note, setNote] = useState("")
-  const [noteError, setNoteError] = useState(false)
+  const { asking, ask, close, cancel, actions: actionsRef } = useNoteStep<Decision>()
   const review = useMutation({
-    mutationFn: (decision: Decision) => verificationService.review(item.id, decision, note.trim() || undefined),
-    onSuccess: async (_r, decision) => {
+    mutationFn: ({ decision, note }: { decision: Decision; note?: string }) => verificationService.review(item.id, decision, note),
+    onSuccess: async (_r, { decision }) => {
       await Promise.all([
         client.invalidateQueries({ queryKey: ["admin"] }),
         client.invalidateQueries({ queryKey: ["verification"] }),
         client.invalidateQueries({ queryKey: ["listings"] }),
       ])
       toast.success(decision === "verified" ? "Marked as verified" : decision === "needs-update" ? "Asked landlord for an update" : "Verification rejected")
-      setNote("")
+      close()
       onDecided()
     },
     onError: (error) => toast.error(decisionError(error)),
   })
-  const decide = (d: Decision) => {
-    if (d !== "verified" && note.trim().length < DECISION_NOTE_MIN) return setNoteError(true)
-    review.mutate(d)
-  }
 
   return (
     <>
@@ -58,6 +53,7 @@ export function VerificationReview({
             {VERIFICATION_TYPES[item.type].label} check: {item.landlordName}
           </h2>
           <p className="text-meta text-muted-foreground">Submitted {formatDate(item.submittedAt, "MMM d, yyyy 'at' h:mm a")}</p>
+          {item.status === "pending" && <Waiting since={item.submittedAt} />}
         </header>
 
         <FactList>
@@ -135,39 +131,30 @@ export function VerificationReview({
 
       {item.status === "pending" && (
         <DecisionBar>
-          <div className="space-y-1.5">
-            <Label htmlFor="verify-note">Note to landlord</Label>
-            <Textarea
-              id="verify-note"
-              rows={2}
-              className="min-h-16"
-              value={note}
-              onChange={(e) => {
-                setNote(e.target.value)
-                setNoteError(false)
-              }}
-              aria-invalid={noteError}
-              aria-describedby={noteError ? "verify-note-error" : undefined}
-              placeholder="Required if you ask for an update or reject."
+          {asking ? (
+            <NoteStep
+              label="Note to landlord"
+              hint={`Explain what's wrong in at least ${DECISION_NOTE_MIN} characters, so the landlord can fix it.`}
+              confirmLabel={asking === "rejected" ? "Reject check" : "Request update"}
+              variant={asking === "rejected" ? "destructive" : "default"}
+              pending={review.isPending}
+              onConfirm={(note) => review.mutate({ decision: asking, note })}
+              onCancel={cancel}
             />
-            {noteError && (
-              <p id="verify-note-error" className="text-meta text-destructive">
-                Explain what's wrong in at least 10 characters, so the landlord can fix it.
-              </p>
-            )}
-          </div>
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="destructive" disabled={review.isPending} onClick={() => decide("rejected")}>
-              Reject
-            </Button>
-            <Button variant="outline" disabled={review.isPending} onClick={() => decide("needs-update")}>
-              Request update
-            </Button>
-            <Button disabled={review.isPending} onClick={() => decide("verified")}>
-              {review.isPending && <Loader2 className="animate-spin" aria-hidden="true" />}
-              Approve
-            </Button>
-          </div>
+          ) : (
+            <div ref={actionsRef} className="flex flex-wrap justify-end gap-2">
+              <Button variant="destructive" className="pointer-coarse:h-11" data-decision="rejected" disabled={review.isPending} onClick={() => ask("rejected")}>
+                Reject
+              </Button>
+              <Button variant="outline" className="pointer-coarse:h-11" data-decision="needs-update" disabled={review.isPending} onClick={() => ask("needs-update")}>
+                Request update
+              </Button>
+              <Button className="pointer-coarse:h-11" disabled={review.isPending} onClick={() => review.mutate({ decision: "verified" })}>
+                {review.isPending && <Loader2 className="animate-spin" aria-hidden="true" />}
+                Approve
+              </Button>
+            </div>
+          )}
         </DecisionBar>
       )}
     </>

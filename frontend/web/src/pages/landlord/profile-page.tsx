@@ -120,7 +120,7 @@ function LandlordProfilePage() {
   const linkClass = "-mx-2 flex items-center gap-2.5 rounded-lg px-2 py-2 text-sm font-medium transition-colors hover:bg-muted"
 
   return (
-    <div className="mx-auto max-w-5xl space-y-7 pb-8">
+    <div className="space-y-7 pb-8 *:not-first:max-w-5xl">
       <PageHeader title="Profile" description="Renters read this before they message you." actions={<SignOutButton />} />
       {isPending ? (
         <Skeleton className="h-96 rounded-xl" />

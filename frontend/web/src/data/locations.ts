@@ -1,4 +1,4 @@
-import type { Landmark, Municipality, University } from "@/types"
+import type { Landmark, Municipality, OtherTown, University } from "@/types"
 
 /*
  * Demo reference data. Place names are real; coordinates are approximate
@@ -86,6 +86,48 @@ export const municipalities: Municipality[] = [
     blurb: "Along the highway south of Urdaneta.",
     coordinates: { lat: 15.9019, lng: 120.5872 },
   },
+]
+
+/** The rest of the province's towns. None has a listing in the demo; they're here so a search for one isn't told it doesn't exist. */
+export const otherTowns: OtherTown[] = [
+  { name: "Agno", coordinates: { lat: 16.1161, lng: 119.8027 } },
+  { name: "Aguilar", coordinates: { lat: 15.8899, lng: 120.2379 } },
+  { name: "Alcala", coordinates: { lat: 15.8469, lng: 120.5217 } },
+  { name: "Anda", coordinates: { lat: 16.2896, lng: 119.9491 } },
+  { name: "Asingan", coordinates: { lat: 16.0023, lng: 120.6695 } },
+  { name: "Balungao", coordinates: { lat: 15.8996, lng: 120.7009 } },
+  { name: "Bani", coordinates: { lat: 16.1869, lng: 119.8592 } },
+  { name: "Basista", coordinates: { lat: 15.8524, lng: 120.3976 } },
+  { name: "Bautista", coordinates: { lat: 15.81, lng: 120.477 } },
+  { name: "Binalonan", coordinates: { lat: 16.0501, lng: 120.5926 } },
+  { name: "Bolinao", coordinates: { lat: 16.3881, lng: 119.8947 } },
+  { name: "Bugallon", coordinates: { lat: 15.9547, lng: 120.2151 } },
+  { name: "Burgos", coordinates: { lat: 16.0475, lng: 119.8561 } },
+  { name: "Dasol", coordinates: { lat: 15.9896, lng: 119.8805 } },
+  { name: "Infanta", coordinates: { lat: 15.821, lng: 119.9084 } },
+  { name: "Labrador", coordinates: { lat: 16.0339, lng: 120.1392 } },
+  { name: "Laoac", coordinates: { lat: 16.0333, lng: 120.55 } },
+  { name: "Mabini", coordinates: { lat: 16.0697, lng: 119.9399 } },
+  { name: "Malasiqui", coordinates: { lat: 15.9196, lng: 120.4144 } },
+  { name: "Manaoag", coordinates: { lat: 16.044, lng: 120.4861 } },
+  { name: "Mangatarem", coordinates: { lat: 15.7874, lng: 120.2921 } },
+  { name: "Mapandan", coordinates: { lat: 16.026, lng: 120.4541 } },
+  { name: "Natividad", coordinates: { lat: 16.042, lng: 120.7953 } },
+  { name: "Pozorrubio", coordinates: { lat: 16.1116, lng: 120.5443 } },
+  { name: "Rosales", coordinates: { lat: 15.8946, lng: 120.6328 } },
+  { name: "San Fabian", coordinates: { lat: 16.1208, lng: 120.4028 } },
+  { name: "San Jacinto", coordinates: { lat: 16.0725, lng: 120.4411 } },
+  { name: "San Manuel", coordinates: { lat: 16.0657, lng: 120.6667 } },
+  { name: "San Nicolas", coordinates: { lat: 16.07, lng: 120.7653 } },
+  { name: "San Quintin", coordinates: { lat: 15.9844, lng: 120.815 } },
+  { name: "Santa Barbara", coordinates: { lat: 16.0032, lng: 120.4008 } },
+  { name: "Santa Maria", coordinates: { lat: 15.981, lng: 120.7003 } },
+  { name: "Santo Tomas", coordinates: { lat: 15.8785, lng: 120.5853 } },
+  { name: "Sison", coordinates: { lat: 16.1746, lng: 120.5101 } },
+  { name: "Sual", coordinates: { lat: 16.0661, lng: 120.0952 } },
+  { name: "Tayug", coordinates: { lat: 16.0267, lng: 120.7475 } },
+  { name: "Umingan", coordinates: { lat: 15.9287, lng: 120.8413 } },
+  { name: "Urbiztondo", coordinates: { lat: 15.8226, lng: 120.3295 } },
 ]
 
 export const universities: University[] = [

@@ -1,4 +1,5 @@
-import type { LandlordProfile, ResponseStats, User } from "@/types"
+import { slotCounts } from "@/lib/availability"
+import type { LandlordProfile, ResponseStats, SlotCounts, User } from "@/types"
 import { toListing } from "./listings.service"
 import { db } from "./mock/db"
 import { responseStats } from "./reputation"
@@ -9,7 +10,7 @@ export interface PublicLandlord {
   profile: LandlordProfile
   user: Pick<User, "id" | "name" | "lastActiveAt">
   listings: ReturnType<typeof toListing>[]
-  stats: { activeListings: number; totalUnits: number; availableUnits: number }
+  stats: { activeListings: number; slots: SlotCounts }
   response: ResponseStats
 }
 
@@ -29,8 +30,7 @@ export const landlordsService = {
         response: responseStats(id),
         stats: {
           activeListings: listings.length,
-          totalUnits: listings.reduce((s, l) => s + l.totalUnitCount, 0),
-          availableUnits: listings.reduce((s, l) => s + l.availableUnitCount, 0),
+          slots: slotCounts(listings.flatMap((l) => l.units)),
         },
       }
     })

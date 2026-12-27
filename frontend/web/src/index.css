@@ -10,7 +10,8 @@
  * Abong design tokens.
  * Restrained product palette: a barely-warm neutral ground, white surfaces for
  * things you act on, near-black ink, and one green accent for actions and
- * trust. Amber is reserved for "needs your attention" counts.
+ * trust. Amber means one thing: a slot is open. Never use it for warnings,
+ * counts or decoration.
  * Components reference semantic names only.
  */
 :root {
@@ -23,7 +24,7 @@
   --brand-ink: #17191c;      /* text */
   --brand-green: #1c5b45;    /* the one action colour */
   --brand-green-deep: #144634;
-  --brand-amber: #d99a0b;    /* attention counts only */
+  --brand-amber: #d99a0b;    /* an open slot, nothing else */
 
   --background: var(--brand-ground);
   --foreground: var(--brand-ink);
@@ -41,8 +42,6 @@
   --accent: #efefeb;
   --accent-foreground: var(--brand-ink);
   --mango: var(--brand-amber);
-  --mango-soft: #fbf0d3;
-  --mango-foreground: #5c3d00;
   --pan: var(--brand-tint);
   --pan-deep: var(--brand-tint-deep);
   --dike: var(--brand-line);
@@ -50,8 +49,8 @@
   --destructive-soft: #fbe9e7;
   --success: #17703f;
   --success-soft: #e3f2e8;
-  --warning: #8a5300;
-  --warning-soft: #fcf0da;
+  --warning: #464b53; /* waiting on someone: ink, because gold means open */
+  --warning-soft: #e6e6e0;
   --info: #23598c;
   --info-soft: #e6eef6;
   --border: var(--brand-line);
@@ -60,7 +59,7 @@
 
   --chart-1: var(--brand-green);
   --chart-2: #6f9c8a;
-  --chart-3: var(--brand-amber);
+  --chart-3: #4c7ba6;
   --chart-4: #9aa0a6;
   --chart-5: var(--brand-ink);
 
@@ -132,8 +131,6 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-mango: var(--mango);
-  --color-mango-soft: var(--mango-soft);
-  --color-mango-foreground: var(--mango-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-soft: var(--destructive-soft);
   --color-success: var(--success);
@@ -493,7 +490,7 @@
   background: var(--brand-green);
 }
 .abong-price-marker[data-active="true"][data-verified="true"] > span::before {
-  background: var(--brand-amber);
+  background: var(--brand-surface);
 }
 .abong-place-marker > span {
   display: block;
@@ -501,9 +498,24 @@
   height: 14px;
   transform: translate(-50%, -50%);
   border-radius: 999px;
-  background: var(--brand-amber);
+  background: var(--brand-ink);
   border: 3px solid #fff;
   box-shadow: 0 0 0 1px var(--brand-ink);
+}
+/* The rough area shown instead of a pin until a viewing is confirmed. */
+.abong-area {
+  fill: var(--brand-green);
+  fill-opacity: 0.16;
+  stroke: var(--brand-green);
+  stroke-width: 2;
+}
+/* Big enough for a thumb. Leaflet's own touch size is 30px, from a stylesheet that loads after this one. */
+@media (pointer: coarse) {
+  .leaflet-container.leaflet-touch .leaflet-bar a {
+    width: 44px;
+    height: 44px;
+    line-height: 44px;
+  }
 }
 .leaflet-container {
   font-family: "Figtree Variable", sans-serif;
@@ -517,8 +529,8 @@
 .abong-price-marker[data-active="true"] {
   z-index: 1000 !important;
 }
-.leaflet-control-attribution {
-  font-size: 10px;
+.leaflet-container .leaflet-control-attribution {
+  font-size: 12px;
 }
 /* The credit link has to read as a link without relying on colour. */
 .leaflet-container .leaflet-control-attribution a {

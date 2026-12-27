@@ -26,6 +26,7 @@ import { PATHS } from "@/constants/app"
 import { useAuth } from "@/features/auth/auth-context"
 import { useFavoriteIds } from "@/features/favorites/use-favorites"
 import { qk } from "@/lib/query"
+import { isAwaitingReply } from "@/lib/viewing-stage"
 import { adminService, inquiriesService, rentalsService, verificationService, viewingsService } from "@/services"
 import type { UserRole } from "@/types"
 
@@ -92,7 +93,7 @@ function useAttentionCounts(role: UserRole | undefined) {
   return {
     renterUnread: renterInquiries.data?.filter((i) => i.unreadForRenter > 0).length ?? 0,
     landlordUnread: landlordInquiries.data?.filter((i) => i.unreadForLandlord > 0).length ?? 0,
-    landlordPendingViewings: landlordViewings.data?.filter((v) => v.status === "pending").length ?? 0,
+    landlordPendingViewings: landlordViewings.data?.filter((v) => isAwaitingReply(v)).length ?? 0,
     landlordVerificationTodo: verifications
       ? Object.values(verifications).filter((s) => s !== "verified" && s !== "pending").length
       : 0,
@@ -144,7 +145,6 @@ export function useSiteNav(): SiteNavGroup[] {
         items: [
           { to: PATHS.landlord.dashboard, label: "Dashboard", icon: Gauge },
           { to: PATHS.landlord.properties, label: "Properties", icon: Building2 },
-          { to: PATHS.landlord.listings, label: "Listings", icon: LayoutList },
           { to: PATHS.landlord.inquiries, label: "Inquiries", icon: MessageSquare, count: c.landlordUnread, countLabel: "unread" },
           {
             to: PATHS.landlord.viewings,

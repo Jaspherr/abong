@@ -64,7 +64,7 @@ Set `VITE_DEMO_MODE=false` to hide the demo helpers (see `frontend/web/.env.exam
 
 **Renter:** saved places and saved searches · inquiry inbox with conversation history · viewing requests (request, track, cancel) · profile.
 
-**Landlord:** dashboard · properties → units management with inline availability · listing performance · inbox · viewing requests (confirm, decline, reschedule, complete) · three-step verification (contact, identity, property) with mock uploads · public profile editing.
+**Landlord:** dashboard · properties → units management with inline availability, listing status and views · inbox · viewing requests (confirm, decline, reschedule, complete) · three-step verification (contact, identity, property) with mock uploads · public profile editing.
 
 **Admin:** overview and review queues · users (search, filter, paginate, suspend) · landlords · listing moderation (approve, request changes, reject, suspend) · verification review · reports and safety · analytics.
 

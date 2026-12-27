@@ -12,12 +12,13 @@ import {
   availabilitySummary,
   distanceLine,
   locationLabel,
-  moveInEstimate,
   priceUnit,
   priceUnitLong,
   typeLabel,
 } from "@/features/listings/listing-utils"
-import { formatDate, formatPeso, isAvailabilityStale, pluralize } from "@/lib/format"
+import { SamplePhotoLabel } from "@/features/listings/sample-photo-label"
+import { formatDate, formatPeso, pluralize } from "@/lib/format"
+import { moveInEstimate } from "@/lib/move-in"
 import { cn } from "@/lib/utils"
 import type { Listing } from "@/types"
 
@@ -51,11 +52,10 @@ function DistanceLine({ listing }: { listing: Listing }) {
   )
 }
 
-/** What's open, and when the landlord last said so. */
+/** What's open, and when the landlord last said so. Featured places are always confirmed recently. */
 function AvailabilityLine({ listing }: { listing: Listing }) {
   const availability = availabilitySummary(listing)
   const tone = AVAILABILITY_TONE[availability.tone]
-  const stale = isAvailabilityStale(listing.availabilityConfirmedAt)
 
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-caption">
@@ -64,11 +64,11 @@ function AvailabilityLine({ listing }: { listing: Listing }) {
         {availability.text}
       </span>
       <span
-        className={cn("inline-flex items-center gap-1.5", stale ? "font-medium text-warning" : "text-muted-foreground")}
+        className="inline-flex items-center gap-1.5 text-muted-foreground"
         title="When the landlord last confirmed availability"
       >
         <CalendarClock className="size-3.5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
-        {stale ? "Not confirmed recently" : `Confirmed ${formatDate(listing.availabilityConfirmedAt, "MMM d")}`}
+        Confirmed {formatDate(listing.availabilityConfirmedAt, "MMM d")}
       </span>
     </div>
   )
@@ -100,6 +100,7 @@ export function FeaturedLead({ listing }: { listing: Listing }) {
           name={listing.name}
           className="absolute top-3 right-3 z-20 sm:top-4 sm:right-4"
         />
+        <SamplePhotoLabel photo={listing.photos[0]} className="absolute right-3 bottom-3 sm:right-4 sm:bottom-4" />
       </div>
 
       <h3 id={titleId} className="mt-5 type-section-title text-balance transition-colors group-hover:text-primary">
@@ -155,6 +156,7 @@ export function FeaturedRow({ listing }: { listing: Listing }) {
           hoverZoom
         />
         <FavoriteButton listingId={listing.id} name={listing.name} className="absolute top-1.5 right-1.5 z-20" />
+        <SamplePhotoLabel photo={listing.photos[0]} className="absolute bottom-1.5 left-1.5" />
       </div>
 
       <div className="min-w-0">

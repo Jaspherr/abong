@@ -25,6 +25,7 @@ import {
 import { useDocumentTitle } from "@/hooks/use-document-title"
 import { formatPeso } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { SamplePhotoLabel } from "@/features/listings/sample-photo-label"
 import { places } from "@/services"
 import type { Listing } from "@/types"
 
@@ -85,6 +86,7 @@ function HeroListing({
           <span className="size-1.5 rounded-full bg-white" />
           Featured place
         </span>
+        <SamplePhotoLabel photo={photo} className="mt-1.5 mr-auto" />
 
         <div className="flex size-10 items-center justify-center rounded-full border border-white/30 bg-white/15 text-white backdrop-blur-md transition-colors group-hover:bg-white group-hover:text-neutral-950">
           <ArrowUpRight

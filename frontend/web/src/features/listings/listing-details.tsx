@@ -13,7 +13,6 @@ import {
   Store,
   Bus,
   Users,
-  Zap,
   type LucideIcon,
 } from "lucide-react"
 import { useQuery } from "@tanstack/react-query"
@@ -27,12 +26,16 @@ import { VERIFICATION_STATUS, VERIFICATION_TYPES } from "@/constants/status"
 import { InquiryDialog } from "@/features/inquiries/inquiry-dialog"
 import { LandlordRatingLine } from "@/features/reviews/listing-reviews"
 import { ResponseFacts } from "@/features/reviews/reputation-summary"
-import { formatDate, formatDistance, formatMonths, formatPeso, formatPercent, isLaterThanTomorrow } from "@/lib/format"
+import { formatDate, formatDistance, formatMonths, formatPeso } from "@/lib/format"
 import { qk } from "@/lib/query"
 import { cn } from "@/lib/utils"
 import { reviewsService } from "@/services"
 import type { Landmark as LandmarkType, Listing, RentalUnit, VerificationType } from "@/types"
-import { amenityPreview, moveInEstimate, priceUnit, unitOpenSlots } from "./listing-utils"
+import { slotCounts } from "@/lib/availability"
+import { floodAnswers } from "@/lib/flood"
+import { curfewLabel } from "@/lib/house-rules"
+import { moveInEstimate } from "@/lib/move-in"
+import { amenityPreview, priceUnit, slotsLine } from "./listing-utils"
 
 export function DetailSection({ id, title, children, className }: { id?: string; title: string; children: React.ReactNode; className?: string }) {
   return (
@@ -74,87 +77,21 @@ export function KeyFacts({ listing }: { listing: Listing }) {
   )
 }
 
-/** Itemised move-in money so nothing is a surprise at the viewing. */
-export function MoveInCosts({ listing }: { listing: Listing }) {
-  const { terms } = listing
-  const moveIn = moveInEstimate(listing)
-  const unit = moveIn.basis === "per-bed" ? "per person, monthly" : "a month"
-  const rows = [
-    { label: "Advance", detail: `${formatMonths(terms.advanceMonths)} of rent, covers your first month${terms.advanceMonths > 1 ? "s" : ""}`, amount: moveIn.advance },
-    { label: "Security deposit", detail: `${formatMonths(terms.depositMonths)} of rent, refundable when you move out`, amount: moveIn.deposit },
-  ].filter((row) => row.amount > 0)
-
-  return (
-    <div className="space-y-4">
-      {/* A ledger: each amount labelled where it belongs, the estimate ruled off and set largest. */}
-      <div>
-        <dl className="divide-y divide-border border-t border-border">
-          <div className="flex items-baseline justify-between gap-4 py-3.5">
-            <dt>
-              Monthly rent
-              <span className="block text-sm text-muted-foreground">
-                {moveIn.fromOpenUnit ? `Lowest open rent, ${unit}` : `Starting rent, ${unit}. No rooms are open right now.`}
-              </span>
-            </dt>
-            <dd className="shrink-0 text-lg font-semibold tabular">{formatPeso(moveIn.rent)}</dd>
-          </div>
-          {rows.map((row) => (
-            <div key={row.label} className="flex items-baseline justify-between gap-4 py-3.5">
-              <dt>
-                {row.label}
-                <span className="block text-sm text-muted-foreground">{row.detail}</span>
-              </dt>
-              <dd className="shrink-0 text-lg font-semibold tabular">{formatPeso(row.amount)}</dd>
-            </div>
-          ))}
-          <div className="flex items-baseline justify-between gap-4 border-t !border-foreground/70 pt-4 pb-1">
-            <dt className="font-semibold">
-              Estimated move-in cost
-              <span className="block text-sm font-normal text-muted-foreground">Advance plus deposit, due on move-in day</span>
-            </dt>
-            <dd className="shrink-0 font-display text-3xl leading-none">{formatPeso(moveIn.total)}</dd>
-          </div>
-        </dl>
-      </div>
-      <div className="flex gap-3 text-body">
-        <Zap className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-        <p>
-          {terms.utilitiesIncluded
-            ? "Utilities are included in the rent."
-            : terms.utilitiesNote
-              ? "Not all utilities are included in the rent."
-              : "Utilities are paid separately."}
-          {terms.utilitiesNote && <span className="block text-sm text-muted-foreground">{terms.utilitiesNote}</span>}
-        </p>
-      </div>
-      <p className="text-sm text-muted-foreground">
-        {listing.priceTo > listing.priceFrom && "Rooms with a higher rent cost more to move into. "}
-        Confirm the final amount with the landlord, and pay only after your viewing and a written agreement.
-      </p>
-    </div>
-  )
-}
-
 function UnitRow({ unit, listing }: { unit: RentalUnit; listing: Listing }) {
-  const open = unitOpenSlots(unit)
-  const isBed = unit.pricing === "per-bed"
-  const tone = unit.status === "available" ? "success" : unit.status === "reserved" ? "warning" : "neutral"
-  const soon = isLaterThanTomorrow(unit.availableFrom)
+  const slots = slotCounts([unit])
+  const status =
+    slots.open > 0
+      ? { tone: "success" as const, text: unit.pricing === "per-bed" ? `${slots.open} of ${slots.total} beds open` : "Available" }
+      : slots.soon > 0
+        ? { tone: "info" as const, text: `From ${formatDate(unit.availableFrom, "MMM d")}` }
+        : { tone: "neutral" as const, text: unit.status === "available" ? "Full" : UNIT_STATUSES[unit.status] }
 
   return (
     <li className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:gap-6">
       <div className="min-w-0 flex-1 space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="font-semibold">{unit.name}</h3>
-          <StatusBadge tone={soon && unit.status === "available" ? "warning" : tone}>
-            {unit.status === "available"
-              ? soon
-                ? `From ${formatDate(unit.availableFrom, "MMM d")}`
-                : isBed
-                  ? `${open} of ${unit.capacity} beds open`
-                  : "Available"
-              : UNIT_STATUSES[unit.status]}
-          </StatusBadge>
+          <StatusBadge tone={status.tone}>{status.text}</StatusBadge>
         </div>
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-meta text-muted-foreground">
           <li>
@@ -183,12 +120,11 @@ function UnitRow({ unit, listing }: { unit: RentalUnit; listing: Listing }) {
 }
 
 export function UnitsList({ listing }: { listing: Listing }) {
-  const totalBeds = listing.units.reduce((s, u) => s + u.capacity, 0)
-  const occupied = listing.units.reduce((s, u) => s + u.occupiedBeds, 0)
+  const perBed = listing.units.some((unit) => unit.pricing === "per-bed")
   return (
     <div>
       <p className="mb-2 text-sm text-muted-foreground">
-        {listing.units.length} {listing.units.length === 1 ? "unit" : "rooms and units"}, {occupied} of {totalBeds} beds currently occupied ({formatPercent(occupied / Math.max(1, totalBeds))}).
+        {slotsLine(listing)}.{perBed && " A slot is one bed in a shared room, or one whole room or unit."}
       </p>
       <ul className="divide-y divide-border">
         {listing.units.map((unit) => (
@@ -220,7 +156,7 @@ export function AmenityGrid({ listing }: { listing: Listing }) {
 export function HouseRules({ listing }: { listing: Listing }) {
   const { rules } = listing
   const items: Array<{ icon: LucideIcon; label: string; detail?: string }> = [
-    { icon: Clock, label: rules.curfew ? `Curfew at ${rules.curfew}` : "No curfew" },
+    { icon: Clock, label: curfewLabel(rules.curfew) },
     { icon: Users, label: VISITOR_POLICIES[rules.visitors] },
     { icon: CookingPot, label: rules.cooking ? "Cooking allowed" : "No cooking in rooms" },
     { icon: PawPrint, label: rules.pets ? "Pets allowed" : "No pets" },
@@ -246,6 +182,26 @@ export function HouseRules({ listing }: { listing: Listing }) {
           ))}
         </ul>
       )}
+    </div>
+  )
+}
+
+/** Flooding and floor level come from the landlord alone, so the wording says whose word it is. */
+export function FloodStatement({ listing }: { listing: Listing }) {
+  const { street, floor } = floodAnswers(listing.flood)
+  const stated = Boolean(listing.flood?.street || listing.flood?.floor)
+  return (
+    <div className="rounded-xl border border-border p-4">
+      <h3 className="text-sm font-semibold">Flooding and floor level</h3>
+      <p className="mt-0.5 text-meta text-muted-foreground">
+        {stated ? "The landlord says. Abong hasn't checked this, so ask neighbours too." : "The landlord hasn't said. Ask before you decide."}
+      </p>
+      <dl className="mt-3 grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+        <dt className="text-muted-foreground">Street outside</dt>
+        <dd className="font-medium">{street}</dd>
+        <dt className="text-muted-foreground">Rooms are on</dt>
+        <dd className="font-medium">{floor}</dd>
+      </dl>
     </div>
   )
 }

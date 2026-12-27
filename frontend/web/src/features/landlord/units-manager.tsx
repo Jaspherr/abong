@@ -15,7 +15,8 @@ import {
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ARRANGEMENTS, UNIT_STATUSES } from "@/constants/listing"
-import { formatPeso } from "@/lib/format"
+import { slotCounts } from "@/lib/availability"
+import { formatPeso, pluralize } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { propertiesService } from "@/services"
 import type { RentalUnit, UnitStatus } from "@/types"
@@ -24,9 +25,9 @@ import { usePropertyAction } from "./queries"
 import { UnitFormDialog } from "./unit-form-dialog"
 
 const STATUS_DOT: Record<UnitStatus, string> = {
-  available: "bg-success",
+  available: "bg-mango",
   occupied: "bg-muted-foreground/50",
-  reserved: "bg-warning",
+  reserved: "border-[1.5px] border-muted-foreground",
   maintenance: "bg-destructive",
 }
 
@@ -55,13 +56,15 @@ export function UnitsManager({ propertyId, units, live }: { propertyId: string; 
     )
   }
 
+  const all = slotCounts(units)
+
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h2 className="type-card-title">Rooms and units</h2>
           <p className="text-meta text-muted-foreground">
-            {units.filter((u) => u.status === "available").length} of {units.length} open to renters
+            {all.open} of {pluralize(all.total, "slot")} open to renters
           </p>
         </div>
         <UnitFormDialog propertyId={propertyId} live={live}>
@@ -90,7 +93,11 @@ export function UnitsManager({ propertyId, units, live }: { propertyId: string; 
                 <span className="font-semibold">{formatPeso(unit.monthlyRent)}</span>
                 <span className="text-muted-foreground">{unit.pricing === "per-bed" ? " / person" : " / month"}</span>
               </p>
-              <OccupancyBar occupied={unit.occupiedBeds} capacity={unit.capacity} />
+              {unit.pricing === "per-bed" ? (
+                <OccupancyBar occupied={slotCounts([unit]).taken} capacity={unit.capacity} />
+              ) : (
+                <p className="text-xs text-muted-foreground">Whole unit, fits {pluralize(unit.capacity, "person", "people")}</p>
+              )}
             </div>
             <Select
               value={unit.status}

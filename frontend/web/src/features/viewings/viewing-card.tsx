@@ -4,8 +4,9 @@ import { Link } from "react-router"
 import { Photo } from "@/components/common/photo"
 import { MetaBadge } from "@/components/common/status-badge"
 import { PATHS } from "@/constants/app"
-import { VIEWING_STATUS } from "@/constants/status"
+import { VIEWING_STAGE } from "@/constants/status"
 import { formatDate, formatTime } from "@/lib/format"
+import { viewingStage } from "@/lib/viewing-stage"
 import { cn } from "@/lib/utils"
 import { places, type ViewingWithContext } from "@/services"
 
@@ -29,7 +30,10 @@ export function ViewingCard({
   perspective: "renter" | "landlord"
   actions?: ReactNode
 }) {
-  const past = viewing.status === "completed" || viewing.status === "cancelled" || viewing.status === "declined"
+  const stage = viewingStage(viewing, perspective)
+  const past = stage !== "needs-reply" && stage !== "upcoming"
+  // The street is only filled in once this renter's viewing is confirmed.
+  const { street, barangay, municipalityId } = viewing.listing.address
   return (
     <article className="flex flex-col gap-4 rounded-2xl bg-card p-4 shadow-card sm:flex-row sm:items-start sm:p-5">
       <div className="flex gap-4">
@@ -47,7 +51,7 @@ export function ViewingCard({
               viewing.renter.name
             )}
           </h3>
-          <MetaBadge meta={VIEWING_STATUS[viewing.status]} />
+          <MetaBadge meta={VIEWING_STAGE[stage]} />
         </div>
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
           <li className="inline-flex items-center gap-1.5">
@@ -57,7 +61,7 @@ export function ViewingCard({
           <li className="inline-flex items-center gap-1.5">
             {perspective === "renter" ? <MapPin className="size-3.5" aria-hidden="true" /> : <CalendarDays className="size-3.5" aria-hidden="true" />}
             {perspective === "renter"
-              ? `Brgy. ${viewing.listing.address.barangay}, ${places.municipalityName(viewing.listing.address.municipalityId)}`
+              ? [street, `Brgy. ${barangay}`, places.municipalityName(municipalityId)].filter(Boolean).join(", ")
               : `${viewing.listing.name}${viewing.unitName ? `, ${viewing.unitName}` : ""}`}
           </li>
           {perspective === "renter" && <li>with {viewing.landlordName}</li>}

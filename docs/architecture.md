@@ -38,11 +38,13 @@ src/
 
 | Area | Paths | Guard |
 |---|---|---|
-| Public | `/`, `/search`, `/listing/:id`, `/landlord/:id`, `/near/:slug`, `/for-landlords`, `/safety` | none |
-| Renter | `/favorites` (guests allowed, device-local), `/inquiries`, `/viewings`, `/profile` | `RequireRole role="renter"` |
+| Public | `/`, `/search`, `/listing/:id`, `/landlord/:id`, `/near/:slug`, `/for-landlords`, `/safety`, `/terms`, `/privacy` | none |
+| Renter | `/favorites` (guests allowed, device-local), `/inquiries`, `/viewings`, `/overview`, `/profile` | `RequireRole role="renter"` |
 | Auth | `/login`, `/register`, `/forgot-password` | none |
-| Landlord | `/landlord/dashboard`, `/landlord/properties[/new|/:id]`, `/landlord/listings`, `/landlord/inquiries`, `/landlord/viewings`, `/landlord/verification`, `/landlord/profile` | `RequireRole role="landlord"` |
+| Landlord | `/landlord/dashboard`, `/landlord/properties[/new|/:id]`, `/landlord/inquiries`, `/landlord/viewings`, `/landlord/renters`, `/landlord/reviews`, `/landlord/verification`, `/landlord/profile` | `RequireRole role="landlord"` |
 | Admin | `/admin`, `/admin/users`, `/admin/landlords`, `/admin/listings`, `/admin/verifications`, `/admin/reports`, `/admin/analytics`, `/admin/profile` | `RequireRole role="admin"` |
+
+`/landlord/listings` redirects to `/landlord/properties`, which now shows both.
 
 Guests hitting a guarded route are redirected to `/login?next=…`. Signed-in users with the wrong role see an explanation, plus a demo role switch when `DEMO_MODE` is on.
 
@@ -55,6 +57,9 @@ page → feature hook (TanStack Query) → services/*.service.ts → services/mo
 - **Services** are async and return plain domain objects (cloned, so callers can't mutate the store). They simulate latency so loading states are exercised.
 - **Query keys** are centralised in `lib/query.ts` (`qk`). Mutations invalidate by domain prefix (`["listings"]`, `["properties"]`, `["admin"]`…).
 - **Search state** lives in the URL (`features/discovery/search-params.ts`), so results are shareable and survive refresh.
+- **Demo data over time** is saved in `localStorage` (`services/mock/db.ts`). After a week away, `services/mock/demo-dates.ts` moves every saved date forward together, so the demo doesn't look abandoned. Raise the version in `STORE_KEY` when seed data changes in a way returning visitors must see; this resets their saved changes.
+- **Scroll position** (`app/layouts/scroll-positions.ts`) is saved per history entry, so only Back and Forward restore it. Pass `preventScrollReset: true` when changing the URL for something on the same page.
+- **My campus or workplace** (`services/my-place.service.ts`) is one saved place that every distance is measured from, unless the search is around somewhere else. It stays on the device. Read it with `useMyPlace()`.
 - **Auth** is a mock provider (`features/auth`). The session is a user id in `localStorage`.
 
 See [backend-integration.md](backend-integration.md) for swapping the mock layer.
@@ -62,6 +67,10 @@ See [backend-integration.md](backend-integration.md) for swapping the mock layer
 ## Maps
 
 `components/maps/map-view.tsx` talks only to the `MapAdapter` interface in `components/maps/types.ts`. The current adapter (`providers/leaflet-osm.ts`) uses Leaflet with OpenStreetMap tiles and is code-split, so Leaflet loads only when a map is on screen. To add Mapbox or Google Maps, implement `MapAdapter` in a new provider file, register it in `PROVIDERS`, and set `VITE_MAP_PROVIDER`.
+
+Maps stay within Pangasinan (`PANGASINAN_BOUNDS`, `MIN_ZOOM`). A map inside a scrolling page takes `yieldsToPage`, which leaves the wheel and one-finger swipes to the page until the map is clicked or focused. A marker with `areaRadiusM` is drawn as a circle instead of a pin.
+
+Prices that would cover each other are drawn as one marker, "5 from ₱2,500", which zooms in when clicked (`components/maps/group-markers.ts`). Labels also move clear of the school or workplace being searched around, so a marker can sit slightly off its point.
 
 > The public OSM tile server is fine for development but not for production traffic. Use a hosted tile provider before launch.
 
@@ -85,3 +94,5 @@ Semantic landmarks with a skip link. Focus moves to `<main>` on navigation. Radi
 ## Testing
 
 `frontend/web/e2e/smoke.spec.ts` covers search, filters, guards, the renter inquiry flow, landlord unit availability, viewing actions, property forms and profile, admin moderation and the 404 page, at desktop (1440×900) and mobile (390×844).
+
+`e2e/trust.spec.ts` covers what renters rely on being true: viewing dates, availability, hidden addresses, scrolling, maps, and the curfew and visitor filters. `e2e/essentials.spec.ts` covers finding and comparing places (distances, move-in costs, towns without listings, flooding), and the landlord and admin tasks that keep listings current. `e2e/rules/` holds tests of plain functions with no browser; run them alone with `npx playwright test --project=rules` from `frontend/web`. More than about six workers can overload a laptop and cause false timeouts (`--workers=6`).

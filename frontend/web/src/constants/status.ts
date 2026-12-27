@@ -8,7 +8,7 @@ import type {
   UserRole,
   VerificationStatus,
   VerificationType,
-  ViewingStatus,
+  ViewingStage,
 } from "@/types"
 
 /** Semantic tones shared by every status badge so colours mean the same thing everywhere. */
@@ -51,9 +51,14 @@ export const VERIFICATION_TYPES: Record<VerificationType, { label: string; descr
   },
 }
 
-export const VIEWING_STATUS: Record<ViewingStatus, StatusMeta> = {
-  pending: { label: "Pending", tone: "warning" },
-  confirmed: { label: "Confirmed", tone: "success" },
+/** Shown from the viewing's stage, not its stored status, so a visit that has passed never reads as confirmed or pending. */
+export const VIEWING_STAGE: Record<ViewingStage, StatusMeta> = {
+  "needs-reply": { label: "Pending", tone: "warning" },
+  upcoming: { label: "Confirmed", tone: "success" },
+  expired: { label: "Expired", tone: "neutral" },
+  "awaiting-outcome": { label: "Time has passed", tone: "info" },
+  happened: { label: "Visited", tone: "neutral" },
+  missed: { label: "Didn't happen", tone: "neutral" },
   declined: { label: "Declined", tone: "danger" },
   completed: { label: "Completed", tone: "neutral" },
   cancelled: { label: "Cancelled", tone: "neutral" },

@@ -2,6 +2,7 @@
 import {
   BadgeCheck,
   CalendarClock,
+  CalendarOff,
   Footprints,
   MapPin,
 } from "lucide-react"
@@ -10,11 +11,9 @@ import { Link } from "react-router"
 import { Photo } from "@/components/common/photo"
 import { PATHS } from "@/constants/app"
 import { FavoriteButton } from "@/features/favorites/favorite-button"
-import {
-  formatDate,
-  formatPeso,
-  isAvailabilityStale,
-} from "@/lib/format"
+import { isAvailabilityStale } from "@/lib/availability"
+import { formatDate, formatPeso } from "@/lib/format"
+import { moveInEstimate } from "@/lib/move-in"
 import { cn } from "@/lib/utils"
 import type { Listing } from "@/types"
 
@@ -28,6 +27,7 @@ import {
   priceUnit,
   typeLabel,
 } from "./listing-utils"
+import { SamplePhotoLabel } from "./sample-photo-label"
 
 interface ListingCardProps {
   listing: Listing
@@ -51,6 +51,8 @@ export function ListingCard({
   const staleCheck = isAvailabilityStale(
     listing.availabilityConfirmedAt,
   )
+
+  const CheckedIcon = staleCheck ? CalendarOff : CalendarClock
 
   const availabilityStyle =
     AVAILABILITY_TONE[availability.tone]
@@ -85,7 +87,7 @@ export function ListingCard({
           src={listing.photos[0]?.src}
           alt={listing.photos[0]?.alt ?? listing.name}
           priority={priority}
-          className="aspect-[4/3] w-full"
+          className="aspect-[16/10] w-full"
           hoverZoom
         />
 
@@ -142,6 +144,7 @@ export function ListingCard({
                 </span>
               </div>
             </div>
+            <SamplePhotoLabel photo={listing.photos[0]} />
 
           </div>
         </div>
@@ -209,6 +212,14 @@ export function ListingCard({
           </span>
         </p>
 
+        <p className="mt-2 text-meta text-muted-foreground">
+          Estimated{" "}
+          <span className="font-semibold text-foreground tabular-nums">
+            {formatPeso(moveInEstimate(listing).total)}
+          </span>{" "}
+          to move in
+        </p>
+
         {/* ==========================================
             DISTANCE AND AMENITIES
         ========================================== */}
@@ -231,7 +242,7 @@ export function ListingCard({
                       className="text-muted-foreground"
                       title="Estimated from straight-line distance"
                     >
-                      {" "}· About {distance.walk} min walk
+                      , about {distance.walk} min walk
                     </span>
                   )}
                 </span>
@@ -270,32 +281,18 @@ export function ListingCard({
         <div className="mt-auto pt-5">
           <div className="flex items-center gap-2 border-t border-border/70 pt-3.5">
 
-            <CalendarClock
-              className={cn(
-                "size-3.5 shrink-0",
-                staleCheck
-                  ? "text-warning"
-                  : "text-muted-foreground",
-              )}
+            <CheckedIcon
+              className="size-3.5 shrink-0 text-muted-foreground"
               strokeWidth={1.8}
               aria-hidden="true"
             />
 
             <p
-              className={cn(
-                "min-w-0 truncate text-caption leading-5",
-                staleCheck
-                  ? "font-medium text-warning"
-                  : "text-muted-foreground",
-              )}
+              className="min-w-0 truncate text-caption leading-5 text-muted-foreground"
               title="When the landlord last confirmed availability"
             >
-              {staleCheck
-                ? "Availability not confirmed recently"
-                : `Availability confirmed ${formatDate(
-                    listing.availabilityConfirmedAt,
-                    "MMM d",
-                  )}`}
+              {staleCheck ? "Last confirmed" : "Availability confirmed"}{" "}
+              {formatDate(listing.availabilityConfirmedAt, "MMM d")}
             </p>
           </div>
         </div>

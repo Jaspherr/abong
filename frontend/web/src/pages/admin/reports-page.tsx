@@ -10,11 +10,13 @@ import { ReportReview } from "@/features/admin/report-review"
 import { isOpenReport } from "@/features/admin/report-status"
 import { ReviewSplit } from "@/features/admin/review-split"
 import { useReviewSelection } from "@/features/admin/use-review-selection"
+import { Waiting } from "@/features/admin/waiting"
 import { AdminPageHeader, HeaderMetric } from "@/features/admin/admin-page-header"
 import { useDocumentTitle } from "@/hooks/use-document-title"
 import { formatNumber, formatRelative } from "@/lib/format"
 import { qk } from "@/lib/query"
 import { cn } from "@/lib/utils"
+import { oldestFirst } from "@/lib/waiting"
 import { adminService } from "@/services"
 
 type Tab = "open" | "closed"
@@ -45,16 +47,14 @@ function ReportsPage() {
   }, [data])
 
   const rows = useMemo(
-    () =>
-      (data ?? [])
-        .filter((report) =>
-          tab === "open" ? isOpenReport(report.status) : !isOpenReport(report.status),
-        )
-        // Preserve the established triage priority: scam concerns first.
-        .sort(
-          (a, b) =>
-            Number(b.reason === "scam-concern") - Number(a.reason === "scam-concern"),
-        ),
+    () => {
+      if (tab === "closed") return (data ?? []).filter((report) => !isOpenReport(report.status))
+      const open = (data ?? []).filter((report) => isOpenReport(report.status))
+      // Scam concerns first, and the longest wait first within each group.
+      return oldestFirst(open, (report) => report.createdAt).sort(
+        (a, b) => Number(b.reason === "scam-concern") - Number(a.reason === "scam-concern"),
+      )
+    },
     [data, tab],
   )
 
@@ -74,12 +74,13 @@ function ReportsPage() {
     <div className="w-full space-y-4">
       <AdminPageHeader
         title="Reports"
-        description="Concerns raised by renters and visitors. Scam reports come first."
+        description="Concerns raised by renters and visitors. Scam reports come first, then the oldest."
         metric={
           <HeaderMetric
             loading={isPending}
             value={isError ? "—" : formatNumber(totals.open)}
             label="Open reports"
+            hasDetail
             detail={isPending || isError ? undefined : `${formatNumber(totals.priority)} open scam concerns, ${formatNumber(totals.closed)} closed`}
           />
         }
@@ -195,9 +196,11 @@ function ReportsPage() {
                               </span>
                               <span className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
                                 <MetaBadge meta={REPORT_STATUS[report.status]} />
-                                <span className="text-caption tabular-nums text-muted-foreground">
-                                  {formatRelative(report.createdAt)}, by {report.reporterName}
-                                </span>
+                                {isOpenReport(report.status) ? (
+                                  <Waiting since={report.createdAt} />
+                                ) : (
+                                  <span className="text-caption tabular-nums text-muted-foreground">Filed {formatRelative(report.createdAt)}</span>
+                                )}
                               </span>
                             </span>
 

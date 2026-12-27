@@ -20,7 +20,7 @@ function LandlordReviewsPage() {
   const landlordId = session?.landlordProfile?.id
 
   return (
-    <div className="mx-auto max-w-4xl space-y-10 pb-12">
+    <div className="space-y-10 pb-12 *:not-first:max-w-4xl">
       <PageHeader
         title="Reviews"
         description="What renters said about your places. Reply publicly to thank them, explain, or say what changed."

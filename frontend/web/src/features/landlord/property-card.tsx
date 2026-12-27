@@ -1,4 +1,4 @@
-import { CalendarCheck, ExternalLink, MoreHorizontal, Pencil } from "lucide-react"
+import { CalendarCheck, CalendarOff, ExternalLink, MoreHorizontal, Pencil } from "lucide-react"
 import { Link } from "react-router"
 import { toast } from "sonner"
 import { Photo } from "@/components/common/photo"
@@ -8,7 +8,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { PATHS } from "@/constants/app"
 import { PROPERTY_TYPES } from "@/constants/listing"
 import { LISTING_STATUS } from "@/constants/status"
-import { daysSince, formatPeso, pluralize } from "@/lib/format"
+import { slotsLine } from "@/features/listings/listing-utils"
+import { slotCounts } from "@/lib/availability"
+import { daysSince, formatNumber, formatPeso, formatRelative } from "@/lib/format"
 import { places, propertiesService, type ManagedProperty } from "@/services"
 import { OccupancyBar } from "./occupancy-bar"
 import { usePropertyAction } from "./queries"
@@ -21,9 +23,7 @@ function rentRange(rents: number[]) {
 
 export function PropertyCard({ property: p }: { property: ManagedProperty }) {
   const confirm = usePropertyAction((landlordId, id: string) => propertiesService.confirmAvailability(landlordId, id))
-  const beds = p.units.reduce((sum, u) => sum + u.capacity, 0)
-  const taken = p.units.reduce((sum, u) => sum + u.occupiedBeds, 0)
-  const open = p.units.filter((u) => u.status === "available").length
+  const slots = slotCounts(p.units)
   const rents = p.units.map((u) => u.monthlyRent)
   const live = p.status === "active"
   const stale = live && daysSince(p.availabilityConfirmedAt) > 14
@@ -83,12 +83,34 @@ export function PropertyCard({ property: p }: { property: ManagedProperty }) {
 
         <div className="mt-auto space-y-2 border-t border-border pt-3">
           <div className="flex items-baseline justify-between gap-3">
-            <p className="text-meta text-muted-foreground">{p.units.length ? `${pluralize(p.units.length, "unit")}, ${open} open` : "No units yet"}</p>
+            <p className="text-meta text-muted-foreground">{p.units.length ? slotsLine(p) : "No units yet"}</p>
             {rents.length > 0 && <p className="shrink-0 text-sm font-semibold tabular">{rentRange(rents)}</p>}
           </div>
-          {beds > 0 && <OccupancyBar occupied={taken} capacity={beds} />}
-          {stale && <p className="text-meta font-medium text-warning">Availability not confirmed in two weeks</p>}
+          {slots.total > 0 && <OccupancyBar occupied={slots.taken} capacity={slots.total} />}
         </div>
+
+        <dl className="grid grid-cols-[auto_auto_minmax(0,1fr)] gap-x-6 border-t border-border pt-3 text-meta">
+          <div>
+            <dt className="text-caption text-muted-foreground">Views</dt>
+            <dd className="font-medium tabular">{formatNumber(p.views)}</dd>
+          </div>
+          <div>
+            <dt className="text-caption text-muted-foreground">Inquiries</dt>
+            <dd className="font-medium tabular">{p.inquiryCount}</dd>
+          </div>
+          {live && (
+            <div className="min-w-0">
+              <dt className="text-caption text-muted-foreground">Availability confirmed</dt>
+              <dd className="font-medium">{formatRelative(p.availabilityConfirmedAt)}</dd>
+            </div>
+          )}
+        </dl>
+        {stale && (
+          <p className="flex items-center gap-1.5 text-meta text-muted-foreground">
+            <CalendarOff className="size-3.5 shrink-0" aria-hidden="true" />
+            Not confirmed in two weeks
+          </p>
+        )}
       </div>
     </article>
   )

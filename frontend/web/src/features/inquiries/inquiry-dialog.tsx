@@ -14,13 +14,7 @@ import { RenterGate } from "@/features/auth/renter-gate"
 import { formatPeso } from "@/lib/format"
 import { inquiriesService } from "@/services"
 import type { Listing } from "@/types"
-
-const STARTERS = [
-  "Is this still available for next month?",
-  "Can I visit this weekend?",
-  "Are water and electricity included in the rent?",
-  "Is there a curfew?",
-]
+import { questionsToAsk } from "./message-suggestions"
 
 const MIN_LENGTH = 10
 const ANY_UNIT = "any"
@@ -58,6 +52,7 @@ export function InquiryDialog({ listing, unitId, children }: { listing: Listing;
   })
 
   const isRenter = user?.role === "renter"
+  const questions = questionsToAsk(listing, unit === ANY_UNIT ? undefined : unit)
 
   return (
     <Dialog
@@ -107,18 +102,20 @@ export function InquiryDialog({ listing, unitId, children }: { listing: Listing;
             )}
             <div className="space-y-1.5">
               <Label htmlFor={messageId}>Your message</Label>
-              <div className="flex flex-wrap gap-1.5" aria-label="Suggested questions">
-                {STARTERS.map((s) => (
+              {questions.length > 0 && (
+              <div role="group" className="flex flex-wrap gap-1.5" aria-label="Not answered in the listing">
+                {questions.map((s) => (
                   <button
                     key={s}
                     type="button"
                     onClick={() => setMessage((m) => (m ? `${m.trim()} ${s}` : s))}
-                    className="rounded-md border border-ink/15 px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+                    className="rounded-md border border-ink/15 px-2.5 py-1.5 text-left text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
                   >
                     {s}
                   </button>
                 ))}
               </div>
+              )}
               <Textarea
                 id={messageId}
                 value={message}

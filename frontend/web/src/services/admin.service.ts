@@ -8,6 +8,7 @@ import {
   REPORT_STATUS,
   REPORT_TRANSITIONS,
 } from "@/constants/status"
+import { slotCounts } from "@/lib/availability"
 import type {
   AccountStatus,
   ActivityEvent,
@@ -62,6 +63,8 @@ export interface ModerationItem {
   landlordName: string
   landlordId: string
   updatedAt: string
+  /** When it joined the review queue. Older records only have the date they were last changed. */
+  waitingSince: string
   reportCount: number
   photoSrc?: string
   isVerified: boolean
@@ -155,7 +158,8 @@ export const adminService = {
         .map(([type, value]) => ({ type, value }))
         .sort((a, b) => b.value - a.value)
       const units = db.properties.filter((p) => p.status === "active").flatMap((p) => p.units)
-      const occupancy = units.reduce((s, u) => s + u.occupiedBeds, 0) / Math.max(1, units.reduce((s, u) => s + u.capacity, 0))
+      const slots = slotCounts(units)
+      const occupancy = slots.taken / Math.max(1, slots.total)
       return { weekly: weeklySeries, byTown, byType, occupancy, inquiryToViewing: 0.31, medianResponseHours: 4 }
     })
   },
@@ -242,6 +246,7 @@ export const adminService = {
             landlordName: landlord?.displayName ?? "Unknown",
             landlordId: p.landlordId,
             updatedAt: p.updatedAt,
+            waitingSince: p.submittedAt ?? p.updatedAt,
             reportCount: countBy(db.reports, (r) => r.listingId === p.id && r.status !== "dismissed" && r.status !== "resolved"),
             photoSrc: p.photos[0]?.src,
             isVerified: toListing(p).isVerified,

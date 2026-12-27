@@ -18,7 +18,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
+import { PageSkeleton } from "@/components/feedback/skeletons"
 import { PATHS } from "@/constants/app"
 import { REVIEW_KIND, REVIEW_STATUS } from "@/constants/reviews"
 import { useAuth } from "@/features/auth/auth-context"
@@ -31,6 +31,7 @@ import { Stars } from "@/features/reviews/stars"
 import { useDocumentTitle } from "@/hooks/use-document-title"
 import { formatDate, pluralize, todayIso } from "@/lib/format"
 import { qk } from "@/lib/query"
+import { isUpcomingViewing } from "@/lib/viewing-stage"
 import { inquiriesService, rentalsService, reviewsService, viewingsService, type MyReview, type ReviewOpportunity } from "@/services"
 
 function ExploreLink({ to, icon: Icon, label, detail }: { to: string; icon: LucideIcon; label: string; detail: string }) {
@@ -155,27 +156,38 @@ function RenterOverviewPage() {
   const openReviews = (opportunities.data ?? []).filter((o) => o.eligibility.state === "eligible" || o.eligibility.state === "not-yet")
 
   const openInquiries = inquiries.data?.filter((i) => i.status === "open").length ?? 0
-  const upcomingViewings = viewings.data?.filter((v) => v.status === "pending" || v.status === "confirmed").length ?? 0
+  const upcomingViewings = viewings.data?.filter((v) => isUpcomingViewing(v)).length ?? 0
+
+  const header = (
+    <PageHeader
+      title="Overview"
+      description="Your home, the places you're looking at, and reviews you can write."
+      actions={
+        <ProposeRentalDialog>
+          <Button variant="outline">
+            <Plus aria-hidden="true" />
+            Add a place you live
+          </Button>
+        </ProposeRentalDialog>
+      }
+    />
+  )
+
+  if (rentals.isPending || opportunities.isPending || myReviews.isPending) {
+    return (
+      <div className="mx-auto min-w-0 max-w-5xl space-y-12 pb-12">
+        {header}
+        <PageSkeleton heading={false} label="Loading your overview" />
+      </div>
+    )
+  }
 
   return (
     <div className="mx-auto min-w-0 max-w-5xl space-y-12 pb-12">
-      <PageHeader
-        title="Overview"
-        description="Your home, the places you're looking at, and reviews you can write."
-        actions={
-          <ProposeRentalDialog>
-            <Button variant="outline">
-              <Plus aria-hidden="true" />
-              Add a place you live
-            </Button>
-          </ProposeRentalDialog>
-        }
-      />
+      {header}
 
       {rentals.isError ? (
         <ErrorState onRetry={() => rentals.refetch()} />
-      ) : rentals.isPending ? (
-        <Skeleton className="h-48 rounded-2xl" />
       ) : (
         <>
           {toAnswer.length > 0 && (
@@ -221,7 +233,7 @@ function RenterOverviewPage() {
           <ExploreLink to={PATHS.inquiries} icon={MessageSquare} label="Inquiries" detail={`${openInquiries} open`} />
           <ExploreLink to={PATHS.viewings} icon={CalendarDays} label="Viewings" detail={`${upcomingViewings} coming up`} />
         </div>
-        {!homes.length && !rentals.isPending && (
+        {!homes.length && (
           <p className="flex items-start gap-2.5 text-meta text-muted-foreground">
             <House className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             Found a place? Add it once the landlord has replied to you or confirmed a viewing. After they confirm, you can review

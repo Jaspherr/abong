@@ -32,7 +32,7 @@ export function EmptyState({
     >
       <div className="relative grid size-14 place-items-center rounded-2xl bg-secondary text-primary">
         <Icon className="size-6" aria-hidden="true" />
-        <span className="absolute -top-1 -right-1 size-3 rounded-full border-2 border-background bg-mango" aria-hidden="true" />
+        <span className="absolute -top-1 -right-1 size-3 rounded-full border-2 border-background bg-primary" aria-hidden="true" />
       </div>
       <div className="max-w-sm space-y-1.5">
         <Heading className="text-lg font-semibold">{title}</Heading>

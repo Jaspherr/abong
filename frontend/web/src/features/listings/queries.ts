@@ -8,6 +8,8 @@ export function useSearchListings(filters: SearchFilters) {
     queryKey: qk.search(filters),
     queryFn: () => listingsService.search(filters),
     placeholderData: keepPreviousData,
+    // Kept through a long read of a listing, so Back finds the results where they were.
+    gcTime: 30 * 60_000,
   })
 }
 

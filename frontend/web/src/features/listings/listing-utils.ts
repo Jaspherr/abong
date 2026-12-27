@@ -1,7 +1,8 @@
 import { AMENITIES, PROPERTY_TYPES } from "@/constants/listing"
-import { formatDate, formatDistance, isLaterThanTomorrow, pluralize } from "@/lib/format"
+import { openSlots, slotCounts } from "@/lib/availability"
+import { formatDate, formatDistance, pluralize } from "@/lib/format"
 import { places } from "@/services"
-import type { AmenityId, Listing, PricingBasis, RentalUnit } from "@/types"
+import type { AmenityId, Listing, PricingBasis, Property, PropertyType } from "@/types"
 
 export const priceUnit = (basis: PricingBasis) => (basis === "per-bed" ? "/ person" : "/ month")
 
@@ -32,69 +33,45 @@ export function amenityPreview(listing: Listing, limit = 3): AmenityId[] {
 
 export const amenityShort = (id: AmenityId) => AMENITIES[id].short
 
-export function availabilitySummary(listing: Listing): { text: string; tone: "open" | "soon" | "full" } {
-  if (listing.availableUnitCount > 0) {
-    const isBeds = listing.pricingBasis === "per-bed"
-    const count = isBeds ? listing.availableBedCount : listing.availableUnitCount
-    const noun = isBeds ? "slot" : listing.type === "house" ? "house" : listing.totalUnitCount === 1 ? "unit" : "room"
-    if (listing.totalUnitCount === 1 && !isBeds) {
-      const unit = listing.units[0]
-      return isLaterThanTomorrow(unit.availableFrom)
-        ? { text: `Available ${formatDate(unit.availableFrom, "MMM d")}`, tone: "soon" }
-        : { text: "Available now", tone: "open" }
-    }
-    return { text: `${pluralize(count, noun)} open`, tone: "open" }
-  }
-  return { text: "Fully occupied", tone: "full" }
+const SELF_CONTAINED = new Set<PropertyType>(["apartment", "studio", "condominium"])
+
+/** What one open slot is called: a "slot" wherever beds are rented one by one, or the kind of unit. */
+export function slotNoun({ units, type }: Pick<Listing, "units" | "type">) {
+  if (units.some((unit) => unit.pricing === "per-bed")) return "slot"
+  if (type === "house") return "house"
+  return SELF_CONTAINED.has(type) ? "unit" : "room"
 }
 
+/** "3 of 8 slots open", worded the same for renters and landlords. */
+export function slotsLine(property: Pick<Property, "units" | "type">) {
+  const { open, total } = slotCounts(property.units)
+  return `${open} of ${pluralize(total, slotNoun(property))} open`
+}
+
+export function availabilitySummary(listing: Pick<Listing, "units" | "type" | "slots">): { text: string; tone: "open" | "soon" | "full" } {
+  const { open, soon, taken, total } = listing.slots
+  if (open > 0) return { text: total === 1 ? "Available now" : `${pluralize(open, slotNoun(listing))} open`, tone: "open" }
+  if (soon > 0) {
+    const [first] = listing.units.filter((unit) => openSlots(unit) > 0).map((unit) => unit.availableFrom).sort()
+    return { text: `Available ${formatDate(first, "MMM d")}`, tone: "soon" }
+  }
+  return { text: taken < total ? "Nothing open" : "Fully occupied", tone: "full" }
+}
+
+/** Gold marks an open slot and nothing else. The words carry the meaning, so colour is never the only sign. */
 export const AVAILABILITY_TONE = {
-  open: { text: "text-success", dot: "bg-success" },
-  soon: { text: "text-warning", dot: "bg-warning" },
+  open: { text: "text-foreground", dot: "bg-mango" },
+  soon: { text: "text-muted-foreground", dot: "border border-muted-foreground" },
   full: { text: "text-muted-foreground", dot: "bg-muted-foreground" },
 } as const
 
-export function distanceLine(listing: Listing) {
-  const anchor = listing.anchorDistance
-  if (anchor && anchor.distanceKm < 8) {
-    return { text: `${formatDistance(anchor.distanceKm)} from ${anchor.label}`, walk: anchor.distanceKm <= 1.5 ? anchor.walkMinutes : null }
-  }
+const WALKABLE_KM = 1.5
+
+export function distanceLine(listing: Pick<Listing, "anchorDistance" | "nearestUniversity">) {
   const nearest = listing.nearestUniversity
-  if (nearest) {
-    return {
-      text: `${formatDistance(nearest.distanceKm)} from ${nearest.university.shortName}`,
-      walk: nearest.distanceKm <= 1.5 ? nearest.walkMinutes : null,
-    }
-  }
-  return null
-}
-
-export function unitOpenSlots(unit: RentalUnit) {
-  if (unit.status !== "available") return 0
-  return unit.pricing === "per-bed" ? Math.max(0, unit.capacity - unit.occupiedBeds) : 1
-}
-
-/**
- * What a renter pays on move-in day: advance plus deposit, priced from the
- * cheapest open unit (or the lowest rent when nothing is open). An estimate
- * only; the landlord confirms the final amount.
- */
-export function moveInEstimate(listing: Pick<Listing, "units" | "terms" | "priceFrom" | "pricingBasis">) {
-  const open = listing.units.filter((u) => unitOpenSlots(u) > 0)
-  const cheapest = open.length ? open.reduce((a, b) => (b.monthlyRent < a.monthlyRent ? b : a)) : null
-  const rent = cheapest ? cheapest.monthlyRent : listing.priceFrom
-  const advance = rent * listing.terms.advanceMonths
-  const deposit = rent * listing.terms.depositMonths
-  return {
-    rent,
-    advance,
-    deposit,
-    total: advance + deposit,
-    /** How `rent` is charged: the open unit's own basis, or the listing's when nothing is open. */
-    basis: cheapest ? cheapest.pricing : listing.pricingBasis,
-    /** False when every unit is taken and the estimate falls back to the listing's starting rent. */
-    fromOpenUnit: cheapest !== null,
-  }
+  const from = listing.anchorDistance ?? (nearest && { ...nearest, label: nearest.university.shortName })
+  if (!from) return null
+  return { text: `${formatDistance(from.distanceKm)} from ${from.label}`, walk: from.distanceKm <= WALKABLE_KM ? from.walkMinutes : null }
 }
 
 /** Places most renters here look for first: rooms, bedspaces, boarding houses and dorms. */

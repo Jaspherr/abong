@@ -29,6 +29,21 @@ import type { RenterOccupation } from "@/types"
 
 type Role = "renter" | "landlord"
 
+/** Opens in a new tab, so reading it doesn't throw away a half-filled form. */
+function LegalLink({ to, children }: { to: string; children: string }) {
+  return (
+    <Link
+      to={to}
+      target="_blank"
+      rel="noopener"
+      className="rounded-sm font-medium text-foreground underline underline-offset-4 outline-none hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/40"
+    >
+      {children}
+      <span className="sr-only"> (opens in a new tab)</span>
+    </Link>
+  )
+}
+
 const NONE = ""
 
 const OCCUPATIONS: Record<RenterOccupation, string> = {
@@ -411,9 +426,9 @@ function RegisterPage() {
               className="block cursor-pointer text-meta font-normal text-muted-foreground"
             >
               I agree to the{" "}
-              <span className="font-medium text-foreground">Terms of Use</span>{" "}
+              <LegalLink to={PATHS.terms}>Terms of Use</LegalLink>{" "}
               and{" "}
-              <span className="font-medium text-foreground">Privacy Policy</span>
+              <LegalLink to={PATHS.privacy}>Privacy Policy</LegalLink>
               , and I'll only post accurate information.
             </Label>
           </div>

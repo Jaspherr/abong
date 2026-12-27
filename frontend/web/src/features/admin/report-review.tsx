@@ -1,13 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Loader2, ShieldAlert } from "lucide-react"
-import { useState } from "react"
 import { Link } from "react-router"
 import { toast } from "sonner"
 import { MetaBadge } from "@/components/common/status-badge"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
 import { PATHS } from "@/constants/app"
 import { DECISION_NOTE_MIN, LISTING_STATUS, REPORT_REASONS, REPORT_STATUS } from "@/constants/status"
 import { formatDate, formatRelative } from "@/lib/format"
@@ -16,7 +13,10 @@ import type { ReportStatus } from "@/types"
 import { decisionError } from "./decision-error"
 import { DecisionHistory } from "./decision-history"
 import { isOpenReport } from "./report-status"
+import { NoteStep } from "./note-step"
 import { DecisionBar, FactList } from "./review-split"
+import { useNoteStep } from "./use-note-step"
+import { Waiting } from "./waiting"
 
 /**
  * `related` holds the other reports on the same listing, so repeated concerns and
@@ -34,23 +34,19 @@ export function ReportReview({
   onOpenRelated: (id: string) => void
 }) {
   const client = useQueryClient()
-  const [note, setNote] = useState("")
-  const [noteError, setNoteError] = useState(false)
+  // Closing a report needs a finding, so the outcome still makes sense later.
+  const { asking, ask, close, cancel, actions: actionsRef } = useNoteStep<Extract<ReportStatus, "resolved" | "dismissed">>()
   const refresh = () => Promise.all([client.invalidateQueries({ queryKey: ["admin"] }), client.invalidateQueries({ queryKey: ["listings"] })])
   const update = useMutation({
-    mutationFn: (status: ReportStatus) => adminService.updateReport(report.id, status, note.trim() || undefined),
+    mutationFn: ({ status, note }: { status: ReportStatus; note?: string }) => adminService.updateReport(report.id, status, note),
     onSuccess: async (r) => {
       await refresh()
       toast.success(`Report ${REPORT_STATUS[r.status].label.toLowerCase()}`)
+      close()
       if (!isOpenReport(r.status)) onClosed()
     },
     onError: (error) => toast.error(decisionError(error)),
   })
-  /** Closing a report needs a finding, so the outcome still makes sense later. */
-  const close = (status: Extract<ReportStatus, "resolved" | "dismissed">) => {
-    if (note.trim().length < DECISION_NOTE_MIN) return setNoteError(true)
-    update.mutate(status)
-  }
   const suspend = useMutation({
     mutationFn: async () => {
       await adminService.moderate(report.listingId, "suspend", `Suspended while investigating report: ${REPORT_REASONS[report.reason].label}`)
@@ -77,9 +73,10 @@ export function ReportReview({
           <p className="text-meta text-muted-foreground">
             On {report.listingName}, filed {formatDate(report.createdAt)}
           </p>
-          <div className="flex flex-wrap gap-2 pt-0.5">
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
             <MetaBadge meta={REPORT_STATUS[report.status]} />
             <MetaBadge meta={{ ...LISTING_STATUS[report.listingStatus], label: `Listing ${LISTING_STATUS[report.listingStatus].label.toLowerCase()}` }} />
+            {open && <Waiting since={report.createdAt} />}
           </div>
         </header>
 
@@ -158,44 +155,32 @@ export function ReportReview({
 
       {open && (
         <DecisionBar>
-          <div className="space-y-1.5">
-            <Label htmlFor="report-note" className="flex-wrap">
-              Resolution note
-              <span className="font-normal text-muted-foreground">Required to resolve or dismiss</span>
-            </Label>
-            <Textarea
-              id="report-note"
-              rows={2}
-              className="min-h-16"
-              value={note}
-              onChange={(e) => {
-                setNote(e.target.value)
-                setNoteError(false)
-              }}
-              aria-invalid={noteError}
-              aria-describedby={noteError ? "report-note-error" : undefined}
+          {asking ? (
+            <NoteStep
+              label="Resolution note"
+              hint={`Add a note of at least ${DECISION_NOTE_MIN} characters saying what you found.`}
               placeholder="What did you find and what was done?"
+              confirmLabel={asking === "dismissed" ? "Dismiss report" : "Mark resolved"}
+              pending={update.isPending}
+              onConfirm={(note) => update.mutate({ status: asking, note })}
+              onCancel={cancel}
             />
-            {noteError && (
-              <p id="report-note-error" className="text-meta text-destructive">
-                Add a note of at least 10 characters saying what you found.
-              </p>
-            )}
-          </div>
-          <div className="flex flex-wrap justify-end gap-2">
-            {report.status === "open" && (
-              <Button variant="outline" disabled={update.isPending} onClick={() => update.mutate("investigating")}>
-                Start investigating
+          ) : (
+            <div ref={actionsRef} className="flex flex-wrap justify-end gap-2">
+              {report.status === "open" && (
+                <Button variant="outline" className="pointer-coarse:h-11" disabled={update.isPending} onClick={() => update.mutate({ status: "investigating" })}>
+                  {update.isPending && <Loader2 className="animate-spin" aria-hidden="true" />}
+                  Start investigating
+                </Button>
+              )}
+              <Button variant="outline" className="pointer-coarse:h-11" data-decision="dismissed" disabled={update.isPending} onClick={() => ask("dismissed")}>
+                Dismiss
               </Button>
-            )}
-            <Button variant="outline" disabled={update.isPending} onClick={() => close("dismissed")}>
-              Dismiss
-            </Button>
-            <Button disabled={update.isPending} onClick={() => close("resolved")}>
-              {update.isPending && <Loader2 className="animate-spin" aria-hidden="true" />}
-              Mark resolved
-            </Button>
-          </div>
+              <Button className="pointer-coarse:h-11" data-decision="resolved" disabled={update.isPending} onClick={() => ask("resolved")}>
+                Mark resolved
+              </Button>
+            </div>
+          )}
         </DecisionBar>
       )}
     </>

@@ -6,15 +6,17 @@ import { Photo } from "@/components/common/photo"
 import { MetaBadge } from "@/components/common/status-badge"
 import { UserAvatar } from "@/components/common/user-avatar"
 import { ErrorState } from "@/components/feedback/states"
-import { Skeleton } from "@/components/ui/skeleton"
+import { PageSkeleton } from "@/components/feedback/skeletons"
 import { PATHS } from "@/constants/app"
 import { LISTING_STATUS, REPORT_REASONS, REPORT_STATUS, VERIFICATION_STATUS, VERIFICATION_TYPES } from "@/constants/status"
 import { isOpenReport } from "@/features/admin/report-status"
 import { AdminPageHeader, HeaderMetric } from "@/features/admin/admin-page-header"
+import { Waiting } from "@/features/admin/waiting"
 import { useDocumentTitle } from "@/hooks/use-document-title"
 import { formatNumber, formatRelative, pluralize } from "@/lib/format"
 import { qk } from "@/lib/query"
 import { cn } from "@/lib/utils"
+import { REVIEW_TARGET_HOURS, oldestFirst } from "@/lib/waiting"
 import { adminService, rentalsService, verificationService } from "@/services"
 import type { ActivityKind } from "@/types"
 
@@ -37,6 +39,8 @@ interface QueueItem {
   lead: ReactNode
   title: string
   detail: string
+  /** When it joined the queue. */
+  since: string
   badge: ReactNode
 }
 
@@ -46,19 +50,18 @@ interface QueueProps {
   to: string
   count: number | undefined
   items: QueueItem[]
-  loading: boolean
   error: boolean
 }
 
 /** Each queue is a calm, scannable worklist — not another dashboard card. */
-function Queue({ title, hint, to, count, items, loading, error }: QueueProps) {
+function Queue({ title, hint, to, count, items, error }: QueueProps) {
   return (
     <section aria-label={title} className="border-t border-border/80 py-5 first:border-t-0 first:pt-0">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
             <h3 className="flex flex-wrap items-baseline gap-2 text-body font-semibold tracking-[-0.015em] text-foreground">
               {title}
-              {!loading && count !== undefined && (
+              {count !== undefined && (
                 <span className="text-meta font-medium tabular-nums text-muted-foreground">{formatNumber(count)}</span>
               )}
             </h3>
@@ -74,12 +77,7 @@ function Queue({ title, hint, to, count, items, loading, error }: QueueProps) {
         </Link>
       </div>
 
-      {loading ? (
-        <div className="space-y-2" aria-label={`Loading ${title.toLowerCase()}`}>
-          <Skeleton className="h-14 w-full rounded-md" />
-          <Skeleton className="h-14 w-full rounded-md" />
-        </div>
-      ) : error ? (
+      {error ? (
         <div className="rounded-md bg-muted/40 px-4 py-4 text-sm text-muted-foreground" role="status">
           Preview unavailable. Open the queue to review its items.
         </div>
@@ -102,6 +100,7 @@ function Queue({ title, hint, to, count, items, loading, error }: QueueProps) {
                     {item.title}
                   </span>
                   <span className="mt-1 block truncate text-xs leading-snug text-muted-foreground">{item.detail}</span>
+                  <Waiting since={item.since} className="mt-1.5" />
                 </span>
                 <span className="hidden shrink-0 sm:block">{item.badge}</span>
                 <ChevronRight className="size-4 shrink-0 text-muted-foreground/60 transition-[color,translate] motion-safe:group-hover:translate-x-0.5 group-hover:text-foreground" aria-hidden="true" />
@@ -131,36 +130,46 @@ function AdminOverviewPage() {
   const disputes = useQuery({ queryKey: qk.admin.rentalDisputes, queryFn: rentalsService.listDisputes })
 
   if (isError) return <ErrorState onRetry={() => refetch()} />
+  const loading = isPending || moderation.isPending || verifications.isPending || reports.isPending || disputes.isPending
 
   const waiting = data ? data.queue.listings + data.queue.verifications + data.queue.reports + data.queue.reviews : 0
 
-  const listingItems: QueueItem[] = (moderation.data ?? [])
-    .filter((r) => r.status === "pending-review")
+  const waitingIn = data ? Object.values(data.queue).filter((count) => count > 0).length : 0
+
+  const listingItems: QueueItem[] = oldestFirst(
+    (moderation.data ?? []).filter((r) => r.status === "pending-review"),
+    (r) => r.waitingSince,
+  )
     .slice(0, PREVIEW)
     .map((r) => ({
       id: r.id,
       to: `${PATHS.admin.listings}?review=${r.id}`,
       lead: <Photo src={r.photoSrc} alt="" className="size-10 shrink-0 rounded-md" />,
       title: r.name,
-      detail: `${r.landlordName}, ${r.municipality}. Updated ${formatRelative(r.updatedAt)}`,
+      detail: `${r.landlordName}, ${r.municipality}`,
+      since: r.waitingSince,
       badge: <MetaBadge meta={LISTING_STATUS[r.status]} />,
     }))
 
-  const verificationItems: QueueItem[] = (verifications.data ?? [])
-    .filter((r) => r.status === "pending")
-    .reverse()
+  const verificationItems: QueueItem[] = oldestFirst(
+    (verifications.data ?? []).filter((r) => r.status === "pending"),
+    (r) => r.submittedAt,
+  )
     .slice(0, PREVIEW)
     .map((r) => ({
       id: r.id,
       to: `${PATHS.admin.verifications}?review=${r.id}`,
       lead: <UserAvatar name={r.landlordName} />,
       title: r.landlordName,
-      detail: `${VERIFICATION_TYPES[r.type].label} check. Submitted ${formatRelative(r.submittedAt)}`,
+      detail: `${VERIFICATION_TYPES[r.type].label} check`,
+      since: r.submittedAt,
       badge: <MetaBadge meta={VERIFICATION_STATUS[r.status]} />,
     }))
 
-  const reportItems: QueueItem[] = (reports.data ?? [])
-    .filter((r) => isOpenReport(r.status))
+  const reportItems: QueueItem[] = oldestFirst(
+    (reports.data ?? []).filter((r) => isOpenReport(r.status)),
+    (r) => r.createdAt,
+  )
     .sort((a, b) => Number(b.reason === "scam-concern") - Number(a.reason === "scam-concern"))
     .slice(0, PREVIEW)
     .map((r) => ({
@@ -168,7 +177,8 @@ function AdminOverviewPage() {
       to: `${PATHS.admin.reports}?review=${r.id}`,
       lead: <UserAvatar name={r.reporterName} />,
       title: REPORT_REASONS[r.reason].label,
-      detail: `${r.listingName}. Filed ${formatRelative(r.createdAt)}`,
+      detail: r.listingName,
+      since: r.createdAt,
       badge: <MetaBadge meta={REPORT_STATUS[r.status]} />,
     }))
 
@@ -177,24 +187,40 @@ function AdminOverviewPage() {
     to: PATHS.admin.reviews,
     lead: <UserAvatar name={r.openedByName} />,
     title: `Disputed stay at ${r.propertyName}`,
-    detail: `Reported by ${r.openedByName}${r.dispute ? ` ${formatRelative(r.dispute.openedAt)}` : ""}`,
+    detail: `Reported by ${r.openedByName}`,
+    since: r.dispute?.openedAt ?? r.startDate,
     badge: <MetaBadge meta={{ label: "Disputed", tone: "warning" }} />,
   }))
 
+  const header = (
+    <AdminPageHeader
+      title="Overview"
+      description={`What needs a decision, and how the marketplace is doing. The target is to answer within ${REVIEW_TARGET_HOURS} hours.`}
+      metric={
+        <HeaderMetric
+          loading={isPending}
+          value={formatNumber(waiting)}
+          label="Awaiting review"
+          hasDetail
+          detail={isPending ? undefined : waiting ? `${pluralize(waiting, "item")} in ${pluralize(waitingIn, "queue")}` : "All queues clear"}
+        />
+      }
+    />
+  )
+
+  // Queues arrive one by one, and each would push the next down, so they appear together.
+  if (loading) {
+    return (
+      <div className="w-full space-y-8 pb-10">
+        {header}
+        <PageSkeleton heading={false} label="Loading the overview" />
+      </div>
+    )
+  }
+
   return (
     <div className="w-full space-y-8 pb-10">
-      <AdminPageHeader
-        title="Overview"
-        description="What needs a decision, and how the marketplace is doing."
-        metric={
-          <HeaderMetric
-            loading={isPending}
-            value={formatNumber(waiting)}
-            label="Awaiting review"
-            detail={isPending ? undefined : waiting ? `${pluralize(waiting, "item")} across three queues` : "All queues clear"}
-          />
-        }
-      />
+      {header}
 
       {/* Work first. Activity supplies context, never competes with reviews. */}
       <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.65fr)_minmax(290px,0.85fr)] lg:gap-12">
@@ -206,29 +232,26 @@ function AdminOverviewPage() {
           <div className="space-y-0">
             <Queue
               title="Listings to review"
-              hint="Target: within 48 hours"
+              hint="Oldest first"
               to={PATHS.admin.listings}
               count={data?.queue.listings}
               items={listingItems}
-              loading={moderation.isPending}
               error={moderation.isError}
             />
             <Queue
               title="Verifications waiting"
-              hint="Identity, contact and property. Oldest first."
+              hint="Identity, contact and property. Oldest first"
               to={PATHS.admin.verifications}
               count={data?.queue.verifications}
               items={verificationItems}
-              loading={verifications.isPending}
               error={verifications.isError}
             />
             <Queue
               title="Open reports"
-              hint="Scam reports first"
+              hint="Scam reports first, then the oldest"
               to={PATHS.admin.reports}
               count={data?.queue.reports}
               items={reportItems}
-              loading={reports.isPending}
               error={reports.isError}
             />
             <Queue
@@ -237,7 +260,6 @@ function AdminOverviewPage() {
               to={PATHS.admin.reviews}
               count={data?.queue.reviews}
               items={disputeItems}
-              loading={disputes.isPending}
               error={disputes.isError}
             />
           </div>
@@ -248,11 +270,7 @@ function AdminOverviewPage() {
             id="activity-title"
             title="Recent activity"
           />
-          {isPending ? (
-            <div className="space-y-3" aria-label="Loading platform activity">
-              {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-14 w-full rounded-md" />)}
-            </div>
-          ) : data && data.activity.length > 0 ? (
+          {data && data.activity.length > 0 ? (
             <ol className="divide-y divide-border/70 border-y border-border/70">
               {data.activity.slice(0, 7).map((activity) => {
                 const contents = (
@@ -303,11 +321,7 @@ function AdminOverviewPage() {
             <ArrowUpRight className="size-4 transition-transform motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5" aria-hidden="true" />
           </Link>
         </div>
-        {isPending ? (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Loading platform metrics">
-            {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-28 w-full rounded-md" />)}
-          </div>
-        ) : data && data.metrics.length > 0 ? (
+        {data && data.metrics.length > 0 ? (
           <ul className="grid grid-cols-1 border-y border-border/80 sm:grid-cols-2 xl:grid-cols-4">
             {data.metrics.map((metric) => (
               <li key={metric.id} className="min-w-0 border-b border-border/70 px-1 py-5 last:border-b-0 sm:px-5 sm:odd:border-r xl:border-b-0 xl:border-r xl:first:pl-0 xl:last:border-r-0 xl:last:pr-0">

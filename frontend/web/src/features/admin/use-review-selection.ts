@@ -22,7 +22,7 @@ export function useReviewSelection(ids: string[], ready: boolean) {
           else next.delete("review")
           return next
         },
-        { replace: true },
+        { replace: true, preventScrollReset: true },
       ),
     [setParams],
   )

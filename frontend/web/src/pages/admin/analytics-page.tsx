@@ -36,7 +36,7 @@ function HealthMetric({
   detail: string
 }) {
   return (
-    <li className="min-w-0 border-b border-border/70 px-1 py-5 last:border-b-0 sm:px-5 sm:odd:border-r sm:last:col-span-2 sm:last:border-r-0 lg:col-span-1 lg:border-b-0 lg:border-r lg:first:pl-0 lg:last:border-r-0 lg:last:pr-0">
+    <li className="min-w-0 border-b border-border/70 px-1 py-5 last:border-b-0 sm:border-r sm:border-b-0 sm:px-5 sm:last:border-r-0">
       <p className="text-xs font-medium text-muted-foreground">{label}</p>
       <p className="mt-3 font-display text-metric text-foreground">
         {value}
@@ -83,17 +83,17 @@ function AnalyticsPage() {
         />
 
         {isPending ? (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading marketplace health metrics">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="Loading marketplace health metrics">
             {Array.from({ length: 3 }, (_, index) => (
               <Skeleton key={index} className="h-36 w-full rounded-md" />
             ))}
           </div>
         ) : data ? (
-          <ul className="grid grid-cols-1 border-y border-border/80 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 border-y border-border/80 sm:grid-cols-3">
             <HealthMetric
-              label="Bed occupancy (active listings)"
+              label="Occupancy"
               value={formatPercent(data.occupancy)}
-              detail="Beds taken across live listings"
+              detail="Beds and whole units taken across live listings"
             />
             <HealthMetric
               label="Inquiry to viewing"

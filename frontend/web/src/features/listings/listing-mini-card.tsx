@@ -4,6 +4,7 @@ import { Photo } from "@/components/common/photo"
 import { PATHS } from "@/constants/app"
 import { FavoriteButton } from "@/features/favorites/favorite-button"
 import { formatPeso } from "@/lib/format"
+import { moveInEstimate } from "@/lib/move-in"
 import type { Listing } from "@/types"
 import { availabilitySummary, distanceLine, locationLabel, priceUnit, typeLabel } from "./listing-utils"
 
@@ -24,12 +25,13 @@ export function ListingMiniCard({ listing, onClose }: { listing: Listing; onClos
           {listing.isVerified && <BadgeCheck className="size-4 shrink-0 text-primary" aria-label="Verified" />}
         </h3>
         {distance && <p className="truncate text-xs text-muted-foreground">{distance.text}</p>}
+        <p className="truncate text-xs text-muted-foreground tabular">Estimated {formatPeso(moveInEstimate(listing).total)} to move in</p>
         <p className="mt-auto flex items-baseline justify-between gap-2 tabular">
           <span>
             <span className="font-display">{formatPeso(listing.priceFrom)}</span>
             <span className="text-xs text-muted-foreground"> {priceUnit(listing.pricingBasis)}</span>
           </span>
-          <span className="truncate text-xs font-semibold text-success">{availabilitySummary(listing).text}</span>
+          <span className="truncate text-xs font-semibold">{availabilitySummary(listing).text}</span>
         </p>
       </div>
       <div className="absolute top-2 right-2 z-10 flex flex-col gap-1.5">

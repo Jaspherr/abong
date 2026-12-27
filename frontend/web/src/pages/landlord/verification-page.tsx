@@ -52,7 +52,7 @@ function VerificationPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-7 pb-8">
+    <div className="space-y-7 pb-8 *:not-first:max-w-4xl">
       <PageHeader title="Verification" description="Identity and property checks earn the Verified badge on your listings. Renters, especially parents, look for it." />
 
       <div className="overflow-hidden rounded-xl border border-border bg-card">

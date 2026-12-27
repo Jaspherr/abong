@@ -18,7 +18,7 @@ function NavCount({ item, className }: { item: SiteNavItem; className?: string }
   return (
     <span
       className={cn(
-        "grid h-5 min-w-5 place-items-center rounded-full bg-mango px-1 text-caption leading-none font-semibold text-mango-foreground tabular",
+        "grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-caption leading-none font-semibold text-primary-foreground tabular",
         className,
       )}
     >

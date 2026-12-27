@@ -39,6 +39,8 @@ const COLUMNS = [
       { to: "/safety", label: "Renting safely" },
       { to: "/safety#reporting", label: "Report a listing" },
       { to: "/safety#verification", label: "How verification works" },
+      { to: PATHS.terms, label: "Terms of Use" },
+      { to: PATHS.privacy, label: "Privacy Policy" },
     ],
   },
 ]

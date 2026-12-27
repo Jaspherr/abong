@@ -7,7 +7,7 @@ import { Photo } from "@/components/common/photo"
 import { MetaBadge } from "@/components/common/status-badge"
 import { EmptyState, ErrorState } from "@/components/feedback/states"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Skeleton } from "@/components/ui/skeleton"
+import { PageSkeleton } from "@/components/feedback/skeletons"
 import { Button } from "@/components/ui/button"
 import { PATHS } from "@/constants/app"
 import { PROPERTY_TYPES } from "@/constants/listing"
@@ -44,7 +44,7 @@ function PropertyDetailPage() {
   const confirm = usePropertyAction((lid, pid: string) => propertiesService.confirmAvailability(lid, pid))
   const archive = usePropertyAction((lid, a: { pid: string; archived: boolean }) => propertiesService.setArchived(lid, a.pid, a.archived))
 
-  if (isPending) return <Skeleton className="h-[70vh] rounded-xl" />
+  if (isPending || rentals.isPending) return <PageSkeleton label="Loading property" />
   if (isError) {
     return (error as { code?: string }).code === "not-found" ? (
       <EmptyState icon={SearchX} headingLevel="h1" title="Property not found" action={<Button asChild><Link to={PATHS.landlord.properties}>Back to properties</Link></Button>} />
@@ -145,7 +145,7 @@ function PropertyDetailPage() {
       ) : (
         <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="min-w-0 space-y-6">
-            {rentals.isPending ? <Skeleton className="h-40 rounded-xl" /> : <PropertyRenters property={property} rentals={rentals.data ?? []} />}
+            <PropertyRenters property={property} rentals={rentals.data ?? []} />
             <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
               <UnitsManager propertyId={property.id} units={property.units} live={live} />
             </div>

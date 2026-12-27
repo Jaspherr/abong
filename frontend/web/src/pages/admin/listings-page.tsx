@@ -11,11 +11,13 @@ import { LISTING_STATUS } from "@/constants/status"
 import { ListingReview } from "@/features/admin/listing-review"
 import { ReviewSplit } from "@/features/admin/review-split"
 import { useReviewSelection } from "@/features/admin/use-review-selection"
+import { Waiting } from "@/features/admin/waiting"
 import { AdminPageHeader, HeaderMetric } from "@/features/admin/admin-page-header"
 import { useDocumentTitle } from "@/hooks/use-document-title"
 import { formatNumber, formatRelative, pluralize } from "@/lib/format"
 import { qk } from "@/lib/query"
 import { cn } from "@/lib/utils"
+import { oldestFirst } from "@/lib/waiting"
 import { adminService } from "@/services"
 import type { ListingStatus, PropertyType } from "@/types"
 
@@ -44,7 +46,10 @@ function ModerationPage() {
   })
 
   const rows = useMemo(
-    () => (data ?? []).filter((listing) => tab === "all" || listing.status === tab),
+    () => {
+      const matching = (data ?? []).filter((listing) => tab === "all" || listing.status === tab)
+      return tab === "pending-review" ? oldestFirst(matching, (listing) => listing.waitingSince) : matching
+    },
     [data, tab],
   )
   const ids = useMemo(() => rows.map((listing) => listing.id), [rows])
@@ -82,6 +87,7 @@ function ModerationPage() {
             loading={isPending}
             value={formatNumber(counts["pending-review"])}
             label="Awaiting review"
+            hasDetail
             detail={isPending ? undefined : `${pluralize(counts.all, "listing")} in total, ${formatNumber(flagged)} with reports`}
           />
         }
@@ -191,9 +197,13 @@ function ModerationPage() {
                                     <span className="sr-only"> {listing.reportCount === 1 ? "report" : "reports"}</span>
                                   </span>
                                 )}
-                                <span className="text-caption tabular-nums text-muted-foreground">
-                                  {formatRelative(listing.updatedAt)}
-                                </span>
+                                {listing.status === "pending-review" ? (
+                                  <Waiting since={listing.waitingSince} />
+                                ) : (
+                                  <span className="text-caption tabular-nums text-muted-foreground">
+                                    {formatRelative(listing.updatedAt)}
+                                  </span>
+                                )}
                               </span>
                             </span>
 

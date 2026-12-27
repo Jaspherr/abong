@@ -24,6 +24,8 @@ import {
 
 import { PATHS } from "@/constants/app";
 import { CompareTable } from "@/features/favorites/compare-table";
+import { MyPlacePicker } from "@/features/discovery/my-place";
+import { useMyPlace } from "@/features/discovery/use-my-place";
 import { SavedSearchList } from "@/features/favorites/saved-searches";
 import {
   useFavorites,
@@ -34,9 +36,10 @@ import { ListingCard } from "@/features/listings/listing-card";
 import { useListings } from "@/features/listings/queries";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { formatRelative, pluralize } from "@/lib/format";
+import { moveInEstimate } from "@/lib/move-in";
 import { cn } from "@/lib/utils";
 
-type Sort = "saved" | "price-asc" | "price-desc";
+type Sort = "saved" | "price-asc" | "price-desc" | "move-in" | "distance";
 type View = "grid" | "compare";
 
 function FavoritesPage() {
@@ -54,6 +57,7 @@ function FavoritesPage() {
 
   const [sort, setSort] = useState<Sort>("saved");
   const [view, setView] = useState<View>("grid");
+  const { place: myPlace } = useMyPlace();
 
   // ----------------------------------------------------------
   // SAVED LISTING DATA
@@ -81,6 +85,20 @@ function FavoritesPage() {
 
     if (sort === "price-desc") {
       return [...list].sort((a, b) => b.priceFrom - a.priceFrom);
+    }
+
+    if (sort === "move-in") {
+      return [...list].sort(
+        (a, b) => moveInEstimate(a).total - moveInEstimate(b).total,
+      );
+    }
+
+    if (sort === "distance") {
+      return [...list].sort(
+        (a, b) =>
+          (a.anchorDistance?.distanceKm ?? 0) -
+          (b.anchorDistance?.distanceKm ?? 0),
+      );
     }
 
     return [...list].sort(
@@ -247,7 +265,7 @@ function FavoritesPage() {
                 >
                   <SelectTrigger
                     aria-label="Sort saved places"
-                    className="h-10 w-[155px] rounded-lg border-border bg-card text-xs font-medium sm:w-42"
+                    className="h-10 w-46 rounded-lg border-border bg-card text-xs font-medium"
                   >
                     <SelectValue />
                   </SelectTrigger>
@@ -258,6 +276,12 @@ function FavoritesPage() {
                     <SelectItem value="price-asc">Lowest rent</SelectItem>
 
                     <SelectItem value="price-desc">Highest rent</SelectItem>
+
+                    <SelectItem value="move-in">Lowest move-in cost</SelectItem>
+
+                    {myPlace && (
+                      <SelectItem value="distance">Nearest</SelectItem>
+                    )}
                   </SelectContent>
                 </Select>
               </div>
@@ -268,7 +292,7 @@ function FavoritesPage() {
               UNAVAILABLE LISTING NOTICE
           ============================================= */}
           {unavailable.length > 0 && (
-            <div className="mb-7 flex flex-col gap-4 border-l-[3px] border-warning bg-warning/5 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="mb-7 flex flex-col gap-4 border-l-[3px] border-foreground/40 bg-muted px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-foreground">
                   {unavailable.length === 1
@@ -299,7 +323,7 @@ function FavoritesPage() {
               COLLECTION CONTENT
           ============================================= */}
           {loading ? (
-            <ListingGridSkeleton count={3} />
+            <ListingGridSkeleton count={3} className="min-h-svh content-start" />
           ) : favorites.isError || listings.isError ? (
             <ErrorState
               onRetry={() => {
@@ -390,15 +414,15 @@ function FavoritesPage() {
                   </h3>
                 </div>
 
-                <p className="max-w-xs text-xs leading-5 text-muted-foreground">
-                  Review your saved properties side by side before contacting a
-                  landlord.
-                </p>
+                <div className="w-full max-w-xs space-y-1.5">
+                  <p className="text-xs font-medium" aria-hidden="true">
+                    Measure distances from
+                  </p>
+                  <MyPlacePicker />
+                </div>
               </div>
 
-              <div className="min-w-0 overflow-x-auto">
-                <CompareTable listings={sorted} />
-              </div>
+              <CompareTable listings={sorted} />
             </div>
           ) : (
             /* ==========================================

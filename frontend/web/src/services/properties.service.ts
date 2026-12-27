@@ -1,3 +1,4 @@
+import { isAwaitingReply } from "@/lib/viewing-stage"
 import type { Property, RentalUnit, UnitStatus } from "@/types"
 import { toListing } from "./listings.service"
 import { db, nextId } from "./mock/db"
@@ -7,7 +8,7 @@ import { ServiceError, notFound, respond } from "./mock/latency"
 
 export type PropertyDraft = Omit<
   Property,
-  "id" | "units" | "status" | "propertyVerification" | "createdAt" | "updatedAt" | "availabilityConfirmedAt" | "views"
+  "id" | "units" | "status" | "propertyVerification" | "createdAt" | "updatedAt" | "submittedAt" | "availabilityConfirmedAt" | "views"
 >
 export type UnitDraft = Omit<RentalUnit, "id" | "propertyId">
 
@@ -21,7 +22,7 @@ function manage(property: Property): ManagedProperty {
   return {
     ...property,
     inquiryCount: db.inquiries.filter((i) => i.listingId === property.id).length,
-    pendingViewings: db.viewings.filter((v) => v.listingId === property.id && v.status === "pending").length,
+    pendingViewings: db.viewings.filter((v) => v.listingId === property.id && isAwaitingReply(v)).length,
     isVerified: toListing(property).isVerified,
   }
 }
@@ -42,6 +43,7 @@ const touch = (p: Property) => {
 function sendBackToReview(property: Property, reason: string) {
   const now = new Date().toISOString()
   property.status = "pending-review"
+  property.submittedAt = now
   property.moderationNote = undefined
   db.activity.unshift({
     id: nextId("a"),
@@ -82,6 +84,7 @@ export const propertiesService = {
         propertyVerification: "not-started",
         createdAt: now,
         updatedAt: now,
+        submittedAt: submit ? now : undefined,
         availabilityConfirmedAt: now,
         views: 0,
       }
@@ -108,6 +111,7 @@ export const propertiesService = {
       property.status = "pending-review"
       property.moderationNote = undefined
       touch(property)
+      property.submittedAt = property.updatedAt
       return manage(property)
     })
   },
@@ -127,6 +131,20 @@ export const propertiesService = {
       property.availabilityConfirmedAt = new Date().toISOString()
       touch(property)
       return manage(property)
+    })
+  },
+
+  /** Confirms several properties at once, after the landlord has reviewed them together. */
+  confirmAvailabilityOf(landlordId: string, propertyIds: string[]): Promise<ManagedProperty[]> {
+    return respond(() => {
+      const now = new Date().toISOString()
+      // Looked up first, so one that isn't theirs stops the whole change.
+      const properties = propertyIds.map((id) => owned(landlordId, id))
+      for (const property of properties) {
+        property.availabilityConfirmedAt = now
+        property.updatedAt = now
+      }
+      return properties.map(manage)
     })
   },
 
