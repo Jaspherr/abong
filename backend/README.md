@@ -1,6 +1,6 @@
 # backend/ (reserved)
 
-The API is **not implemented yet**. The web app runs against mock services in `apps/web/src/services` (see [docs/backend-integration.md](../docs/backend-integration.md) for the contract it expects).
+The API is **not implemented yet**. The web app runs against mock services in `frontend/web/src/services` (see [docs/backend-integration.md](../docs/backend-integration.md) for the contract it expects).
 
 When built, the backend will own:
 

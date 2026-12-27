@@ -1,6 +1,6 @@
 # Web architecture
 
-`apps/web` is a Vite + React 19 + TypeScript (strict) single-page app styled with Tailwind CSS v4 and shadcn/ui (Radix).
+`frontend/web` is a Vite + React 19 + TypeScript (strict) single-page app styled with Tailwind CSS v4 and shadcn/ui (Radix).
 
 ## Folder structure
 
@@ -84,4 +84,4 @@ Semantic landmarks with a skip link. Focus moves to `<main>` on navigation. Radi
 
 ## Testing
 
-`apps/web/e2e/smoke.spec.ts` covers search, filters, guards, the renter inquiry flow, landlord unit availability, viewing actions, property forms and profile, admin moderation and the 404 page, at desktop (1440×900) and mobile (390×844).
+`frontend/web/e2e/smoke.spec.ts` covers search, filters, guards, the renter inquiry flow, landlord unit availability, viewing actions, property forms and profile, admin moderation and the 404 page, at desktop (1440×900) and mobile (390×844).

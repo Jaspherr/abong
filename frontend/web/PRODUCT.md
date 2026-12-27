@@ -31,7 +31,7 @@ Local and long-term only: monthly, per-semester and yearly stays in one province
 
 ## Capabilities and Constraints
 
-- React + Vite + Tailwind web app in `apps/web`; mock services in front of local data. Conventions are in the repo-root CLAUDE.md.
+- React + Vite + Tailwind web app in `frontend/web`; mock services in front of local data. Conventions are in the repo-root CLAUDE.md.
 - Demo build: listings, landlords and people are fictional; place, school and landmark names are real; coordinates are approximate; walking times are estimates. UI wording must stay consistent with that.
 - Local terms used as-is: CR, bedspace, advance, deposit, boarding house.
 - Move-in cost is shown with `moveInEstimate()` and labelled as an estimate. Utilities live only in the rental terms, never in amenities.
@@ -44,7 +44,7 @@ Local and long-term only: monthly, per-semester and yearly stays in one province
 
 ## Evidence on Hand
 
-- Rental photography in `apps/web/public/photos/` (interiors, exteriors, rooms).
+- Rental photography in `frontend/web/public/photos/` (interiors, exteriors, rooms).
 - Real Pangasinan town and school names, with approximate coordinates and a gulf map illustration.
 - No real testimonials, reviews, user counts, press or partner logos exist. None may be invented.
 
