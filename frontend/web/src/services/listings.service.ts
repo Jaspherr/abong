@@ -1,34 +1,17 @@
 import { isAvailabilityStale, slotCounts } from "@/lib/availability"
 import { matchesFlood, matchesFloor } from "@/lib/flood"
-import { NEAR_RADIUS_KM, approximatePoint, estimateWalkMinutes, haversineKm } from "@/lib/geo"
+import { NEAR_RADIUS_KM, haversineKm } from "@/lib/geo"
 import { matchesCurfew } from "@/lib/house-rules"
 import { cheapestUnit, moveInEstimate } from "@/lib/move-in"
+import { openByType, type TypeOpenings } from "@/lib/open-slots"
 import { barangaySlug } from "@/lib/place-search"
-import type { DistanceInfo, Listing, Property, RoomArrangement, SearchFilters, SearchResult } from "@/types"
+import type { DistanceInfo, Listing, Property, PropertyType, RoomArrangement, SearchFilters, SearchResult } from "@/types"
 import { responseStats } from "./reputation"
 import { db } from "./mock/db"
 import { notFound, respond } from "./mock/latency"
-import { sessionUser } from "./mock/session"
 import { places } from "./locations.service"
 import { myPlaceService } from "./my-place.service"
-import { isLandlordVisible, isPublic } from "./visibility"
-
-/**
- * Who may see a listing's street and exact point: its landlord, admins, and renters whose
- * viewing there was confirmed.
- *
- * This is presentation only. The full address is already in the browser's copy of the demo data,
- * so anyone can read it. Real protection needs the server to leave it out of the response.
- */
-function canSeeExactLocation(property: Property) {
-  const user = sessionUser()
-  if (!user) return false
-  if (user.role === "admin") return true
-  if (user.role === "landlord") return db.landlordProfiles.some((l) => l.id === property.landlordId && l.userId === user.id)
-  return db.viewings.some(
-    (v) => v.renterId === user.id && v.listingId === property.id && (v.status === "confirmed" || v.status === "completed"),
-  )
-}
+import { canSeeExactLocation, isLandlordVisible, isPublic, shownDistance, shownPoint } from "./visibility"
 
 type Anchor = { label: string; coordinates: Property["coordinates"] }
 
@@ -52,19 +35,15 @@ export function toListing(property: Property, anchor: Anchor | undefined = saved
   const arrangements = [...new Set(property.units.map((u) => u.arrangement))] as RoomArrangement[]
 
   const nearestUniversity = db.universities
-    .map<DistanceInfo>((university) => {
-      const distanceKm = haversineKm(property.coordinates, university.coordinates)
-      return { university, distanceKm, walkMinutes: estimateWalkMinutes(distanceKm) }
-    })
+    .map<DistanceInfo>((university) => ({ university, ...shownDistance(property, university.coordinates) }))
     .sort((a, b) => a.distanceKm - b.distanceKm)[0]
 
   const exactLocation = canSeeExactLocation(property)
-  const anchorKm = anchor ? haversineKm(property.coordinates, anchor.coordinates) : undefined
 
   return {
     ...property,
     address: exactLocation ? property.address : { ...property.address, street: undefined },
-    coordinates: exactLocation ? property.coordinates : approximatePoint(property.coordinates, property.id),
+    coordinates: shownPoint(property),
     exactLocation,
     priceFrom: cheapest?.monthlyRent ?? 0,
     priceTo: rents.length ? Math.max(...rents) : 0,
@@ -82,10 +61,7 @@ export function toListing(property: Property, anchor: Anchor | undefined = saved
       memberSince: landlord.memberSince,
     },
     nearestUniversity: nearestUniversity && nearestUniversity.distanceKm < 6 ? nearestUniversity : undefined,
-    anchorDistance:
-      anchor && anchorKm !== undefined
-        ? { label: anchor.label, distanceKm: anchorKm, walkMinutes: estimateWalkMinutes(anchorKm) }
-        : undefined,
+    anchorDistance: anchor && { label: anchor.label, ...shownDistance(property, anchor.coordinates) },
   }
 }
 
@@ -184,6 +160,10 @@ export const listingsService = {
     )
   },
 
+  getOpenings(): Promise<Record<PropertyType, TypeOpenings>> {
+    return respond(() => openByType(db.properties.filter(isPublic)))
+  },
+
   getMany(ids: string[]): Promise<Listing[]> {
     return respond(() =>
       ids
@@ -217,10 +197,7 @@ export const listingsService = {
         ...db.universities.map((u) => ({ id: u.id, name: u.shortName, kind: "university" as const, coordinates: u.coordinates })),
         ...db.landmarks.map((l) => ({ id: l.id, name: l.name, kind: l.kind, coordinates: l.coordinates })),
       ]
-        .map((place) => {
-          const distanceKm = haversineKm(property.coordinates, place.coordinates)
-          return { ...place, distanceKm, walkMinutes: estimateWalkMinutes(distanceKm) }
-        })
+        .map((place) => ({ ...place, ...shownDistance(property, place.coordinates) }))
         .filter((place) => place.distanceKm < 4)
         .sort((a, b) => a.distanceKm - b.distanceKm)
         .slice(0, 5)

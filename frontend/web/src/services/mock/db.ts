@@ -15,8 +15,8 @@ import { shiftDates, staleDemoDays } from "./demo-dates"
  * (inquiries sent, listings approved…) survive reloads. Bump the version when
  * the seed data shape changes.
  */
-const OLD_STORE_KEYS = ["abong:demo-db:v1", "abong:demo-db:v2"]
-const STORE_KEY = "abong:demo-db:v3"
+const OLD_STORE_KEYS = ["abong:demo-db:v1", "abong:demo-db:v2", "abong:demo-db:v3"]
+const STORE_KEY = "abong:demo-db:v4"
 
 function seed() {
   return structuredClone({
@@ -103,6 +103,8 @@ export function resetDemoData() {
     localStorage.removeItem(STORE_KEY)
     localStorage.removeItem("abong:saved-searches")
     localStorage.removeItem("abong:my-place")
+    localStorage.removeItem("abong:recently-viewed")
+    localStorage.removeItem("abong:listing-notes")
   } catch {
     // Nothing persisted, nothing to clear.
   }

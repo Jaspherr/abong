@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { useSearchParams } from "react-router"
 import { useIsDesktop } from "@/hooks/use-media-query"
 
@@ -12,8 +12,9 @@ export function useReviewSelection(ids: string[], ready: boolean) {
   const reviewId = params.get("review")
   const split = useIsDesktop()
   const first = ids[0]
+  const [arrivedId, setArrivedId] = useState<string | null>(null)
 
-  const setReview = useCallback(
+  const show = useCallback(
     (id: string | null) =>
       setParams(
         (p) => {
@@ -28,14 +29,24 @@ export function useReviewSelection(ids: string[], ready: boolean) {
   )
 
   useEffect(() => {
-    if (ready && split && !reviewId && first) setReview(first)
-  }, [ready, split, reviewId, first, setReview])
+    if (ready && split && !reviewId && first) show(first)
+  }, [ready, split, reviewId, first, show])
+
+  const setReview = (id: string | null) => {
+    setArrivedId(null)
+    show(id)
+  }
 
   /** Call after a decision that takes an item out of the queue, once the data has refreshed. */
   const advance = (fromId: string, previousIds: string[]) => {
     const i = previousIds.indexOf(fromId)
-    setReview(split ? (previousIds[i + 1] ?? previousIds[i - 1] ?? null) : null)
+    const next = split ? (previousIds[i + 1] ?? previousIds[i - 1] ?? null) : null
+    setArrivedId(next)
+    show(next)
   }
 
-  return { reviewId, setReview, advance }
+  /** The open item came from a decision on the one before it, not from a choice in the queue. */
+  const arriving = reviewId !== null && reviewId === arrivedId
+
+  return { reviewId, setReview, advance, arriving }
 }

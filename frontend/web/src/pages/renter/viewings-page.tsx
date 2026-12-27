@@ -6,12 +6,12 @@ import {
   CalendarPlus,
   CheckCircle2,
   Clock3,
-  History,
 } from "lucide-react"
 import { useState } from "react"
 import { Link } from "react-router"
 import { toast } from "sonner"
 
+import { LineHouse } from "@/components/common/line-house"
 import { ErrorState } from "@/components/feedback/states"
 import { Skeleton } from "@/components/ui/skeleton"
 
@@ -407,11 +407,7 @@ function RenterViewingsPage() {
           /* NO VIEWINGS */
           <div className="flex min-h-[22rem] flex-col items-center justify-center border border-dashed border-border bg-muted/20 px-6 py-12 text-center">
 
-            <CalendarDays
-              className="size-11 text-primary/65"
-              strokeWidth={1.2}
-              aria-hidden="true"
-            />
+            <LineHouse className="w-24 text-muted-foreground" />
 
             <h2 className="mt-5 font-heading text-2xl font-semibold tracking-tight text-foreground">
               No viewings scheduled yet.
@@ -445,19 +441,7 @@ function RenterViewingsPage() {
           /* NO RECORDS IN SELECTED VIEW */
           <div className="flex min-h-64 flex-col items-center justify-center border-b border-border px-6 py-12 text-center">
 
-            {view === "upcoming" ? (
-              <CalendarDays
-                className="size-9 text-muted-foreground"
-                strokeWidth={1.4}
-                aria-hidden="true"
-              />
-            ) : (
-              <History
-                className="size-9 text-muted-foreground"
-                strokeWidth={1.4}
-                aria-hidden="true"
-              />
-            )}
+            <LineHouse className="w-20 text-muted-foreground" />
 
             <h2 className="mt-5 font-heading text-xl font-semibold tracking-tight text-foreground">
               {view === "upcoming"

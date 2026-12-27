@@ -28,6 +28,14 @@ export function slotCounts(units: RentalUnit[], now = Date.now()): SlotCounts {
   return counts
 }
 
+export type BedState = "open" | "later" | "taken"
+
+/** Every slot of a room as a bed, taken ones first. A whole unit is let as one, so it's one bed. */
+export function bedStates(unit: RentalUnit, now = Date.now()): BedState[] {
+  const { open, taken, total } = slotCounts([unit], now)
+  return Array.from({ length: total }, (_, index) => (index < taken ? "taken" : index < taken + open ? "open" : "later"))
+}
+
 const STALE_AFTER_DAYS = 21
 
 /** Availability confirmed longer ago than this is treated as stale everywhere. */

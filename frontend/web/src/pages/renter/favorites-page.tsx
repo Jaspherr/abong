@@ -3,7 +3,6 @@ import {
   ArrowUpRight,
   Bookmark,
   Columns3,
-  Heart,
   LayoutGrid,
   MessageSquare,
   Search,
@@ -11,6 +10,7 @@ import {
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
+import { LineHouse } from "@/components/common/line-house";
 import { ErrorState } from "@/components/feedback/states";
 import { ListingGridSkeleton } from "@/components/feedback/skeletons";
 import { Button } from "@/components/ui/button";
@@ -33,6 +33,8 @@ import {
 } from "@/features/favorites/use-favorites";
 import { InquiryDialog } from "@/features/inquiries/inquiry-dialog";
 import { ListingCard } from "@/features/listings/listing-card";
+import { PrivateNote } from "@/features/listings/private-note";
+import { RecentlyViewed } from "@/features/listings/recently-viewed";
 import { useListings } from "@/features/listings/queries";
 import { useDocumentTitle } from "@/hooks/use-document-title";
 import { formatRelative, pluralize } from "@/lib/format";
@@ -108,7 +110,12 @@ function FavoritesPage() {
     );
   }, [listings.data, sort, savedAt]);
 
-  const loading = favorites.isPending || (ids.length > 0 && listings.isPending);
+  // Until the first places arrive, the query holds an empty list from before the ids were known.
+  const loading =
+    favorites.isPending ||
+    (ids.length > 0 &&
+      (listings.isPending ||
+        (listings.isPlaceholderData && listings.data.length === 0)));
 
   const settled = !loading && listings.isSuccess && !listings.isPlaceholderData;
 
@@ -338,21 +345,7 @@ function FavoritesPage() {
             <div className="grid min-h-[25rem] overflow-hidden border-y border-border bg-muted/20 sm:grid-cols-[0.8fr_1.2fr]">
               {/* Minimal illustration */}
               <div className="relative flex min-h-56 items-center justify-center overflow-hidden bg-muted/50 p-8 sm:min-h-full">
-                <div
-                  aria-hidden="true"
-                  className="relative flex size-36 items-center justify-center border border-border/80 bg-background sm:size-44"
-                >
-                  <Heart
-                    className="size-16 text-primary/30 sm:size-20"
-                    strokeWidth={0.9}
-                  />
-
-                  <span className="absolute -bottom-3 -right-3 flex size-11 items-center justify-center bg-primary text-primary-foreground">
-                    <span className="font-display text-sm font-semibold tabular-nums">
-                      00
-                    </span>
-                  </span>
-                </div>
+                <LineHouse className="w-44 text-muted-foreground sm:w-56" />
 
                 <span className="absolute bottom-5 left-5 text-caption font-semibold text-muted-foreground">
                   Your collection
@@ -463,9 +456,16 @@ function FavoritesPage() {
                       </Button>
                     </InquiryDialog>
                   </div>
+                  <div className="mt-2">
+                    <PrivateNote listingId={listing.id} />
+                  </div>
                 </li>
               ))}
             </ul>
+          )}
+
+          {favorites.isSuccess && (
+            <RecentlyViewed saved={ids} className="mt-12 border-t border-border pt-8" />
           )}
 
           {/* Bottom detail */}

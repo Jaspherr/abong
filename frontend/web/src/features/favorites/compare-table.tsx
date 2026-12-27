@@ -1,12 +1,13 @@
 import { MessageSquare } from "lucide-react"
 import type { ReactNode } from "react"
 import { Link } from "react-router"
-import { Photo } from "@/components/common/photo"
+import { ListingCover } from "@/features/listings/listing-cover"
 import { Button } from "@/components/ui/button"
 import { PATHS } from "@/constants/app"
 import { GENDER_POLICIES, VISITOR_POLICIES } from "@/constants/listing"
 import { InquiryDialog } from "@/features/inquiries/inquiry-dialog"
 import { availabilitySummary, distanceLine, priceUnit, typeLabel } from "@/features/listings/listing-utils"
+import { useListingNotes } from "@/features/listings/use-device-lists"
 import { floodAnswers } from "@/lib/flood"
 import { formatMonths, formatPeso } from "@/lib/format"
 import { moveInEstimate } from "@/lib/move-in"
@@ -64,6 +65,7 @@ const ROWS: Row[] = [
 
 /** Side-by-side view of saved places: the facts renters weigh, one row each. */
 export function CompareTable({ listings }: { listings: Listing[] }) {
+  const notes = useListingNotes()
   return (
     // Positioned, so the hidden text inside scrolls with the table instead of widening the page.
     <div className="relative overflow-x-auto rounded-2xl border border-border bg-card">
@@ -74,8 +76,8 @@ export function CompareTable({ listings }: { listings: Listing[] }) {
             <td className="sticky left-0 z-10 w-36 bg-card p-4" />
             {listings.map((l) => (
               <th key={l.id} scope="col" className="min-w-44 p-4 align-top font-normal">
-                <Link to={PATHS.listing(l.id)} className="group block space-y-2">
-                  <Photo src={l.photos[0]?.src} alt="" className="aspect-[3/2] rounded-lg" />
+                <Link to={PATHS.listing(l.id)} viewTransition className="group block space-y-2">
+                  <ListingCover listing={l} travels alt="" className="aspect-[3/2] rounded-lg" />
                   <span className="line-clamp-2 font-semibold underline underline-offset-4 decoration-transparent transition-colors group-hover:decoration-current">{l.name}</span>
                 </Link>
               </th>
@@ -106,6 +108,18 @@ export function CompareTable({ listings }: { listings: Listing[] }) {
               </tr>
             )
           })}
+          {listings.some((l) => notes[l.id]) && (
+            <tr className="border-b border-border">
+              <th scope="row" className="sticky left-0 z-10 bg-card p-4 align-top font-medium text-muted-foreground">
+                Your note
+              </th>
+              {listings.map((l) => (
+                <td key={l.id} className="p-4 align-top break-words whitespace-pre-line">
+                  {notes[l.id] ?? <span className="text-muted-foreground">None</span>}
+                </td>
+              ))}
+            </tr>
+          )}
           <tr>
             <td className="sticky left-0 z-10 bg-card p-4" />
             {listings.map((l) => (

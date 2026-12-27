@@ -54,6 +54,7 @@ export function ProfilePhotoControl({
   const { user } = useAuth()
   const client = useQueryClient()
   const inputRef = useRef<HTMLInputElement>(null)
+  const chooseRef = useRef<HTMLButtonElement>(null)
   const statusId = useId()
   const [image, setImage] = useState<ImageBitmap | null>(null)
   const [stage, setStage] = useState<"preparing" | "saving" | null>(null)
@@ -145,6 +146,7 @@ export function ProfilePhotoControl({
           onChange={(e) => onPick(e.target.files?.[0])}
         />
         <Button
+          ref={chooseRef}
           type="button"
           variant="outline"
           size="sm"
@@ -206,6 +208,7 @@ export function ProfilePhotoControl({
         image={image}
         saving={stage}
         error={saveError}
+        opener={() => chooseRef.current}
         onCancel={closeCrop}
         onSave={(crop) => save.mutate(crop)}
       />

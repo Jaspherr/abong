@@ -113,7 +113,7 @@ function LandlordProfilePage() {
           <section className="space-y-6">
             <h2 className="type-subsection">Places for rent</h2>
             {data.listings.length === 0 ? (
-              <EmptyState compact icon={Building2} title="No active listings" description="Check back later. This landlord has no places open right now." />
+              <EmptyState compact title="No active listings" description="Check back later. This landlord has no places open right now." />
             ) : (
               <div className="grid gap-x-5 gap-y-10 sm:grid-cols-2">
                 {data.listings.map((l) => (

@@ -113,6 +113,12 @@ export const leafletOsmAdapter: MapAdapter = {
         marker.on("mouseout", () => events.onMarkerHover?.(null))
       }
       marker.addTo(layer)
+      if (data.kind === "listing") {
+        // Leaflet has no focus events of its own.
+        const el = marker.getElement()
+        el?.addEventListener("focus", () => events.onMarkerHover?.(data.id))
+        el?.addEventListener("blur", () => events.onMarkerHover?.(null))
+      }
       drawn.push({ marker, ids: [data.id], kind: data.kind, verified: Boolean(data.verified) })
     }
 

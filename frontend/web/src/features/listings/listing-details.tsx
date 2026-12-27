@@ -16,26 +16,27 @@ import {
   type LucideIcon,
 } from "lucide-react"
 import { useQuery } from "@tanstack/react-query"
+import { useState } from "react"
 import { Link } from "react-router"
 import { PersonAvatar } from "@/features/profile/person-avatar"
 import { StatusBadge } from "@/components/common/status-badge"
 import { Button } from "@/components/ui/button"
 import { PATHS } from "@/constants/app"
-import { AMENITIES, ARRANGEMENTS, UNIT_STATUSES, VISITOR_POLICIES } from "@/constants/listing"
+import { AMENITIES, ARRANGEMENTS, VISITOR_POLICIES } from "@/constants/listing"
 import { VERIFICATION_STATUS, VERIFICATION_TYPES } from "@/constants/status"
 import { InquiryDialog } from "@/features/inquiries/inquiry-dialog"
 import { LandlordRatingLine } from "@/features/reviews/listing-reviews"
 import { ResponseFacts } from "@/features/reviews/reputation-summary"
-import { formatDate, formatDistance, formatMonths, formatPeso } from "@/lib/format"
+import { formatDate, formatMonths, formatPeso } from "@/lib/format"
 import { qk } from "@/lib/query"
 import { cn } from "@/lib/utils"
 import { reviewsService } from "@/services"
 import type { Landmark as LandmarkType, Listing, RentalUnit, VerificationType } from "@/types"
-import { slotCounts } from "@/lib/availability"
 import { floodAnswers } from "@/lib/flood"
 import { curfewLabel } from "@/lib/house-rules"
 import { moveInEstimate } from "@/lib/move-in"
-import { amenityPreview, priceUnit, slotsLine } from "./listing-utils"
+import { BedDiagram } from "./bed-diagram"
+import { amenityPreview, distanceText, priceUnit, slotsLine, unitStatus } from "./listing-utils"
 
 export function DetailSection({ id, title, children, className }: { id?: string; title: string; children: React.ReactNode; className?: string }) {
   return (
@@ -77,20 +78,21 @@ export function KeyFacts({ listing }: { listing: Listing }) {
   )
 }
 
-function UnitRow({ unit, listing }: { unit: RentalUnit; listing: Listing }) {
-  const slots = slotCounts([unit])
-  const status =
-    slots.open > 0
-      ? { tone: "success" as const, text: unit.pricing === "per-bed" ? `${slots.open} of ${slots.total} beds open` : "Available" }
-      : slots.soon > 0
-        ? { tone: "info" as const, text: `From ${formatDate(unit.availableFrom, "MMM d")}` }
-        : { tone: "neutral" as const, text: unit.status === "available" ? "Full" : UNIT_STATUSES[unit.status] }
+function UnitRow({ unit, listing, active, onActive }: { unit: RentalUnit; listing: Listing; active: boolean; onActive: (active: boolean) => void }) {
+  const status = unitStatus(unit)
 
   return (
-    <li className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:gap-6">
+    <li
+      data-active={active}
+      onPointerEnter={() => onActive(true)}
+      onPointerLeave={() => onActive(false)}
+      onFocus={() => onActive(true)}
+      onBlur={() => onActive(false)}
+      className={cn("-mx-3 flex flex-col gap-3 rounded-lg px-3 py-4 transition-colors sm:flex-row sm:items-center sm:gap-6", active && "bg-secondary")}
+    >
       <div className="min-w-0 flex-1 space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="font-semibold">{unit.name}</h3>
+          <h3 className="min-w-0 font-semibold">{unit.name}</h3>
           <StatusBadge tone={status.tone}>{status.text}</StatusBadge>
         </div>
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-meta text-muted-foreground">
@@ -119,16 +121,21 @@ function UnitRow({ unit, listing }: { unit: RentalUnit; listing: Listing }) {
   )
 }
 
-export function UnitsList({ listing }: { listing: Listing }) {
+/** Rooms and rent, under a diagram of their beds. Pointing at a room in either one marks it in both. */
+export function UnitsList({ listing, picked, onPick }: { listing: Listing; picked?: string; onPick: (unitId: string | undefined) => void }) {
+  const [pointed, setPointed] = useState<string>()
+  const active = pointed ?? picked
+  const setActive = (id: string) => (on: boolean) => setPointed((current) => (on ? id : current === id ? undefined : current))
   const perBed = listing.units.some((unit) => unit.pricing === "per-bed")
   return (
     <div>
       <p className="mb-2 text-sm text-muted-foreground">
         {slotsLine(listing)}.{perBed && " A slot is one bed in a shared room, or one whole room or unit."}
       </p>
-      <ul className="divide-y divide-border">
+      <BedDiagram listing={listing} active={active} onActive={setActive} picked={picked} onPick={onPick} />
+      <ul aria-label="Rooms and rent" className="mt-4 divide-y divide-border">
         {listing.units.map((unit) => (
-          <UnitRow key={unit.id} unit={unit} listing={listing} />
+          <UnitRow key={unit.id} unit={unit} listing={listing} active={unit.id === active} onActive={setActive(unit.id)} />
         ))}
       </ul>
     </div>
@@ -216,7 +223,14 @@ const PLACE_ICONS: Record<LandmarkType["kind"] | "university", LucideIcon> = {
   plaza: Landmark,
 }
 
-export function NearbyList({ places }: { places: Array<{ id: string; name: string; kind: keyof typeof PLACE_ICONS; distanceKm: number; walkMinutes: number }> }) {
+export function NearbyList({
+  places,
+  exact,
+}: {
+  places: Array<{ id: string; name: string; kind: keyof typeof PLACE_ICONS; distanceKm: number; walkMinutes: number }>
+  /** Whether this viewer sees the exact address. Distances are rounded when they don't. */
+  exact: boolean
+}) {
   if (!places.length) return <p className="text-sm text-muted-foreground">No mapped schools or landmarks within 4 km.</p>
   return (
     <ul className="divide-y divide-border">
@@ -227,8 +241,29 @@ export function NearbyList({ places }: { places: Array<{ id: string; name: strin
             <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span className="flex-1">{p.name}</span>
             <span className="text-sm text-muted-foreground tabular">
-              {formatDistance(p.distanceKm)}
+              {distanceText(p.distanceKm, exact)}
               {p.distanceKm <= 2.5 && <span className="hidden sm:inline">, ~{p.walkMinutes} min walk</span>}
+            </span>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/** What was checked about a landlord, one line each; only a completed check gets the mark. */
+export function VerificationList({ verifications }: { verifications: Listing["landlord"]["verifications"] }) {
+  return (
+    <ul className="space-y-1.5 text-sm" aria-label="Verification">
+      {(Object.keys(verifications) as VerificationType[]).map((type) => {
+        const status = verifications[type]
+        const done = status === "verified"
+        const Icon = done ? BadgeCheck : Circle
+        return (
+          <li key={type} className="flex items-center gap-2">
+            <Icon className={cn("size-4 shrink-0", done ? "text-primary" : "text-muted-foreground/60")} aria-hidden="true" />
+            <span className={done ? undefined : "text-muted-foreground"}>
+              {VERIFICATION_TYPES[type].label} {VERIFICATION_STATUS[status].label.toLowerCase()}
             </span>
           </li>
         )
@@ -252,22 +287,7 @@ export function LandlordCard({ listing }: { listing: Listing }) {
       <div className="flex-1 space-y-4">
         <ResponseFacts stats={landlord.response} />
         {reviews.data && <LandlordRatingLine summary={reviews.data.summary} landlordId={landlord.id} />}
-        {/* What was checked, one line each; only a completed check gets the mark. */}
-        <ul className="space-y-1.5 text-sm" aria-label="Verification">
-          {(Object.keys(landlord.verifications) as VerificationType[]).map((type) => {
-            const status = landlord.verifications[type]
-            const done = status === "verified"
-            const Icon = done ? BadgeCheck : Circle
-            return (
-              <li key={type} className="flex items-center gap-2">
-                <Icon className={cn("size-4 shrink-0", done ? "text-primary" : "text-muted-foreground/60")} aria-hidden="true" />
-                <span className={done ? undefined : "text-muted-foreground"}>
-                  {VERIFICATION_TYPES[type].label} {VERIFICATION_STATUS[status].label.toLowerCase()}
-                </span>
-              </li>
-            )
-          })}
-        </ul>
+        <VerificationList verifications={landlord.verifications} />
         <Button variant="outline" size="sm" asChild>
           <Link to={PATHS.landlordProfile(landlord.id)}>View landlord profile</Link>
         </Button>

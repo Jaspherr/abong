@@ -1,11 +1,11 @@
 import { BadgeCheck, X } from "lucide-react"
 import { Link } from "react-router"
-import { Photo } from "@/components/common/photo"
 import { PATHS } from "@/constants/app"
 import { FavoriteButton } from "@/features/favorites/favorite-button"
 import { formatPeso } from "@/lib/format"
 import { moveInEstimate } from "@/lib/move-in"
 import type { Listing } from "@/types"
+import { ListingThumb } from "./listing-cover"
 import { availabilitySummary, distanceLine, locationLabel, priceUnit, typeLabel } from "./listing-utils"
 
 /** Horizontal card used over the mobile map when a marker is selected. */
@@ -13,7 +13,7 @@ export function ListingMiniCard({ listing, onClose }: { listing: Listing; onClos
   const distance = distanceLine(listing)
   return (
     <article className="relative flex gap-3 rounded-2xl bg-card p-2.5 shadow-raised">
-      <Photo src={listing.photos[0]?.src} alt={listing.photos[0]?.alt ?? listing.name} className="aspect-square w-28 shrink-0 rounded-xl" />
+      <ListingThumb listing={listing} className="aspect-square w-28 shrink-0 rounded-xl" />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 py-0.5 pr-8">
         <p className="truncate text-xs text-muted-foreground">
           {typeLabel(listing)} in {locationLabel(listing)}
@@ -26,12 +26,12 @@ export function ListingMiniCard({ listing, onClose }: { listing: Listing; onClos
         </h3>
         {distance && <p className="truncate text-xs text-muted-foreground">{distance.text}</p>}
         <p className="truncate text-xs text-muted-foreground tabular">Estimated {formatPeso(moveInEstimate(listing).total)} to move in</p>
-        <p className="mt-auto flex items-baseline justify-between gap-2 tabular">
+        <p className="mt-auto flex flex-wrap items-baseline justify-between gap-x-2 whitespace-nowrap tabular">
           <span>
             <span className="font-display">{formatPeso(listing.priceFrom)}</span>
             <span className="text-xs text-muted-foreground"> {priceUnit(listing.pricingBasis)}</span>
           </span>
-          <span className="truncate text-xs font-semibold">{availabilitySummary(listing).text}</span>
+          <span className="text-xs font-semibold">{availabilitySummary(listing).text}</span>
         </p>
       </div>
       <div className="absolute top-2 right-2 z-10 flex flex-col gap-1.5">

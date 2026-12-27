@@ -3,7 +3,7 @@ import { useState } from "react"
 import { Link, useParams } from "react-router"
 import { toast } from "sonner"
 import { LineTabs } from "@/components/common/line-tabs"
-import { Photo } from "@/components/common/photo"
+import { ListingThumb } from "@/features/listings/listing-cover"
 import { MetaBadge } from "@/components/common/status-badge"
 import { EmptyState, ErrorState } from "@/components/feedback/states"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button"
 import { PATHS } from "@/constants/app"
 import { PROPERTY_TYPES } from "@/constants/listing"
 import { LISTING_STATUS, VERIFICATION_STATUS } from "@/constants/status"
+import { toastAvailabilityConfirmed } from "@/features/landlord/availability-toast"
 import { PropertyForm } from "@/features/landlord/property-form"
 import { PropertyRenters } from "@/features/landlord/property-renters"
 import { useInvalidateProperties, useLandlordId, useLandlordProperty, useLandlordRentals, usePropertyAction } from "@/features/landlord/queries"
@@ -65,7 +66,7 @@ function PropertyDetailPage() {
 
       <header className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex min-w-0 items-center gap-4">
-          <Photo src={property.photos[0]?.src} alt="" className="size-16 shrink-0 rounded-xl sm:size-20" />
+          <ListingThumb listing={property} className="size-16 shrink-0 rounded-xl sm:size-20" />
           <div className="min-w-0 space-y-1.5">
             <h1 className="type-page-title">{property.name}</h1>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -88,7 +89,7 @@ function PropertyDetailPage() {
             </Button>
           )}
           {live && (
-            <Button disabled={confirm.isPending} onClick={() => confirm.mutate(property.id, { onSuccess: () => toast.success("Availability confirmed") })}>
+            <Button disabled={confirm.isPending} onClick={() => confirm.mutate(property.id, { onSuccess: () => toastAvailabilityConfirmed([property]) })}>
               <CalendarCheck aria-hidden="true" />
               Confirm availability
             </Button>

@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 import { GraduationCap, SearchX } from "lucide-react"
 import { useMemo, useState } from "react"
 import { Link, useParams } from "react-router"
-import { EmptyState } from "@/components/feedback/states"
+import { EmptyState, ErrorState } from "@/components/feedback/states"
 import { PageSkeleton } from "@/components/feedback/skeletons"
 import { MapView } from "@/components/maps/map-view"
 import type { MapMarker } from "@/components/maps/types"
@@ -63,6 +63,20 @@ function UniversityPage() {
     return (
       <div key="loading" className="container-page py-10 sm:py-14">
         <PageSkeleton label="Loading places near this school" />
+      </div>
+    )
+  }
+
+  if (school.isLoadingError || results.isLoadingError) {
+    return (
+      <div className="container-page py-16">
+        <ErrorState
+          title="This school's places didn't load"
+          onRetry={() => {
+            void school.refetch()
+            void results.refetch()
+          }}
+        />
       </div>
     )
   }

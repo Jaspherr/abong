@@ -1,4 +1,4 @@
-import { BedDouble, Pencil, Plus, Trash2 } from "lucide-react"
+import { Copy, Pencil, Plus, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 import { EmptyState } from "@/components/feedback/states"
 import {
@@ -41,7 +41,6 @@ export function UnitsManager({ propertyId, units, live }: { propertyId: string; 
     return (
       <EmptyState
         compact
-        icon={BedDouble}
         title="No units yet"
         description="Add each room, bedspace set or unit you rent out. Renters see price and availability per unit."
         action={
@@ -79,8 +78,8 @@ export function UnitsManager({ propertyId, units, live }: { propertyId: string; 
           <li key={unit.id} className="grid grid-cols-1 gap-3 py-4 last:pb-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_10rem_auto]">
             <div className="min-w-0">
               <p className="flex items-center gap-2 font-semibold">
-                <span className={cn("size-2 rounded-full", STATUS_DOT[unit.status])} aria-hidden="true" />
-                {unit.name}
+                <span className={cn("size-2 shrink-0 rounded-full", STATUS_DOT[unit.status])} aria-hidden="true" />
+                <span className="min-w-0">{unit.name}</span>
               </p>
               <p className="text-meta text-muted-foreground">
                 {ARRANGEMENTS[unit.arrangement]}
@@ -121,13 +120,18 @@ export function UnitsManager({ propertyId, units, live }: { propertyId: string; 
             </Select>
             <div className="flex gap-1 sm:justify-end">
               <UnitFormDialog propertyId={propertyId} live={live} unit={unit}>
-                <Button variant="ghost" size="icon" aria-label={`Edit ${unit.name}`}>
+                <Button variant="ghost" size="icon" className="pointer-coarse:size-11" aria-label={`Edit ${unit.name}`}>
                   <Pencil aria-hidden="true" />
+                </Button>
+              </UnitFormDialog>
+              <UnitFormDialog propertyId={propertyId} live={live} copyOf={{ unit, taken: units.map((u) => u.name) }}>
+                <Button variant="ghost" size="icon" className="pointer-coarse:size-11" aria-label={`Duplicate ${unit.name}`}>
+                  <Copy aria-hidden="true" />
                 </Button>
               </UnitFormDialog>
               <AlertDialog>
                 <AlertDialogTrigger asChild>
-                  <Button variant="ghost" size="icon" aria-label={`Delete ${unit.name}`}>
+                  <Button variant="ghost" size="icon" className="pointer-coarse:size-11" aria-label={`Delete ${unit.name}`}>
                     <Trash2 aria-hidden="true" />
                   </Button>
                 </AlertDialogTrigger>

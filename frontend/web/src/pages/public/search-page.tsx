@@ -38,6 +38,7 @@ import { ListingCard } from "@/features/listings/listing-card";
 import { ListingMiniCard } from "@/features/listings/listing-mini-card";
 import { useSearchListings } from "@/features/listings/queries";
 import { useDocumentTitle } from "@/hooks/use-document-title";
+import { useListMotion } from "@/hooks/use-list-motion";
 import { useIsDesktop } from "@/hooks/use-media-query";
 import { formatPesoShort, pluralize } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -101,6 +102,9 @@ function SearchPage() {
   const [mobileView, setMobileView] = useState<MobileView>("list");
   const [mapExpanded, setMapExpanded] = useState(false);
   const cardRefs = useRef(new Map<string, HTMLElement>());
+  const listRef = useListMotion<HTMLUListElement>(
+    data?.listings.map((listing) => listing.id).join() ?? "",
+  );
 
   const anchor = useMemo(
     () => (filters.near ? places.anchor(filters.near) : undefined),
@@ -318,9 +322,10 @@ function SearchPage() {
               />
             ) : (
               <ul
+                ref={listRef}
                 aria-label="Rental search results"
                 className={cn(
-                  "grid grid-cols-1 gap-x-4 gap-y-6",
+                  "relative grid grid-cols-1 gap-x-4 gap-y-6",
                   "sm:grid-cols-2",
                   mapExpanded
                     ? "lg:grid-cols-1 xl:grid-cols-2"

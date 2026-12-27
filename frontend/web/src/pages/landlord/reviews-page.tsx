@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query"
-import { Star } from "lucide-react"
 import { Link } from "react-router"
 import { PageHeader, SectionHeading } from "@/components/common/page-header"
 import { EmptyState, ErrorState } from "@/components/feedback/states"
@@ -31,7 +30,6 @@ function LandlordReviewsPage() {
         <ErrorState onRetry={() => refetch()} />
       ) : data.reviews.length === 0 ? (
         <EmptyState
-          icon={Star}
           title="No reviews yet"
           description="Renters can review a completed viewing, or a stay you both confirmed after 30 days or once they move out."
         />

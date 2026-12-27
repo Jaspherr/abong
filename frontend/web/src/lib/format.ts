@@ -33,6 +33,12 @@ export function formatDistance(km: number) {
   return `${km < 10 ? km.toFixed(1) : Math.round(km)} km`
 }
 
+/** For a distance already rounded to the nearest half kilometre, because the address isn't shown yet. */
+export function formatRoughDistance(km: number) {
+  if (km === 0) return "Under 500 m"
+  return km < 1 ? `About ${km * 1000} m` : `About ${km} km`
+}
+
 export function formatMonths(months: number) {
   if (months === 0) return "None"
   return `${months} month${months === 1 ? "" : "s"}`

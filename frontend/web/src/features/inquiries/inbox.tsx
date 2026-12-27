@@ -5,7 +5,6 @@ import {
   ArrowLeft,
   CheckCheck,
   ExternalLink,
-  Inbox as InboxIcon,
   Loader2,
   MessageSquare,
   Search,
@@ -16,7 +15,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { Link, useSearchParams } from "react-router"
 import { toast } from "sonner"
 
-import { Photo } from "@/components/common/photo"
+import { ListingThumb } from "@/features/listings/listing-cover"
 import { StatusBadge } from "@/components/common/status-badge"
 import { PersonAvatar } from "@/features/profile/person-avatar"
 import { EmptyState } from "@/components/feedback/states"
@@ -635,9 +634,8 @@ function Conversation({
 
         {/* Property context strip */}
         <div className="flex min-w-0 items-center gap-3 border-t border-border/60 bg-muted/35 px-4 py-2.5 sm:px-5">
-          <Photo
-            src={thread.listing.photos[0]?.src}
-            alt=""
+          <ListingThumb
+            listing={thread.listing}
             className="size-10 shrink-0 rounded-lg"
           />
 
@@ -1070,7 +1068,6 @@ export function Inbox({
 
         <div className="py-8">
           <EmptyState
-            icon={InboxIcon}
             title="No conversations yet"
             description={
               perspective === "renter"

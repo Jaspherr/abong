@@ -35,6 +35,12 @@ export function approximatePoint(point: Coordinates, id: string): Coordinates {
   }
 }
 
+/** Distances to a place whose address is hidden come in steps of this many kilometres. */
+const ROUGH_STEP_KM = 0.5
+
+/** To the nearest half kilometre. 0 means less than 500 m. */
+export const roughKm = (km: number) => Math.round(km / ROUGH_STEP_KM) * ROUGH_STEP_KM
+
 /**
  * Rough walking estimate from straight-line distance.
  * Assumes 4.8 km/h and a 1.3× detour factor for real streets.

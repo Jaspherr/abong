@@ -1,8 +1,10 @@
-import { AMENITIES, PROPERTY_TYPES } from "@/constants/listing"
+import { AMENITIES, PROPERTY_TYPES, UNIT_STATUSES } from "@/constants/listing"
+import type { Tone } from "@/constants/status"
 import { openSlots, slotCounts } from "@/lib/availability"
-import { formatDate, formatDistance, pluralize } from "@/lib/format"
+import { coverPhoto } from "@/lib/cover"
+import { formatDate, formatDistance, formatRoughDistance, pluralize } from "@/lib/format"
 import { places } from "@/services"
-import type { AmenityId, Listing, PricingBasis, Property, PropertyType } from "@/types"
+import type { AmenityId, Listing, PricingBasis, Property, PropertyType, RentalUnit } from "@/types"
 
 export const priceUnit = (basis: PricingBasis) => (basis === "per-bed" ? "/ person" : "/ month")
 
@@ -58,6 +60,14 @@ export function availabilitySummary(listing: Pick<Listing, "units" | "type" | "s
   return { text: taken < total ? "Nothing open" : "Fully occupied", tone: "full" }
 }
 
+/** What one room has open, worded the same in the room list and the bed diagram. */
+export function unitStatus(unit: RentalUnit): { tone: Tone; text: string } {
+  const { open, soon, total } = slotCounts([unit])
+  if (open > 0) return { tone: "success", text: unit.pricing === "per-bed" ? `${open} of ${total} beds open` : "Available" }
+  if (soon > 0) return { tone: "info", text: `From ${formatDate(unit.availableFrom, "MMM d")}` }
+  return { tone: "neutral", text: unit.status === "available" ? "Full" : UNIT_STATUSES[unit.status] }
+}
+
 /** Gold marks an open slot and nothing else. The words carry the meaning, so colour is never the only sign. */
 export const AVAILABILITY_TONE = {
   open: { text: "text-foreground", dot: "bg-mango" },
@@ -67,11 +77,14 @@ export const AVAILABILITY_TONE = {
 
 const WALKABLE_KM = 1.5
 
-export function distanceLine(listing: Pick<Listing, "anchorDistance" | "nearestUniversity">) {
+/** A distance as this viewer may see it: rounded until the exact address is shown to them. */
+export const distanceText = (km: number, exact: boolean) => (exact ? formatDistance(km) : formatRoughDistance(km))
+
+export function distanceLine(listing: Pick<Listing, "anchorDistance" | "nearestUniversity" | "exactLocation">) {
   const nearest = listing.nearestUniversity
   const from = listing.anchorDistance ?? (nearest && { ...nearest, label: nearest.university.shortName })
   if (!from) return null
-  return { text: `${formatDistance(from.distanceKm)} from ${from.label}`, walk: from.distanceKm <= WALKABLE_KM ? from.walkMinutes : null }
+  return { text: `${distanceText(from.distanceKm, listing.exactLocation)} from ${from.label}`, walk: from.distanceKm <= WALKABLE_KM ? from.walkMinutes : null }
 }
 
 /** Places most renters here look for first: rooms, bedspaces, boarding houses and dorms. */
@@ -84,6 +97,7 @@ export function studentTypesFirst<T extends Pick<Listing, "type">>(listings: rea
 /** Splits featured places for the home page, so the hero and the section below it never repeat a listing. */
 export function splitFeaturedListings(listings: readonly Listing[]) {
   const sorted = studentTypesFirst(listings)
-  const hero = sorted.filter((listing) => listing.photos.length > 0).slice(0, 2)
+  // The hero has room for photos, so places that have one go first.
+  const hero = [...sorted.filter(coverPhoto), ...sorted.filter((listing) => !coverPhoto(listing))].slice(0, 2)
   return { hero, rest: sorted.filter((listing) => !hero.includes(listing)) }
 }

@@ -2,11 +2,12 @@ import { BadgeCheck, CalendarCheck, CheckCheck, ChevronRight, FilePen, Plus } fr
 import type { ReactNode } from "react"
 import { Link } from "react-router"
 import { PageHeader } from "@/components/common/page-header"
-import { Photo } from "@/components/common/photo"
+import { ListingThumb } from "@/features/listings/listing-cover"
 import { MetaBadge } from "@/components/common/status-badge"
 import { PersonAvatar } from "@/features/profile/person-avatar"
 import { Button } from "@/components/ui/button"
 import { PageSkeleton } from "@/components/feedback/skeletons"
+import { ErrorState } from "@/components/feedback/states"
 import { PATHS } from "@/constants/app"
 import { LISTING_STATUS } from "@/constants/status"
 import { useAuth } from "@/features/auth/auth-context"
@@ -128,12 +129,16 @@ function LandlordDashboardPage() {
     stays.filter((r) => r.listingId === propertyId && isLivingThere(r)).sort((a, b) => a.startDate.localeCompare(b.startDate))
 
   const loading = properties.isPending || inquiries.isPending || viewings.isPending || rentals.isPending || verification.isPending
+  // With any of these missing, "nothing needs you" could be wrong.
+  const failed = [properties, inquiries, viewings, rentals, verification].filter((query) => query.isLoadingError)
   const todoCount = pending.length + toReport.length + unread.length + toAnswer.length + (stale.length ? 1 : 0) + needsChanges.length + drafts.length + (needsVerification ? 1 : 0)
   const summary = loading
     ? "Checking on your properties."
-    : todoCount
-      ? `${pluralize(todoCount, "thing")} need${todoCount === 1 ? "s" : ""} you across your properties.`
-      : "You're all caught up. Nothing needs you right now."
+    : failed.length
+      ? "We couldn't check on your properties."
+      : todoCount
+        ? `${pluralize(todoCount, "thing")} need${todoCount === 1 ? "s" : ""} you across your properties.`
+        : "You're all caught up. Nothing needs you right now."
 
   const header = <PageHeader title={`${greeting()}, ${user?.name.split(" ")[0]}`} description={summary} />
 
@@ -142,6 +147,15 @@ function LandlordDashboardPage() {
       <div className="space-y-7 pb-8">
         {header}
         <PageSkeleton heading={false} label="Loading your dashboard" />
+      </div>
+    )
+  }
+
+  if (failed.length) {
+    return (
+      <div className="space-y-7 pb-8">
+        {header}
+        <ErrorState title="Your dashboard didn't load" onRetry={() => failed.forEach((query) => void query.refetch())} />
       </div>
     )
   }
@@ -157,7 +171,7 @@ function LandlordDashboardPage() {
         <Fact to={PATHS.landlord.properties} value={slots.open} label="Slots open" detail={slots.total ? `${slots.taken} of ${slots.total} taken` : "No units yet"} />
       </nav>
 
-      <div className="grid grid-cols-1 items-start gap-7 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-7 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-7">
           <section aria-labelledby="todo-title" className="space-y-3">
             <SectionTitle id="todo-title" title="Needs you" />
@@ -237,7 +251,7 @@ function LandlordDashboardPage() {
                 {needsChanges.map((p) => (
                   <TodoRow
                     key={p.id}
-                    lead={<Photo src={p.photos[0]?.src} alt="" className="size-10 shrink-0 rounded-lg" />}
+                    lead={<ListingThumb listing={p} className="size-10 shrink-0 rounded-lg" />}
                     title={`${p.name} isn't live`}
                     detail={LISTING_STATUS[p.status].label}
                     actions={
@@ -280,6 +294,38 @@ function LandlordDashboardPage() {
             )}
           </section>
 
+          <section aria-labelledby="viewings-title" className="space-y-3">
+            <SectionTitle
+              id="viewings-title"
+              title="Coming up"
+              action={
+                <Button variant="ghost" size="sm" asChild>
+                  <Link to={PATHS.landlord.viewings}>All requests</Link>
+                </Button>
+              }
+            />
+            {upcoming.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-border p-5 text-sm text-muted-foreground">No viewings scheduled.</p>
+            ) : (
+              <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+                {upcoming.slice(0, 4).map((v) => (
+                  <li key={v.id} className="flex items-center gap-3 px-4 py-3">
+                    <DateBlock date={v.date} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{v.renter.name}</p>
+                      <p className="text-meta text-muted-foreground">
+                        {formatDate(v.date, "EEEE")}, {formatTime(v.time)}
+                      </p>
+                      <p className="truncate text-meta text-muted-foreground">{v.listing.name}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+
+        <div className="min-w-0 space-y-7">
           <section aria-labelledby="props-title" className="space-y-3">
             <SectionTitle
               id="props-title"
@@ -307,7 +353,7 @@ function LandlordDashboardPage() {
                   return (
                     <li key={p.id}>
                       <Link to={PATHS.landlord.property(p.id)} className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/40 sm:px-5">
-                        <Photo src={p.photos[0]?.src} alt="" className="size-12 shrink-0 rounded-lg" />
+                        <ListingThumb listing={p} className="size-12 shrink-0 rounded-lg" />
                         <div className="min-w-0 flex-1">
                           <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                             <span className="truncate font-medium transition-colors group-hover:text-primary">{p.name}</span>
@@ -321,38 +367,6 @@ function LandlordDashboardPage() {
                     </li>
                   )
                 })}
-              </ul>
-            )}
-          </section>
-        </div>
-
-        <div className="min-w-0 space-y-7">
-          <section aria-labelledby="viewings-title" className="space-y-3">
-            <SectionTitle
-              id="viewings-title"
-              title="Coming up"
-              action={
-                <Button variant="ghost" size="sm" asChild>
-                  <Link to={PATHS.landlord.viewings}>All requests</Link>
-                </Button>
-              }
-            />
-            {upcoming.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-border p-5 text-sm text-muted-foreground">No viewings scheduled.</p>
-            ) : (
-              <ul className="divide-y divide-border rounded-xl border border-border bg-card">
-                {upcoming.slice(0, 4).map((v) => (
-                  <li key={v.id} className="flex items-center gap-3 px-4 py-3">
-                    <DateBlock date={v.date} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{v.renter.name}</p>
-                      <p className="text-meta text-muted-foreground">
-                        {formatDate(v.date, "EEEE")}, {formatTime(v.time)}
-                      </p>
-                      <p className="truncate text-meta text-muted-foreground">{v.listing.name}</p>
-                    </div>
-                  </li>
-                ))}
               </ul>
             )}
           </section>

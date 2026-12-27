@@ -48,8 +48,8 @@ export interface ListingPhoto {
   id: string
   src: string
   alt: string
-  /** Stock photo that stands in for the real place in the demo. Photos a landlord adds don't have it. */
-  sample?: true
+  /** What a demo stock photo shows. It is never the listing itself. Photos a landlord adds don't have it. */
+  sample?: "building" | "room"
 }
 
 export interface RentalUnit {

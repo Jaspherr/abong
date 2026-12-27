@@ -111,7 +111,7 @@ export function SiteHeader({
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 h-(--header-height) border-b transition-colors",
+        "sticky top-0 z-40 h-(--header-height) border-b transition-colors print:hidden",
         variant === "solid" ? "border-border bg-card" : "border-transparent bg-background",
       )}
     >

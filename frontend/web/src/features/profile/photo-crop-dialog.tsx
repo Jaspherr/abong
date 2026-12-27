@@ -2,6 +2,7 @@ import { Loader2, Minus, Plus } from "lucide-react"
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { useReturnFocus } from "@/hooks/use-return-focus"
 import { MAX_ZOOM, MIN_ZOOM, centredCrop, clampCrop, cropSide, drawCrop, type Crop } from "./photo-image"
 
 const STEP = 0.1
@@ -14,12 +15,15 @@ export function PhotoCropDialog({
   image,
   saving,
   error,
+  opener,
   onCancel,
   onSave,
 }: {
   image: ImageBitmap | null
   saving: "preparing" | "saving" | null
   error?: string
+  /** The button that chose the photo, where focus goes back to. */
+  opener: () => HTMLElement | null
   onCancel: () => void
   onSave: (crop: Crop) => void
 }) {
@@ -83,10 +87,11 @@ export function PhotoCropDialog({
   }
 
   const busy = saving !== null
+  const returnFocus = useReturnFocus(opener)
 
   return (
     <Dialog open={!!image} onOpenChange={(open) => !open && !busy && onCancel()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent {...returnFocus} className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Position your photo</DialogTitle>
           <DialogDescription id={hintId}>

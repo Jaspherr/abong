@@ -53,7 +53,15 @@ function ModerationPage() {
     [data, tab],
   )
   const ids = useMemo(() => rows.map((listing) => listing.id), [rows])
-  const { reviewId, setReview, advance } = useReviewSelection(ids, !isPending)
+  const { reviewId, setReview, advance, arriving } = useReviewSelection(ids, !isPending)
+
+  // Loaded ahead, so a decision brings up the next listing and not a loading state.
+  const nextId = ids[ids.indexOf(reviewId ?? "") + 1]
+  useQuery({
+    queryKey: qk.admin.review(nextId),
+    queryFn: () => adminService.getListingForReview(nextId),
+    enabled: Boolean(reviewId && nextId),
+  })
 
   const counts = useMemo(() => {
     const result = Object.fromEntries(TABS.map((status) => [status, 0])) as Record<Tab, number>
@@ -127,6 +135,7 @@ function ModerationPage() {
             label="Listing review"
             itemId={reviewId}
             open={Boolean(reviewId)}
+            arriving={arriving}
             onClose={() => setReview(null)}
             queue={
               <div className="min-w-0">

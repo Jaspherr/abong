@@ -12,6 +12,7 @@ import { adminService, type ReportWithContext } from "@/services"
 import type { ReportStatus } from "@/types"
 import { decisionError } from "./decision-error"
 import { DecisionHistory } from "./decision-history"
+import { LandlordCase } from "./landlord-case"
 import { isOpenReport } from "./report-status"
 import { NoteStep } from "./note-step"
 import { DecisionBar, FactList } from "./review-split"
@@ -86,7 +87,16 @@ export function ReportReview({
           <dt>Reporter</dt>
           <dd>{report.reporterName}</dd>
           <dt>Landlord</dt>
-          <dd>{report.landlordName}</dd>
+          <dd className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            {report.landlordName}
+            {report.landlordId && (
+              <LandlordCase landlordId={report.landlordId} name={report.landlordName}>
+                <Button variant="outline" size="sm" className="pointer-coarse:h-11">
+                  Open case<span className="sr-only"> for {report.landlordName}</span>
+                </Button>
+              </LandlordCase>
+            )}
+          </dd>
           <dt>Listing</dt>
           <dd>
             <Link to={`${PATHS.admin.listings}?review=${report.listingId}`} className="font-medium text-primary underline-offset-4 underline decoration-transparent transition-colors hover:decoration-current">

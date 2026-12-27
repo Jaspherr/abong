@@ -203,13 +203,18 @@ test.describe("A-04 street names", () => {
     await signInAs(page, "renter")
     await page.goto("/listing/santos-boarding-house")
     await expect(page.getByText("Arellano St., Brgy. Poblacion Oeste")).toBeVisible()
+    // The distance is exact for them too, and rounded for everyone else.
+    await expect(page.getByText(/^\d+ m from PHINMA UPang/)).toBeVisible()
     await page.goto("/listing/bautista-apartments")
     await expect(page.getByText("Brgy. Nancayasan, Urdaneta City, Pangasinan")).toBeVisible()
     await page.goto("/profile")
     await page.getByRole("main").getByRole("button", { name: "Sign out" }).click()
+    // Leaving sooner would cut the sign-out short.
+    await expect(page.getByText("You're signed out")).toBeVisible()
     await page.goto("/listing/santos-boarding-house")
     await expect(page.getByText("Brgy. Poblacion Oeste, Dagupan City, Pangasinan")).toBeVisible()
     await expect(page.getByText("Arellano")).toHaveCount(0)
+    await expect(page.getByText(/^(Under|About) 500 m from PHINMA UPang/).first()).toBeVisible()
   })
 })
 

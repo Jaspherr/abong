@@ -1,5 +1,5 @@
 /// <reference lib="dom" />
-import { readFile } from "node:fs/promises"
+import { readFile, readdir } from "node:fs/promises"
 import { expect, test, type Page } from "@playwright/test"
 
 async function signInAs(page: Page, role: "renter" | "landlord" | "admin") {
@@ -76,14 +76,16 @@ test.beforeEach(async ({ page }) => {
 })
 
 test.describe("listing facts", () => {
-  test("no two results share a cover, and each one says it's a sample", async ({ page }) => {
+  test("no two results share a cover photo, and each cover says what it is", async ({ page }) => {
     await page.goto("/search")
     const cards = results(page).getByRole("article")
     await expect(cards.first()).toBeVisible()
     const covers = await cards.locator("img").evaluateAll((images) => images.map((img) => img.getAttribute("src")))
-    expect(covers.length).toBeGreaterThan(20)
+    expect(covers.length).toBeGreaterThan(0)
     expect(new Set(covers).size).toBe(covers.length)
     await expect(cards.getByText("Sample photo", { exact: true })).toHaveCount(covers.length)
+    // The rest have no photo of the building, so they get a drawing that says so.
+    await expect(cards.getByText("Drawing, not a photo", { exact: true })).toHaveCount((await cards.count()) - covers.length)
   })
 
   test("a school's typical rent keeps beds and whole units apart", async ({ page }) => {
@@ -193,6 +195,33 @@ test.describe("listing facts", () => {
   })
 })
 
+test.describe("photos", () => {
+  test("every sample photo has its smaller copies, and only those", async () => {
+    const names = async (dir: string) => (await readdir(dir)).filter((file) => file.endsWith(".webp")).sort()
+    const originals = await names("public/photos")
+    expect(originals.length).toBeGreaterThan(0)
+    for (const width of [320, 640]) {
+      expect(await names(`public/photos/${width}`), `Run "npm run photos -w @abong/web" to make the ${width}px copies`).toEqual(originals)
+    }
+  })
+
+  test("small photos download a small copy", async ({ page }) => {
+    const width = (src: string) => Number(/\/photos\/(\d+)\//.exec(src)?.[1] ?? 960)
+    await signInAs(page, "landlord")
+    await page.goto("/landlord/dashboard")
+    const thumbnail = page.getByRole("region", { name: "Your properties" }).locator("img").first()
+    await expect.poll(() => thumbnail.evaluate((img: HTMLImageElement) => img.currentSrc)).toMatch(/\/photos\//)
+    expect(width(await thumbnail.evaluate((img: HTMLImageElement) => img.currentSrc))).toBe(320)
+
+    await page.goto("/search")
+    const card = results(page).locator("img").first()
+    await expect.poll(() => card.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true)
+    // The smallest copy that is still sharp on this screen.
+    const { src, needed } = await card.evaluate((img: HTMLImageElement) => ({ src: img.currentSrc, needed: img.clientWidth * devicePixelRatio }))
+    expect(width(src)).toBe([320, 640].find((w) => w >= needed) ?? 960)
+  })
+})
+
 test.describe("places", () => {
   test("my campus is remembered and used for every distance", async ({ page }) => {
     await page.goto("/search")
@@ -203,14 +232,15 @@ test.describe("places", () => {
 
     await page.getByRole("combobox", { name: "Sort places" }).click()
     await page.getByRole("option", { name: "Nearest" }).click()
-    const km = (text: string) => Number.parseFloat(text) / (/^\d+ m /.test(text) ? 1000 : 1)
+    // Rounded to half kilometres, because no address is shown here: "Under 500 m", "About 500 m", "About 1.5 km".
+    const km = (text: string) => (text.startsWith("Under") ? 0 : Number.parseFloat(text.replace("About ", "")) / (/ m /.test(text) ? 1000 : 1))
     await expect(results(page).getByRole("article").first()).toContainText("Libsong Student Dorm")
     const sorted = (await distances.allTextContents()).map(km)
     expect(sorted).toEqual([...sorted].sort((a, b) => a - b))
 
     // Kept on this device, on other pages and after a reload.
     await page.goto("/listing/santos-boarding-house")
-    await expect(page.getByText(/^About [\d.]+ km from PSU Lingayen/)).toBeVisible()
+    await expect(page.getByText(/^About [\d.]+ km from PSU Lingayen/).first()).toBeVisible()
   })
 
   test("compare measures every place from the same point", async ({ page }) => {
@@ -227,7 +257,13 @@ test.describe("places", () => {
     const count = await cells.count()
     expect(count).toBeGreaterThanOrEqual(2)
     await expect(cells.filter({ hasText: "Pangasinan Provincial Capitol" })).toHaveCount(count)
-    await expect(cells.filter({ hasText: "Nearest" })).toHaveCount(1)
+    // Rounded distances can tie, and then each of the nearest says so.
+    const texts = await cells.allTextContents()
+    const nearest = texts.filter((text) => text.includes("Nearest"))
+    expect(nearest.length).toBeGreaterThan(0)
+    expect(nearest.length).toBeLessThan(count)
+    const km = (text: string) => Number.parseFloat(text.replace("About ", ""))
+    expect(new Set(nearest.map(km))).toEqual(new Set([Math.min(...texts.map(km))]))
   })
 
   test("a real town without listings points to nearby ones", async ({ page }) => {
@@ -357,13 +393,20 @@ test.describe("layout and colour", () => {
     const goldWithoutSlot = () =>
       page.evaluate(() => {
         const gold = "rgb(217, 154, 11)"
-        return [...document.querySelectorAll("body *")]
+        // A group only passes its colour on to the shapes inside it.
+        return [...document.querySelectorAll("body *:not(g)")]
           .filter((el) => {
             const style = getComputedStyle(el)
-            return [style.backgroundColor, style.color, style.borderTopColor, style.fill].includes(gold)
+            // A window that isn't lit is there but can't be seen.
+            return [style.backgroundColor, style.color, style.borderTopColor, style.fill].includes(gold) && style.opacity !== "0"
           })
-          .map((el) => el.parentElement?.textContent?.trim().slice(0, 60) ?? "")
-          .filter((text) => !/\bopen\b|Available now/.test(text))
+          .map((el) => {
+            // A lit window is part of a drawing, so its words are beside the drawing.
+            const near = el.closest("svg") ? el.closest("a, article, li, figure, section") : el.parentElement
+            return `${near?.getAttribute("aria-label") ?? ""} ${near?.textContent?.trim() ?? ""}`
+          })
+          .filter((text) => !/\d (?:slots?|rooms?|units?) open|\bopen\b|Available now|\d+ of \d+ taken/.test(text))
+          .map((text) => text.slice(0, 60))
       })
     await page.goto("/search")
     await expect(results(page)).toBeVisible()
@@ -375,6 +418,10 @@ test.describe("layout and colour", () => {
     await signInAs(page, "landlord")
     await expect(page.getByRole("region", { name: "Needs you" }).getByText("Nicole Perez wants to visit")).toBeVisible()
     expect(await goldWithoutSlot()).toEqual([])
+    // Renters can't take a slot in a draft, so its house stays dark.
+    const mine = page.getByRole("region", { name: "Your properties" }).getByRole("listitem")
+    await expect(mine.filter({ hasText: "Santos Residence Tapuac" }).locator('[data-line-house="lit"]')).toHaveCount(1)
+    await expect(mine.filter({ hasText: "Santos Annex" }).locator('[data-line-house="unlit"]')).toHaveCount(1)
   })
 
   test("removing a filter leaves keyboard focus where the filters are", async ({ page }) => {

@@ -25,6 +25,7 @@ import { useAuth } from "@/features/auth/auth-context"
 import { useFavoriteIds } from "@/features/favorites/use-favorites"
 import { ProposeRentalDialog } from "@/features/rentals/propose-rental-dialog"
 import { RentalActions } from "@/features/rentals/rental-actions"
+import { HomeFacts, HomeSummaryLink } from "@/features/rentals/home-facts"
 import { RentalCard } from "@/features/rentals/rental-card"
 import { ReviewDialog } from "@/features/reviews/review-dialog"
 import { Stars } from "@/features/reviews/stars"
@@ -210,7 +211,19 @@ function RenterOverviewPage() {
               />
               <div className="grid grid-cols-1 gap-4">
                 {homes.map((r) => (
-                  <RentalCard key={r.id} rental={r} emphasis={homes.length === 1} actions={<RentalActions rental={r} today={today} />} />
+                  <RentalCard
+                    key={r.id}
+                    rental={r}
+                    emphasis={homes.length === 1}
+                    actions={
+                      <>
+                        <HomeSummaryLink rental={r} />
+                        <RentalActions rental={r} today={today} />
+                      </>
+                    }
+                  >
+                    {r.home && <HomeFacts rental={r} home={r.home} />}
+                  </RentalCard>
                 ))}
                 {waiting.map((r) => (
                   <RentalCard key={r.id} rental={r} actions={<RentalActions rental={r} today={today} />} />

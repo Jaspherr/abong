@@ -1,13 +1,16 @@
-import { NEAR_RADIUS_KM, haversineKm } from "@/lib/geo"
+import { slotCounts } from "@/lib/availability"
+import { NEAR_RADIUS_KM } from "@/lib/geo"
 import { cheapestUnit } from "@/lib/move-in"
 import { barangaySlug, nearestTowns, searchPlaces, townNamed } from "@/lib/place-search"
-import type { Coordinates, Municipality, OtherTown, PlaceSuggestion, University } from "@/types"
+import type { Coordinates, Municipality, OtherTown, PlaceSuggestion, RentalUnit, University } from "@/types"
 import { db } from "./mock/db"
 import { respond } from "./mock/latency"
-import { isPublic } from "./visibility"
+import { isPublic, shownDistance } from "./visibility"
 
 export interface MunicipalityWithCount extends Municipality {
   listingCount: number
+  /** Slots someone could move into today. */
+  openSlots: number
   priceFrom: number | null
 }
 
@@ -68,6 +71,12 @@ function activeListingsIn(municipalityId: string) {
   return db.properties.filter((p) => isPublic(p) && p.address.municipalityId === municipalityId)
 }
 
+export interface UniversityWithRent extends University {
+  listingCount: number
+  /** The lowest rent among places in range, with how it's charged. Null when there are none. */
+  lowestRent: Pick<RentalUnit, "monthlyRent" | "pricing"> | null
+}
+
 export const locationsService = {
   listMunicipalities(): Promise<MunicipalityWithCount[]> {
     return respond(() =>
@@ -76,19 +85,20 @@ export const locationsService = {
           const list = activeListingsIn(m.id)
           // Same rule as a listing's "from" price: open units first, so a town isn't advertised at a taken room's rent.
           const rents = list.flatMap((p) => cheapestUnit(p.units)?.monthlyRent ?? [])
-          return { ...m, listingCount: list.length, priceFrom: rents.length ? Math.min(...rents) : null }
+          return { ...m, listingCount: list.length, openSlots: slotCounts(list.flatMap((p) => p.units)).open, priceFrom: rents.length ? Math.min(...rents) : null }
         })
         .sort((a, b) => b.listingCount - a.listingCount),
     )
   },
 
-  listUniversities(): Promise<Array<University & { listingCount: number }>> {
+  listUniversities(): Promise<UniversityWithRent[]> {
     return respond(() =>
-      db.universities.map((u) => ({
-        ...u,
+      db.universities.map((u) => {
         // Matches what the school's page lists: places in range, even across a town line.
-        listingCount: db.properties.filter((p) => isPublic(p) && haversineKm(p.coordinates, u.coordinates) <= NEAR_RADIUS_KM).length,
-      })),
+        const near = db.properties.filter((p) => isPublic(p) && shownDistance(p, u.coordinates).distanceKm <= NEAR_RADIUS_KM)
+        const [cheapest] = near.flatMap((p) => cheapestUnit(p.units) ?? []).sort((a, b) => a.monthlyRent - b.monthlyRent)
+        return { ...u, listingCount: near.length, lowestRent: cheapest ? { monthlyRent: cheapest.monthlyRent, pricing: cheapest.pricing } : null }
+      }),
     )
   },
 

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { Plus, UsersRound } from "lucide-react"
+import { Plus } from "lucide-react"
 import { PageHeader, SectionHeading } from "@/components/common/page-header"
 import { EmptyState, ErrorState } from "@/components/feedback/states"
 import { Button } from "@/components/ui/button"
@@ -63,7 +63,6 @@ function LandlordRentersPage() {
         <ErrorState onRetry={() => refetch()} />
       ) : all.length === 0 ? (
         <EmptyState
-          icon={UsersRound}
           title="No renters recorded yet"
           description="Record a renter once you've replied to them or confirmed their viewing. They confirm it before it counts."
         />

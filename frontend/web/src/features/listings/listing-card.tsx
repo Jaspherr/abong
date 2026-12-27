@@ -8,10 +8,10 @@ import {
 } from "lucide-react"
 import { Link } from "react-router"
 
-import { Photo } from "@/components/common/photo"
 import { PATHS } from "@/constants/app"
 import { FavoriteButton } from "@/features/favorites/favorite-button"
 import { isAvailabilityStale } from "@/lib/availability"
+import { coverPhoto } from "@/lib/cover"
 import { formatDate, formatPeso } from "@/lib/format"
 import { moveInEstimate } from "@/lib/move-in"
 import { cn } from "@/lib/utils"
@@ -27,7 +27,7 @@ import {
   priceUnit,
   typeLabel,
 } from "./listing-utils"
-import { SamplePhotoLabel } from "./sample-photo-label"
+import { CoverLabel, ListingCover } from "./listing-cover"
 
 interface ListingCardProps {
   listing: Listing
@@ -63,8 +63,11 @@ export function ListingCard({
   return (
     <article
       aria-labelledby={`listing-${listing.id}-title`}
+      data-active={active}
       onMouseEnter={() => onHover?.(listing.id)}
       onMouseLeave={() => onHover?.(null)}
+      onFocus={() => onHover?.(listing.id)}
+      onBlur={() => onHover?.(null)}
       className={cn(
         "group relative isolate flex h-full min-w-0 flex-col",
         "overflow-hidden rounded-2xl",
@@ -81,21 +84,27 @@ export function ListingCard({
       {/* ==========================================
           PROPERTY IMAGE
       ========================================== */}
-      <div className="relative overflow-hidden bg-muted">
+      <div className="@container relative overflow-hidden bg-muted">
 
-        <Photo
-          src={listing.photos[0]?.src}
-          alt={listing.photos[0]?.alt ?? listing.name}
+        <ListingCover
+          listing={listing}
+          alt={listing.name}
           priority={priority}
+          sizes="(min-width: 64rem) 27vw, (min-width: 40rem) 50vw, 100vw"
           className="aspect-[16/10] w-full"
+          travels
+          // Fills the space above the price, however tall the card is.
+          drawingClassName="top-[3%] bottom-auto h-[calc(97%-4.875rem)]"
           hoverZoom
         />
 
-        {/* Image gradient */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-black/20"
-        />
+        {/* Keeps the price readable on a photo. A drawing is dark enough already. */}
+        {coverPhoto(listing) && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-black/20"
+          />
+        )}
 
         {/* Top badges */}
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-3.5 sm:p-4">
@@ -125,27 +134,24 @@ export function ListingCard({
         {/* Price overlay */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 p-4 text-white sm:p-5">
 
-          <div className="flex flex-wrap items-end justify-between gap-3">
+          {/* The label shares the short line, so it never pushes the price up on a narrow card. */}
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <span className="text-caption font-medium text-white/75">
+              {hasPriceRange
+                ? "Starting from"
+                : "Rental price"}
+            </span>
+            <CoverLabel listing={listing} />
+          </div>
 
-            <div className="min-w-0">
-              <span className="mb-1 block text-caption font-medium text-white/75">
-                {hasPriceRange
-                  ? "Starting from"
-                  : "Rental price"}
-              </span>
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <span className="font-display text-[1.75rem] font-semibold leading-none tracking-tight tabular-nums sm:text-[2rem]">
+              {formatPeso(listing.priceFrom)}
+            </span>
 
-              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                <span className="font-display text-[1.75rem] font-semibold leading-none tracking-tight tabular-nums sm:text-[2rem]">
-                  {formatPeso(listing.priceFrom)}
-                </span>
-
-                <span className="text-xs font-medium text-white/80">
-                  {priceUnit(listing.pricingBasis)}
-                </span>
-              </div>
-            </div>
-            <SamplePhotoLabel photo={listing.photos[0]} />
-
+            <span className="text-xs font-medium text-white/80">
+              {priceUnit(listing.pricingBasis)}
+            </span>
           </div>
         </div>
       </div>
@@ -186,6 +192,7 @@ export function ListingCard({
         >
           <Link
             to={PATHS.listing(listing.id)}
+            viewTransition
             className={cn(
               "outline-none",
               "after:absolute after:inset-0 after:z-10",

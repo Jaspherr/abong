@@ -1,4 +1,4 @@
-import { Building2, CalendarCheck, Plus, SearchX } from "lucide-react"
+import { CalendarCheck, Plus, SearchX } from "lucide-react"
 import { useMemo, useState } from "react"
 import { Link } from "react-router"
 import { LineTabs } from "@/components/common/line-tabs"
@@ -33,15 +33,15 @@ function PropertiesPage() {
         description="Your rooms, bedspaces and units, and how each listing is doing with renters."
         actions={
           <div className="flex flex-wrap gap-2">
-            {live.length > 0 && (
+            {(isPending || live.length > 0) && (
               <ConfirmAvailabilityDialog properties={live}>
-                <Button variant="outline" className="pointer-coarse:h-11">
+                <Button variant="outline" disabled={isPending}>
                   <CalendarCheck aria-hidden="true" />
                   Review and confirm all
                 </Button>
               </ConfirmAvailabilityDialog>
             )}
-            <Button className="pointer-coarse:h-11" asChild>
+            <Button asChild>
               <Link to={PATHS.landlord.newProperty}>
                 <Plus aria-hidden="true" />
                 Add property
@@ -61,7 +61,6 @@ function PropertiesPage() {
       ) : data.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border">
           <EmptyState
-            icon={Building2}
             title="Add your first property"
             description="Start with the building or house, then add each room or unit you rent out."
             action={

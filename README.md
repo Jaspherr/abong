@@ -54,19 +54,19 @@ Sign-in is mocked. On `/login`, use **Continue as renter / landlord / admin**. O
 | Landlord | Teresita Santos, Santos Residences | `/landlord/dashboard`, `/landlord/properties/santos-boarding-house` |
 | Admin | Carla Fernandez, operations | `/admin`, `/admin/listings` |
 
-Demo changes (messages, viewing requests, approvals, new properties) are saved in `localStorage` so they survive a reload. **Reset demo data** restores the seed.
+Demo changes (messages, viewing requests, approvals, new properties, private notes) are saved in `localStorage` so they survive a reload. **Reset demo data** restores the seed.
 
 Set `VITE_DEMO_MODE=false` to hide the demo helpers (see `frontend/web/.env.example`).
 
 ## Feature map
 
-**Public:** homepage with place-aware search and a Pangasinan town map · `/search` with list + map, URL-backed filters, sorting, saved searches · listing detail with gallery, terms, per-unit availability, house rules, nearby schools and landmarks, inquiry and viewing flows, reporting · school pages (`/near/:slug`) · landlord profiles · landlord landing and safety guide · 404.
+**Public:** homepage with place-aware search and a Pangasinan town map · `/search` with list + map, URL-backed filters, sorting, saved searches · listing detail with gallery, terms, per-unit availability, house rules, nearby schools and landmarks, inquiry and viewing flows, reporting, and a one-page summary to print or send to family · school pages (`/near/:slug`) · landlord profiles · landlord landing and safety guide · 404.
 
-**Renter:** saved places and saved searches · inquiry inbox with conversation history · viewing requests (request, track, cancel) · profile.
+**Renter:** a current home with its rent, bills and rules · saved places, private notes, recently viewed and saved searches · inquiry inbox with conversation history · viewing requests (request, track, cancel) · profile.
 
-**Landlord:** dashboard · properties → units management with inline availability, listing status and views · inbox · viewing requests (confirm, decline, reschedule, complete) · three-step verification (contact, identity, property) with mock uploads · public profile editing.
+**Landlord:** dashboard · properties → units management with inline availability, duplicating a room, listing status and views · inbox · viewing requests (confirm, decline, reschedule, complete) · three-step verification (contact, identity, property) with mock uploads · public profile editing.
 
-**Admin:** overview and review queues · users (search, filter, paginate, suspend) · landlords · listing moderation (approve, request changes, reject, suspend) · verification review · reports and safety · analytics.
+**Admin:** overview and review queues · users (search, filter, paginate, suspend) · landlords with a case panel · listing moderation (approve, request changes, reject, suspend), with photos used elsewhere · verification review · reports and safety · analytics.
 
 ## Documentation
 

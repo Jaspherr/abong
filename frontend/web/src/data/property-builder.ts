@@ -54,7 +54,7 @@ const samplePhoto = (key: SamplePhotoKey): ListingPhoto => ({
   id: key,
   src: `/photos/${key}.webp`,
   alt: `Sample photo: ${SAMPLE_PHOTOS[key]}`,
-  sample: true,
+  sample: key.startsWith("exterior") ? "building" : "room",
 })
 
 interface UnitOptions {

@@ -50,7 +50,7 @@ function VerificationsPage() {
   }, [data, tab])
 
   const ids = useMemo(() => rows.map((item) => item.id), [rows])
-  const { reviewId, setReview, advance } = useReviewSelection(ids, !isPending)
+  const { reviewId, setReview, advance, arriving } = useReviewSelection(ids, !isPending)
   const open = data?.find((item) => item.id === reviewId) ?? null
 
   return (
@@ -105,6 +105,7 @@ function VerificationsPage() {
             label="Verification review"
             itemId={reviewId}
             open={Boolean(open)}
+            arriving={arriving}
             onClose={() => setReview(null)}
             queue={
               <div className="min-w-0">

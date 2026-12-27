@@ -105,9 +105,8 @@ export function FiltersSheet({
               setOpen(false)
             }}
           >
-            {preview.isFetching
-              ? "Counting…"
-              : `Show ${pluralize(preview.data?.total ?? 0, "place")}`}
+            {/* The last count stays until the new one is ready. */}
+            Show {preview.data ? pluralize(preview.data.total, "place") : "places"}
           </Button>
         </div>
       </DialogContent>

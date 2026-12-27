@@ -16,7 +16,7 @@ User (role: renter | landlord | admin)
 Listing = Property + computed public fields
           priceFrom/To + pricingBasis (from the cheapest open unit), slots,
           isVerified (identity + property verified), nearest university with distance,
-          exactLocation (false for most viewers: no street, and only a rough point)
+          exactLocation (false for most viewers: no street, only a rough point, and rounded distances)
 
 Inquiry          renter ↔ landlord thread about a listing (optional unit), messages[], unread counts
 ViewingRequest   date, time, optional unit and note; pending → confirmed|declined → completed|cancelled,
@@ -59,7 +59,7 @@ A listing is public only when its status is `active` and its landlord's account 
 
 ## Photos
 
-`photo.sample` marks the demo's stock photos, which the UI labels "Sample photo". Photos a landlord adds don't have it.
+`photo.sample` marks the demo's stock photos, which the UI labels "Sample photo", and says whether one shows a `building` or a `room`. A stock room is never used as a cover. Photos a landlord adds don't have it.
 
 ## Search filters
 

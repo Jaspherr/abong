@@ -60,6 +60,7 @@ page → feature hook (TanStack Query) → services/*.service.ts → services/mo
 - **Demo data over time** is saved in `localStorage` (`services/mock/db.ts`). After a week away, `services/mock/demo-dates.ts` moves every saved date forward together, so the demo doesn't look abandoned. Raise the version in `STORE_KEY` when seed data changes in a way returning visitors must see; this resets their saved changes.
 - **Scroll position** (`app/layouts/scroll-positions.ts`) is saved per history entry, so only Back and Forward restore it. Pass `preventScrollReset: true` when changing the URL for something on the same page.
 - **My campus or workplace** (`services/my-place.service.ts`) is one saved place that every distance is measured from, unless the search is around somewhere else. It stays on the device. Read it with `useMyPlace()`.
+- **Recently viewed and private notes** (`services/recently-viewed.service.ts`, `services/listing-notes.service.ts`) also stay on the device, through `services/device-store.ts`. Read them with the hooks in `features/listings/use-device-lists.ts`.
 - **Auth** is a mock provider (`features/auth`). The session is a user id in `localStorage`.
 
 See [backend-integration.md](backend-integration.md) for swapping the mock layer.
@@ -74,16 +75,16 @@ Prices that would cover each other are drawn as one marker, "5 from ₱2,500", w
 
 > The public OSM tile server is fine for development but not for production traffic. Use a hosted tile provider before launch.
 
-The homepage "Gulf map" (`features/discovery/gulf-map.tsx`) is a hand-drawn SVG illustration, not a map provider.
+The homepage map of Pangasinan (`features/discovery/province-map.tsx`) is an SVG illustration drawn from a simplified outline, not a map provider. Each town is a light sized by its open slots.
 
 ## Distances
 
-Distances are great-circle (haversine) from approximate coordinates. Walking estimates assume 4.8 km/h with a 1.3× street detour factor, appear only within 1.5 km, and are labelled as estimates in the UI. Replace them with routed travel times when a routing API is available.
+Distances are great-circle (haversine) from approximate coordinates. Until the exact address is shown, they are measured from the shifted point and rounded to half a kilometre (`shownDistance` in `services/visibility.ts`), so comparing several of them can't narrow the address down. Walking estimates assume 4.8 km/h with a 1.3× street detour factor, appear only within 1.5 km, and are labelled as estimates in the UI. Replace them with routed travel times when a routing API is available.
 
 ## Performance
 
 - Route-level code splitting; vendor chunks (`react`, `router-query`, `radix`, `date`) split for long-term caching.
-- Listing photos are local WebP (~960×720, 60–150 KB) with lazy loading and an eager/high-priority first image.
+- Listing photos are local WebP (~960×720, 60–150 KB) with 320 and 640 wide copies, lazy loading and an eager/high-priority first image. After adding a photo to `public/photos`, run `npm run photos -w @abong/web` to make its copies.
 - Leaflet and its CSS load on demand.
 - Search uses `keepPreviousData`, so filter changes don't flash skeletons.
 
@@ -95,4 +96,4 @@ Semantic landmarks with a skip link. Focus moves to `<main>` on navigation. Radi
 
 `frontend/web/e2e/smoke.spec.ts` covers search, filters, guards, the renter inquiry flow, landlord unit availability, viewing actions, property forms and profile, admin moderation and the 404 page, at desktop (1440×900) and mobile (390×844).
 
-`e2e/trust.spec.ts` covers what renters rely on being true: viewing dates, availability, hidden addresses, scrolling, maps, and the curfew and visitor filters. `e2e/essentials.spec.ts` covers finding and comparing places (distances, move-in costs, towns without listings, flooding), and the landlord and admin tasks that keep listings current. `e2e/rules/` holds tests of plain functions with no browser; run them alone with `npx playwright test --project=rules` from `frontend/web`. More than about six workers can overload a laptop and cause false timeouts (`--workers=6`).
+`e2e/trust.spec.ts` covers what renters rely on being true: viewing dates, availability, hidden addresses, scrolling, maps, and the curfew and visitor filters. `e2e/essentials.spec.ts` covers finding and comparing places (distances, move-in costs, towns without listings, flooding), and the landlord and admin tasks that keep listings current. `e2e/light.spec.ts` covers lit windows, covers, the bed diagram, motion and reduced motion. `e2e/helpful.spec.ts` covers the family summary, notes, recently viewed, duplicating a room, shared photos and the landlord case panel. `e2e/focus.spec.ts` checks where focus goes when a dialog without its own button closes. `e2e/rules/` holds tests of plain functions with no browser; run them alone with `npx playwright test --project=rules` from `frontend/web`. More than about six workers can overload a laptop and cause false timeouts (`--workers=6`).

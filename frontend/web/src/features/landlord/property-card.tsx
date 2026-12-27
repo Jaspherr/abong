@@ -1,7 +1,6 @@
 import { CalendarCheck, CalendarOff, ExternalLink, MoreHorizontal, Pencil } from "lucide-react"
 import { Link } from "react-router"
-import { toast } from "sonner"
-import { Photo } from "@/components/common/photo"
+import { ListingCover } from "@/features/listings/listing-cover"
 import { MetaBadge, StatusBadge } from "@/components/common/status-badge"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -12,6 +11,7 @@ import { slotsLine } from "@/features/listings/listing-utils"
 import { slotCounts } from "@/lib/availability"
 import { daysSince, formatNumber, formatPeso, formatRelative } from "@/lib/format"
 import { places, propertiesService, type ManagedProperty } from "@/services"
+import { toastAvailabilityConfirmed } from "./availability-toast"
 import { OccupancyBar } from "./occupancy-bar"
 import { usePropertyAction } from "./queries"
 
@@ -31,7 +31,7 @@ export function PropertyCard({ property: p }: { property: ManagedProperty }) {
   return (
     <article className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card transition-[box-shadow,border-color] duration-200 focus-within:border-primary hover:border-primary/30 hover:shadow-raised">
       <div className="relative overflow-hidden bg-muted">
-        <Photo src={p.photos[0]?.src} alt="" className="aspect-[16/10] w-full" hoverZoom />
+        <ListingCover listing={p} alt="" className="aspect-[16/10] w-full" hoverZoom />
         <div className="pointer-events-none absolute top-3 left-3 flex flex-wrap items-center gap-1.5 pr-12">
           <MetaBadge meta={LISTING_STATUS[p.status]} />
           {p.isVerified && <StatusBadge tone="brand">Verified</StatusBadge>}
@@ -61,7 +61,7 @@ export function PropertyCard({ property: p }: { property: ManagedProperty }) {
             </DropdownMenuItem>
           )}
           {live && (
-            <DropdownMenuItem onSelect={() => confirm.mutate(p.id, { onSuccess: () => toast.success(`Availability confirmed for ${p.name}`) })}>
+            <DropdownMenuItem onSelect={() => confirm.mutate(p.id, { onSuccess: () => toastAvailabilityConfirmed([p]) })}>
               <CalendarCheck aria-hidden="true" />
               Confirm availability
             </DropdownMenuItem>

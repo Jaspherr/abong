@@ -1,5 +1,4 @@
 import { parseISO } from "date-fns"
-import { CalendarDays } from "lucide-react"
 import { useMemo, useState } from "react"
 import { LineTabs } from "@/components/common/line-tabs"
 import { PageHeader } from "@/components/common/page-header"
@@ -76,7 +75,7 @@ function LandlordViewingsPage() {
         <ErrorState onRetry={() => refetch()} />
       ) : days.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border">
-          <EmptyState compact icon={CalendarDays} title={EMPTY[tab].title} description={EMPTY[tab].description} />
+          <EmptyState compact title={EMPTY[tab].title} description={EMPTY[tab].description} />
         </div>
       ) : (
         <div className="space-y-7">

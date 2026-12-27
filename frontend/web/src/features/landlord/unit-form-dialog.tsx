@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { UNIT_STATUSES } from "@/constants/listing"
 import { useFormState } from "@/hooks/use-form-state"
+import { nextUnitName } from "@/lib/unit-name"
 import { propertiesService } from "@/services"
 import type { PricingBasis, RentalUnit, RoomArrangement, UnitStatus } from "@/types"
 import { usePropertyAction } from "./queries"
@@ -63,9 +64,29 @@ function toValues(unit?: RentalUnit): Values {
   }
 }
 
-export function UnitFormDialog({ propertyId, unit, live, children }: { propertyId: string; unit?: RentalUnit; live?: boolean; children: ReactNode }) {
+/** The same room again: every detail but the name, with nobody in it yet. */
+const copyValues = (source: RentalUnit, taken: string[]): Values => ({
+  ...toValues(source),
+  name: nextUnitName(source.name, taken),
+  occupiedBeds: "0",
+  status: "available",
+  availableFrom: today(),
+})
+
+interface UnitFormDialogProps {
+  propertyId: string
+  /** The unit to edit. Leave it out to add one. */
+  unit?: RentalUnit
+  /** A unit to start a new one from, and the names already used here. */
+  copyOf?: { unit: RentalUnit; taken: string[] }
+  live?: boolean
+  children: ReactNode
+}
+
+export function UnitFormDialog({ propertyId, unit, copyOf, live, children }: UnitFormDialogProps) {
   const [open, setOpen] = useState(false)
-  const form = useFormState<Values>(toValues(unit), validate)
+  const initial = () => (copyOf ? copyValues(copyOf.unit, copyOf.taken) : toValues(unit))
+  const form = useFormState<Values>(initial(), validate)
   const { values, set, blur, errorFor } = form
   const save = usePropertyAction((landlordId, v: Values) =>
     propertiesService.saveUnit(
@@ -94,14 +115,18 @@ export function UnitFormDialog({ propertyId, unit, live, children }: { propertyI
       open={open}
       onOpenChange={(next) => {
         setOpen(next)
-        if (next) form.reset(toValues(unit))
+        if (next) form.reset(initial())
       }}
     >
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="max-h-[92svh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{unit ? `Edit ${unit.name}` : "Add a unit"}</DialogTitle>
-          <DialogDescription>A unit is anything you rent separately: a room, a set of bedspaces, a studio or a whole house.</DialogDescription>
+          <DialogTitle>{copyOf ? `Duplicate ${copyOf.unit.name}` : unit ? `Edit ${unit.name}` : "Add a unit"}</DialogTitle>
+          <DialogDescription>
+            {copyOf
+              ? "The details are copied, with nobody living in it yet. Change what's different, then add it."
+              : "A unit is anything you rent separately: a room, a set of bedspaces, a studio or a whole house."}
+          </DialogDescription>
         </DialogHeader>
         <form
           id="unit-form"

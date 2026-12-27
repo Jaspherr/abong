@@ -497,7 +497,7 @@ test.describe("admin accountability", () => {
 
 /** Waits for the demo database to reach storage, so a change survives the next page load. */
 async function savedContains(page: Page, text: string) {
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("abong:demo-db:v3") ?? "")).toContain(text)
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("abong:demo-db:v4") ?? "")).toContain(text)
 }
 
 /** The same, for one account. Seed data already holds other suspended records, so a text match isn't enough. */
@@ -505,7 +505,7 @@ async function savedAccountStatus(page: Page, userId: string, status: string) {
   await expect
     .poll(() =>
       page.evaluate((id) => {
-        const db = JSON.parse(localStorage.getItem("abong:demo-db:v3") ?? "{}") as { users?: Array<{ id: string; status: string }> }
+        const db = JSON.parse(localStorage.getItem("abong:demo-db:v4") ?? "{}") as { users?: Array<{ id: string; status: string }> }
         return db.users?.find((user) => user.id === id)?.status
       }, userId),
     )

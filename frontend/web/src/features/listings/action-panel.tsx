@@ -11,7 +11,7 @@ import { AVAILABILITY_TONE, availabilitySummary, priceUnit } from "./listing-uti
 import { shareListing } from "./share-listing"
 
 /** Sticky desktop panel with the price and the two primary actions. */
-export function ActionPanel({ listing }: { listing: Listing }) {
+export function ActionPanel({ listing, unitId }: { listing: Listing; unitId?: string }) {
   const availability = availabilitySummary(listing)
   const tone = AVAILABILITY_TONE[availability.tone]
   const full = availability.tone === "full"
@@ -48,7 +48,7 @@ export function ActionPanel({ listing }: { listing: Listing }) {
         </div>
       </dl>
       <div className="grid gap-2">
-        <InquiryDialog listing={listing}>
+        <InquiryDialog listing={listing} unitId={unitId}>
           <Button size="lg">
             <MessageSquare aria-hidden="true" />
             Message landlord
@@ -78,7 +78,7 @@ export function ActionPanel({ listing }: { listing: Listing }) {
   )
 }
 
-export function MobileActionBar({ listing }: { listing: Listing }) {
+export function MobileActionBar({ listing, unitId }: { listing: Listing; unitId?: string }) {
   const full = availabilitySummary(listing).tone === "full"
   return (
     <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 px-4 py-3 shadow-[0_-8px_24px_-16px_rgb(23_25_28/0.25)] backdrop-blur-md pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden">
@@ -98,7 +98,7 @@ export function MobileActionBar({ listing }: { listing: Listing }) {
             Viewing
           </Button>
         </ViewingRequestDialog>
-        <InquiryDialog listing={listing}>
+        <InquiryDialog listing={listing} unitId={unitId}>
           <Button className="h-11">
             <MessageSquare aria-hidden="true" />
             Message

@@ -25,7 +25,9 @@ import { adminService } from "@/services"
 import type { ListingStatus, ModerationAction } from "@/types"
 import { decisionError } from "./decision-error"
 import { DecisionHistory } from "./decision-history"
+import { LandlordCase } from "./landlord-case"
 import { NoteStep } from "./note-step"
+import { PhotoUses } from "./photo-uses"
 import { DecisionBar, FactList } from "./review-split"
 import { useNoteStep } from "./use-note-step"
 import { VerificationChecks } from "./verification-checks"
@@ -87,7 +89,7 @@ export function ListingReview({ listingId, onDecided }: { listingId: string; onD
   if (isError) return <ErrorState onRetry={() => refetch()} />
   if (isPending) return <Skeleton className="m-4 h-96" />
 
-  const { listing, reports, landlordHidden } = data
+  const { listing, reports, landlordHidden, photoUses } = data
   const actions = MODERATION_ACTIONS[listing.status]
 
   return (
@@ -147,11 +149,17 @@ export function ListingReview({ listingId, onDecided }: { listingId: string; onD
             ))}
           </ul>
           <p className="max-w-prose text-sm leading-relaxed">{listing.description}</p>
+          {listing.photos.length > 0 && <PhotoUses uses={photoUses} sample={listing.photos.some((p) => p.sample)} />}
         </section>
 
         <section className="space-y-3 border-t border-border pt-5">
           <h3 className="font-sans text-sm font-semibold">Landlord verification</h3>
           <VerificationChecks verifications={listing.landlord.verifications} />
+          <LandlordCase landlordId={listing.landlord.id} name={listing.landlord.displayName}>
+            <Button variant="outline" size="sm" className="pointer-coarse:h-11">
+              Open case<span className="sr-only"> for {listing.landlord.displayName}</span>
+            </Button>
+          </LandlordCase>
         </section>
 
         <section className="space-y-3 border-t border-border pt-5">

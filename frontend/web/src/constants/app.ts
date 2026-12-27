@@ -13,6 +13,8 @@ export const PATHS = {
   home: "/",
   search: "/search",
   listing: (id: string) => `/listing/${id}`,
+  /** One page about a listing to print or send. `room` prices that room instead of the cheapest. */
+  listingSummary: (id: string, room?: string) => `/listing/${id}/summary${room ? `?room=${room}` : ""}`,
   landlordProfile: (id: string) => `/landlord/${id}`,
   schools: "/near",
   near: (slug: string) => `/near/${slug}`,

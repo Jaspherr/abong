@@ -1,4 +1,5 @@
 import { ChevronRight, Footprints, MapPin, SearchX, Share2, Venus, Mars, UsersRound } from "lucide-react"
+import { useEffect, useState } from "react"
 import { Link, useParams } from "react-router"
 import { StatusBadge } from "@/components/common/status-badge"
 import { AvailabilityConfirmed, VerifiedBadge } from "@/components/common/trust-badges"
@@ -10,6 +11,7 @@ import { PATHS } from "@/constants/app"
 import { GENDER_POLICIES } from "@/constants/listing"
 import { MyPlacePicker } from "@/features/discovery/my-place"
 import { searchUrl } from "@/features/discovery/search-params"
+import { useAuth } from "@/features/auth/auth-context"
 import { FavoriteButton } from "@/features/favorites/favorite-button"
 import { ActionPanel, MobileActionBar } from "@/features/listings/action-panel"
 import { shareListing } from "@/features/listings/share-listing"
@@ -19,12 +21,13 @@ import { AmenityGrid, DetailSection, FloodStatement, HouseRules, KeyFacts, Landl
 import { CostPlanner } from "@/features/listings/cost-planner"
 import { ListingGallery } from "@/features/listings/listing-gallery"
 import { distanceLine, fullAddress, typeLabel } from "@/features/listings/listing-utils"
+import { PrivateNote } from "@/features/listings/private-note"
 import { useListing, useNearbyPlaces, useSimilarListings } from "@/features/listings/queries"
 import { ReportListingDialog } from "@/features/listings/report-listing-dialog"
 import { useDocumentTitle } from "@/hooks/use-document-title"
 import { formatPesoShort } from "@/lib/format"
 import { APPROXIMATE_RADIUS_M } from "@/lib/geo"
-import { places } from "@/services"
+import { places, recentlyViewedService } from "@/services"
 
 const GENDER_ICON = { male: Mars, female: Venus, "co-ed": UsersRound } as const
 
@@ -33,7 +36,14 @@ function ListingPage() {
   const { data: listing, isPending, isError, error, refetch } = useListing(id)
   const nearby = useNearbyPlaces(id)
   const similar = useSimilarListings(id)
+  const [picked, setPicked] = useState<string>()
+  const { user } = useAuth()
   useDocumentTitle(listing?.name)
+
+  const seenId = listing?.id
+  useEffect(() => {
+    if (seenId) recentlyViewedService.record(seenId)
+  }, [seenId])
 
   if (isPending) return <DetailSkeleton />
   if (isError) {
@@ -58,6 +68,10 @@ function ListingPage() {
     )
   }
 
+  // The page stays mounted from one listing to the next, so a room picked on the last one doesn't count.
+  const pickedUnit = listing.units.find((unit) => unit.id === picked)
+  const unitId = pickedUnit?.id
+  const askUnitId = pickedUnit?.status === "occupied" ? undefined : unitId
   const town = places.municipality(listing.address.municipalityId)
   const distance = distanceLine(listing)
   const GenderIcon = GENDER_ICON[listing.genderPolicy]
@@ -86,14 +100,14 @@ function ListingPage() {
           </ol>
         </nav>
 
-        <ListingGallery photos={listing.photos} title={listing.name} />
+        <ListingGallery listing={listing} />
 
         <div className="mt-6 grid gap-10 sm:mt-8 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-14 xl:grid-cols-[minmax(0,1fr)_25rem]">
           <div className="min-w-0">
             <header className="space-y-4 pb-8">
               {listing.status === "pending-review" && <StatusBadge tone="warning">Preview: pending review</StatusBadge>}
               <div className="flex items-start justify-between gap-4">
-                <div className="space-y-2">
+                <div className="min-w-0 space-y-2">
                   <h1 className="type-page-title">{listing.name}</h1>
                   <p className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-sm">
                     <span className="font-medium">
@@ -122,9 +136,10 @@ function ListingPage() {
               {distance && (
                 <p className="flex items-center gap-2 text-body text-muted-foreground">
                   <Footprints className="size-4 shrink-0" aria-hidden="true" />
-                  About {distance.text}
+                  {distance.text}
                 </p>
               )}
+              {(!user || user.role === "renter") && <PrivateNote key={listing.id} listingId={listing.id} />}
             </header>
 
             <KeyFacts listing={listing} />
@@ -138,10 +153,10 @@ function ListingPage() {
                 </div>
               </DetailSection>
               <DetailSection id="costs" title="Rent and move-in costs">
-                <CostPlanner listing={listing} />
+                <CostPlanner listing={listing} unitId={unitId} onUnit={setPicked} />
               </DetailSection>
               <DetailSection id="units" title="Rooms and availability">
-                <UnitsList listing={listing} />
+                <UnitsList listing={listing} picked={unitId} onPick={setPicked} />
               </DetailSection>
               <DetailSection id="amenities" title="What's included">
                 <AmenityGrid listing={listing} />
@@ -173,7 +188,7 @@ function ListingPage() {
                 </div>
                 <div className="mt-5">
                   <h3 className="mb-1 text-sm font-semibold">Nearby schools and landmarks</h3>
-                  <NearbyList places={nearby.data ?? []} />
+                  <NearbyList places={nearby.data ?? []} exact={listing.exactLocation} />
                 </div>
               </DetailSection>
               <DetailSection id="reviews" title="Reviews of this place">
@@ -190,7 +205,7 @@ function ListingPage() {
 
           <aside className="hidden lg:block" aria-label="Contact and viewing">
             <div className="sticky top-[calc(var(--header-height)+1.5rem)]">
-              <ActionPanel listing={listing} />
+              <ActionPanel listing={listing} unitId={askUnitId} />
             </div>
           </aside>
         </div>
@@ -201,7 +216,7 @@ function ListingPage() {
           <h2 id="similar-title" className="mb-6 type-section-title">
             More places nearby
           </h2>
-          <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-4">
             {similar.data.map((l) => (
               <ListingCard key={l.id} listing={l} />
             ))}
@@ -209,7 +224,7 @@ function ListingPage() {
         </section>
       )}
 
-      <MobileActionBar listing={listing} />
+      <MobileActionBar listing={listing} unitId={askUnitId} />
     </div>
   )
 }

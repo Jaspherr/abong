@@ -47,7 +47,7 @@ const COLUMNS = [
 
 export function SiteFooter() {
   return (
-    <footer className="mt-8 bg-ink text-white/80 sm:mt-12">
+    <footer className="print:hidden mt-8 bg-ink text-white/80 sm:mt-12">
       <div className="container-page grid gap-12 py-14 lg:grid-cols-[1.2fr_2fr]">
         <div className="max-w-xs space-y-4">
           <div className="flex items-center gap-2">

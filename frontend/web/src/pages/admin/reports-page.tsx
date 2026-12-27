@@ -59,7 +59,7 @@ function ReportsPage() {
   )
 
   const ids = useMemo(() => rows.map((report) => report.id), [rows])
-  const { reviewId, setReview, advance } = useReviewSelection(ids, !isPending)
+  const { reviewId, setReview, advance, arriving } = useReviewSelection(ids, !isPending)
   const selected = data?.find((report) => report.id === reviewId) ?? null
 
   // Preserve direct links from the overview or other admin surfaces,
@@ -118,6 +118,7 @@ function ReportsPage() {
             label="Report review"
             itemId={reviewId}
             open={Boolean(selected)}
+            arriving={arriving}
             onClose={() => setReview(null)}
             queue={
               <div className="min-w-0">

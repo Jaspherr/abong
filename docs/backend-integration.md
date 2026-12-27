@@ -12,7 +12,7 @@ The UI never touches mock data directly. Everything goes through `frontend/web/s
 ## Rules the backend must enforce
 
 - **Unreviewed listings:** only the owner and admins may read a `pending-review` listing. The mock lets anyone with the link open it because the browser can't enforce this.
-- **Exact addresses:** leave `address.street` and the real `coordinates` out of the response unless the caller is an admin, the listing's landlord, or a renter with a confirmed or completed viewing there. Send an approximate point and `exactLocation: false` instead. `toListing` does this in the browser today, which only changes what is displayed: the full address is still in the page's data. Work out distances on the server from the real point, and round them.
+- **Exact addresses:** leave `address.street` and the real `coordinates` out of the response unless the caller is an admin, the listing's landlord, or a renter with a confirmed or completed viewing, or a confirmed stay, there. Send an approximate point and `exactLocation: false` instead. `toListing` does this in the browser today, which only changes what is displayed: the full address is still in the page's data. Work out distances on the server too, from the approximate point and rounded, until the exact address is shown.
 - **Viewings:** refuse to confirm a request, or move it to a time, that has passed in Asia/Manila. Expire unanswered requests on a schedule. Accept an outcome only from a party to a confirmed viewing, after its time, and let only the landlord complete it.
 - **Ownership:** check the caller on every inquiry and viewing call. Today's mock services trust the IDs they're given.
 - **Admin calls:** every `adminService` method and `verificationService.listQueue`/`review` must check that the caller is an active admin, using the server session. The mock services already refuse other callers (`requireAdmin()` in `services/mock/session.ts`), but that check runs in the browser and reads `localStorage`, so it is not security.
@@ -78,6 +78,14 @@ The UI never touches mock data directly. Everything goes through `frontend/web/s
 | `reviewsService.listReported/listHidden/decide/restore` | `GET /admin/reviews?status=reported` or `hidden`, `POST /admin/reviews/:id/decision` |
 
 Geospatial search (`near`, distance sort, bounding-box map queries) belongs on the server (e.g. PostGIS). The client currently filters within 5 km of the anchor. The renter's campus or workplace is kept only on their device, so send it with each search (`&from=`) instead of storing it.
+
+Counts the pages show also belong on the server: open slots by property type (`listingsService.getOpenings`), open slots by town and the lowest rent near each school (`locationsService`).
+
+**Photos used elsewhere** (`lib/photo-uses.ts`) compares file addresses, so it finds only exact copies. On the server, store a perceptual hash with each upload to catch cropped and resized ones, and show matches to admins only.
+
+**Landlord case** (`adminService.getLandlordCase`) gathers one landlord's account, checks, listings, reports, disputed stays and decisions. It needs the same admin check as every other admin call.
+
+**Recently viewed and private notes** stay in the browser. If they ever move to the account, treat notes as personal data that only their author can read.
 
 ## Data model notes for rentals and reviews
 

@@ -1,7 +1,6 @@
 import { Loader2 } from "lucide-react"
 import { useState, type ReactNode } from "react"
 import { Link } from "react-router"
-import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { PATHS } from "@/constants/app"
@@ -11,6 +10,7 @@ import { slotCounts } from "@/lib/availability"
 import { formatDate, formatRelative } from "@/lib/format"
 import { propertiesService, type ManagedProperty } from "@/services"
 import type { RentalUnit } from "@/types"
+import { toastAvailabilityConfirmed } from "./availability-toast"
 import { usePropertyAction } from "./queries"
 
 function roomLine(unit: RentalUnit) {
@@ -78,7 +78,7 @@ export function ConfirmAvailabilityDialog({ properties, children }: { properties
                 {
                   onSuccess: () => {
                     setOpen(false)
-                    toast.success(count === 1 ? `Availability confirmed for ${properties[0].name}` : `Availability confirmed for ${count} properties`)
+                    toastAvailabilityConfirmed(properties)
                   },
                 },
               )

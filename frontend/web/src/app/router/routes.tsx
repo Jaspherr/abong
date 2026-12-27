@@ -15,6 +15,7 @@ const page = (load: () => Promise<{ Component: React.ComponentType }>) => ({ laz
 const publicRoutes: RouteObject[] = [
   { index: true, ...page(() => import("@/pages/public/home-page")) },
   { path: "listing/:id", ...page(() => import("@/pages/public/listing-page")) },
+  { path: "listing/:id/summary", ...page(() => import("@/pages/public/listing-summary-page")) },
   { path: "landlord/:id", ...page(() => import("@/pages/public/landlord-profile-page")) },
   { path: "near", ...page(() => import("@/pages/public/schools-page")) },
   { path: "near/:slug", ...page(() => import("@/pages/public/university-page")) },

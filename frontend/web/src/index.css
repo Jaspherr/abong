@@ -194,6 +194,8 @@
   body {
     @apply bg-background text-foreground;
     font-variant-numeric: lining-nums;
+    /* A name with no spaces breaks instead of making a phone scroll sideways. */
+    overflow-wrap: break-word;
   }
   /* Headings: Bricolage at its optical size. Weight does the work so colour
      can stay plain; size comes from the type-* utilities. */
@@ -445,6 +447,19 @@
   animation: save-pop 240ms var(--ease-out-soft);
 }
 
+/* Printed pages use smaller type, so a listing's summary fits on two sheets. */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  html {
+    font-size: 80%;
+  }
+  body {
+    background: white;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -453,6 +468,30 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * View transitions: a photo carried from its card to the page, or from the page to the viewer.
+ * Browsers without support, and people who ask for less motion, get the new view at once.
+ */
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1);
+}
+/* The two ends have different shapes, so each fills the moving frame instead of stretching. */
+::view-transition-old(.cover),
+::view-transition-new(.cover) {
+  height: 100%;
+  object-fit: cover;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
 

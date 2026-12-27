@@ -9,6 +9,7 @@ import {
   REPORT_TRANSITIONS,
 } from "@/constants/status"
 import { slotCounts } from "@/lib/availability"
+import { photoUses } from "@/lib/photo-uses"
 import type {
   AccountStatus,
   ActivityEvent,
@@ -22,6 +23,7 @@ import type {
   ReportStatus,
   User,
   UserRole,
+  VerificationRequest,
 } from "@/types"
 import { recordDecision, requireNote } from "./audit"
 import { toListing } from "./listings.service"
@@ -54,6 +56,21 @@ export interface AdminLandlordRow {
   openReports: number
 }
 
+/** Everything on record about one landlord. */
+export interface LandlordCase {
+  profile: LandlordProfile
+  user: User
+  /** `sharedPhotos` counts the landlord's own photos that another landlord's listing also has. */
+  properties: { id: string; name: string; status: ListingStatus; municipality: string; sharedPhotos: number }[]
+  /** Verification submissions, newest first. */
+  checks: VerificationRequest[]
+  /** Reports on any of their listings, newest first. */
+  reports: (Report & { listingName: string })[]
+  disputedStays: number
+  /** The account and every record above, to look up past decisions. */
+  recordIds: string[]
+}
+
 export interface ModerationItem {
   id: string
   name: string
@@ -73,6 +90,8 @@ export interface ModerationItem {
 export interface ReportWithContext extends Report {
   listingName: string
   listingStatus: ListingStatus
+  /** Missing when the listing was removed. */
+  landlordId?: string
   landlordName: string
   reporterName: string
 }
@@ -231,6 +250,34 @@ export const adminService = {
     })
   },
 
+  getLandlordCase(id: string): Promise<LandlordCase> {
+    return respond(() => {
+      requireAdmin()
+      const profile = db.landlordProfiles.find((l) => l.id === id) ?? notFound("Landlord")
+      const user = db.users.find((u) => u.id === profile.userId) ?? notFound("User")
+      const owned = db.properties.filter((p) => p.landlordId === id)
+      const names = new Map(owned.map((p) => [p.id, p.name]))
+      const newest = <T,>(list: T[], at: (item: T) => string) => [...list].sort((a, b) => Date.parse(at(b)) - Date.parse(at(a)))
+      const checks = newest(db.verificationRequests.filter((r) => r.landlordId === id), (r) => r.submittedAt)
+      const reports = newest(db.reports.filter((r) => names.has(r.listingId)), (r) => r.createdAt)
+      return {
+        profile,
+        user,
+        properties: owned.map((p) => ({
+          id: p.id,
+          name: p.name,
+          status: p.status,
+          municipality: places.municipalityName(p.address.municipalityId),
+          sharedPhotos: photoUses({ ...p, photos: p.photos.filter((photo) => !photo.sample) }, db.properties).filter((use) => use.listings.some((l) => !l.sameLandlord)).length,
+        })),
+        checks,
+        reports: reports.map((r) => ({ ...r, listingName: names.get(r.listingId)! })),
+        disputedStays: countBy(db.rentals, (r) => r.status === "disputed" && names.has(r.listingId)),
+        recordIds: [user.id, ...names.keys(), ...checks.map((r) => r.id), ...reports.map((r) => r.id)],
+      }
+    })
+  },
+
   listModeration(): Promise<ModerationItem[]> {
     return respond(() => {
       requireAdmin()
@@ -263,6 +310,7 @@ export const adminService = {
       return {
         listing: toListing(property),
         landlordHidden: !isLandlordVisible(property),
+        photoUses: photoUses(property, db.properties),
         reports: db.reports.filter((r) => r.listingId === id),
         verification: db.verificationRequests.filter((r) => r.propertyId === id),
       }
@@ -325,6 +373,7 @@ export const adminService = {
             ...r,
             listingName: property?.name ?? "Removed listing",
             listingStatus: property?.status ?? "archived",
+            landlordId: landlord?.id,
             landlordName: landlord?.displayName ?? "Unknown",
             reporterName: db.users.find((u) => u.id === r.reporterId)?.name ?? "Anonymous visitor",
           }
