@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test"
-import { CASH_RANGE, RENT_RANGE, fitListing, rankFits, type FitListing, type Needs } from "@/lib/fit"
+import { fitListing, rankFits, type FitListing } from "@/lib/fit"
+import { CASH_RANGE, RENT_RANGE, type Needs } from "@/lib/needs"
 import type { RentalTerms, RentalUnit, University } from "@/types"
 
 const NOW = Date.parse("2026-12-30T04:00:00Z")

@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query"
-import { useSyncExternalStore } from "react"
+import { useCallback, useMemo, useSyncExternalStore } from "react"
 import { myPlaceService } from "@/services"
 import type { PlaceSuggestion } from "@/types"
 import { placeFromFilters } from "./place-filters"
@@ -9,12 +9,14 @@ export function useMyPlace() {
   const client = useQueryClient()
   const slug = useSyncExternalStore(myPlaceService.subscribe, myPlaceService.get)
 
-  return {
-    place: slug ? placeFromFilters({ near: slug }) : null,
-    setPlace: (next: PlaceSuggestion | null) => {
+  const place = useMemo(() => (slug ? placeFromFilters({ near: slug }) : null), [slug])
+  const setPlace = useCallback(
+    (next: PlaceSuggestion | null) => {
       myPlaceService.set(next?.slug ?? null)
       void client.invalidateQueries({ queryKey: ["listings"] })
       void client.invalidateQueries({ queryKey: ["landlords"] })
     },
-  }
+    [client],
+  )
+  return { place, setPlace }
 }

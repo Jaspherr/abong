@@ -34,15 +34,22 @@ interface Keys {
 declare global {
   interface Window {
     keys: Keys
-    frames3D: { pause: () => void; goOn: () => void }
+    frames3D: { pause: () => void; goOn: () => void; perSecond: (count: number) => void }
   }
 }
 
-/** Lets a test stop time for the keys, so it can reach for one that's moving, however slow the computer is. Runs before anything else. */
+/** Lets a test stop time for the keys, so it can reach for one that's moving, however slow the computer is, or slow the screen down. Runs before anything else. */
 function pausable() {
   const request = window.requestAnimationFrame.bind(window)
   let waiting: FrameRequestCallback[] | null = null
-  window.requestAnimationFrame = (callback) => request((time) => (waiting ? waiting.push(callback) : callback(time)))
+  let [between, last] = [0, 0]
+  const frame = (callback: FrameRequestCallback) => (time: number) => {
+    if (waiting) return waiting.push(callback)
+    if (time !== last && time - last < between) return request(frame(callback))
+    last = time
+    callback(time)
+  }
+  window.requestAnimationFrame = (callback) => request(frame(callback))
   window.frames3D = {
     pause: () => (waiting ??= []),
     goOn: () => {
@@ -50,6 +57,7 @@ function pausable() {
       waiting = null
       for (const callback of callbacks) window.requestAnimationFrame(callback)
     },
+    perSecond: (count) => (between = 1000 / count),
   }
 }
 
@@ -188,6 +196,7 @@ function watchKeys() {
 async function watch(page: Page) {
   await page.addInitScript(watchThree)
   await page.addInitScript(watchKeys)
+  await page.addInitScript(pausable)
 }
 /** Opens the page and waits until the keys can be picked up and the parts further down are built, which use the same light. */
 async function open(page: Page) {
@@ -217,9 +226,12 @@ async function pointAt(page: Page, name: Spot) {
   await page.mouse.move(...at)
   return at
 }
+/** Time stands still in between: a test needs longer than a hand to press where it's pointing. */
 async function pickUp(page: Page, name: Spot) {
+  await page.evaluate(() => window.frames3D.pause())
   const at = await pointAt(page, name)
   await page.mouse.down()
+  await page.evaluate(() => window.frames3D.goOn())
   return at
 }
 /** Picks them up and takes them somewhere over the headline. */
@@ -314,10 +326,20 @@ test.describe("with a mouse", () => {
     expect(Date.now() - started).toBeLessThan(2600)
   })
 
+  test("a slow screen shows fewer pictures, not a slower movement", async ({ page }) => {
+    await open(page)
+    await page.evaluate(() => window.frames3D.perSecond(12))
+    await carryOff(page)
+    await page.waitForTimeout(300)
+    await page.mouse.up()
+    const started = Date.now()
+    await home(page)
+    expect(Date.now() - started).toBeLessThan(2600)
+  })
+
   test("letting go over a button never presses it, and everything beside the keys still works", async ({ page }) => {
     // Picks the keys up twice and waits for them to come home.
     test.slow()
-    await page.addInitScript(pausable)
     await open(page)
     const view = page.getByRole("button", { name: /^View \d+ matching places$/ })
     const more = page.getByRole("button", { name: "One more person" })
@@ -645,6 +667,8 @@ test("leaving the page frees everything, and coming back starts again", async ({
   await open(page)
   await page.getByRole("link", { name: "Sign in" }).first().click()
   await page.waitForURL(/login/)
+  // The address changes a moment before the page does.
+  await expect(page.locator(".l-page")).toHaveCount(0)
   expect(await page.evaluate(() => window.keys.memory())).toEqual({ geometries: 0, textures: 0, lost: true })
   await page.goBack()
   await ready(page)
@@ -659,6 +683,30 @@ test("the keys are only decoration for a screen reader and the keyboard", async 
 })
 
 test.describe("nothing is ever cut off", () => {
+  for (const name of ["hero-keys-still", "hero-keys-still-phone"])
+    test(`in the picture ${name}`, async ({ page }) => {
+      await page.goto("/help")
+      const edges = await page.evaluate(async (src) => {
+        const image = Object.assign(new Image(), { src })
+        await image.decode()
+        const { width, height } = Object.assign(image, { width: image.naturalWidth, height: image.naturalHeight })
+        const context = Object.assign(document.createElement("canvas"), { width, height }).getContext("2d")!
+        context.drawImage(image, 0, 0)
+        const { data } = context.getImageData(0, 0, width, height)
+        const strongest = (length: number, at: (i: number) => [x: number, y: number]) =>
+          Math.max(...Array.from({ length }, (_, i) => at(i)).map(([x, y]) => data[(y * width + x) * 4 + 3]))
+        const columns = Array.from({ length: width }, (_, x) => strongest(height, (y) => [x, y]))
+        const rows = Array.from({ length: height }, (_, y) => strongest(width, (x) => [x, y]))
+        // From each side: the first line with anything in it, and how much there is.
+        const first = (lines: number[]) => lines.find((alpha) => alpha > 0)
+        return { left: first(columns), right: first(columns.toReversed()), top: first(rows), bottom: first(rows.toReversed()), empty: [columns[0], columns.at(-1), rows[0], rows.at(-1)] }
+      }, `/landing/${name}.webp`)
+      expect(edges.empty).toEqual([0, 0, 0, 0])
+      // The shadow lies on the right and at the bottom. It's soft, so its last line is faint. Cut off, it would be as dark as the rest.
+      expect(edges.right).toBeLessThan(8)
+      expect(edges.bottom).toBeLessThan(8)
+    })
+
   const SIZES = [
     [320, 568],
     [390, 844],

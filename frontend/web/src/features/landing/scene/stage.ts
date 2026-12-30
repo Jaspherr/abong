@@ -119,19 +119,19 @@ export function createStage({ canvas: surface, context }: Surface, { still, onLo
   /** What paper models are made of. */
   const paper = new Set<MeshStandardMaterial>()
   scene.environmentIntensity = 0.92
-  const light = () => {
+  const light = async () => {
     studio?.dispose()
-    studio = photoStudio(renderer)
+    studio = await photoStudio(renderer)
     scene.environment = studio.texture
-    if (!whiteRoom) return
-    whiteRoom.dispose()
-    whiteRoom = photoStudio(renderer, WHITE_ROOM)
+  }
+  const lightPaper = async () => {
+    whiteRoom?.dispose()
+    whiteRoom = await photoStudio(renderer, WHITE_ROOM)
     for (const material of paper) material.envMap = whiteRoom.texture
   }
   /** Lights a material by a plain white room instead of the yellow page. */
   const inWhiteRoom = <T extends MeshStandardMaterial>(material: T, strength: number) => {
-    whiteRoom ??= photoStudio(renderer, WHITE_ROOM)
-    material.envMap = whiteRoom.texture
+    material.envMap = whiteRoom?.texture ?? null
     material.envMapIntensity = strength
     paper.add(material)
     material.addEventListener("dispose", () => paper.delete(material))
@@ -251,7 +251,8 @@ export function createStage({ canvas: surface, context }: Surface, { still, onLo
   function loop(now: number) {
     frame = 0
     if (paused || lost) return
-    const seconds = min(0.034, (now - last) / 1000 || 0.016)
+    // After a longer wait it goes on from where it was, instead of jumping ahead.
+    const seconds = min(0.1, (now - last) / 1000 || 0.016)
     last = now
     const moved = window.scrollY - scrolledTo
     scrolledTo = window.scrollY
@@ -312,9 +313,11 @@ export function createStage({ canvas: surface, context }: Surface, { still, onLo
   )
   surface.addEventListener(
     "webglcontextrestored",
-    () => {
+    async () => {
+      await light()
+      if (whiteRoom) await lightPaper()
+      if (signal.aborted || context.isContextLost()) return
       lost = false
-      light()
       onRestored()
       refresh()
     },
@@ -344,6 +347,8 @@ export function createStage({ canvas: surface, context }: Surface, { still, onLo
     },
     /** Sets up everything the metal reflects. Needed once, before the first picture. */
     light,
+    /** The same for paper models, before the first of them is made. */
+    lightPaper,
     /** Gets the surfaces of everything, or of one model, ready in the background, so its first picture doesn't hold up the page. */
     prepare: (model?: Object3D) => {
       if (model) model.visible = true

@@ -3,19 +3,7 @@ import { slotCounts } from "./availability"
 import { distanceText, formatPeso } from "./format"
 import { WALKABLE_KM } from "./geo"
 import { costPlan } from "./move-in"
-
-/** What a renter can pay, each, and how many of them there are. */
-export interface Needs {
-  rent: number
-  cash: number
-  people: number
-}
-
-/** The top of each range means "no limit": nothing counts as over or short. */
-export const RENT_RANGE = { min: 1500, max: 15_000, step: 250 } as const
-export const CASH_RANGE = { min: 1500, max: 40_000, step: 500 } as const
-export const PEOPLE_RANGE = { min: 1, max: 8 } as const
-export const DEFAULT_NEEDS: Needs = { rent: 3000, cash: 6000, people: 1 }
+import { CASH_RANGE, RENT_RANGE, type Needs } from "./needs"
 
 export type FitSort = "fit" | "rent" | "cash" | "near" | "confirmed"
 
@@ -36,7 +24,7 @@ export type FitListing = Pick<
 
 type About = "open" | "room" | "rent" | "cash" | "school"
 
-export interface FitNote {
+interface FitNote {
   about: About
   text: string
 }

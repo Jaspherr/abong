@@ -39,7 +39,7 @@ const createPaints = (stage: Stage) => ({
 })
 type Paint = keyof ReturnType<typeof createPaints>
 
-export interface Kit {
+interface Kit {
   shapes: ReturnType<typeof createShapes>
   paints: ReturnType<typeof createPaints>
 }

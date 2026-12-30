@@ -1,7 +1,7 @@
 import { BoxGeometry, Group, type Material, Mesh, MeshStandardMaterial, Object3D, PlaneGeometry, ShadowMaterial } from "three"
 import type { HouseRoom } from "../scene-board"
 import { INK, YELLOW } from "./materials"
-import { abs, ceil, clamp, floor, max, PI } from "./maths"
+import { abs, ceil, clamp, floor, inSteps, max, PI } from "./maths"
 import type { Stage } from "./stage"
 
 /* A place cut open, built only from what its listing says: its rooms, its beds, and which of them are free. */
@@ -231,10 +231,11 @@ export function createHouse(stage: Stage, rooms: HouseRoom[], narrow: boolean) {
       built.forEach((room, index) => {
         const to = index === chosen ? 1 : 0
         if (still) room.out = to
-        else {
-          room.speed += ((to - room.out) * 130 - room.speed * 17) * seconds
-          room.out += room.speed * seconds
-        }
+        else
+          inSteps(seconds, (each) => {
+            room.speed += ((to - room.out) * 130 - room.speed * 17) * each
+            room.out += room.speed * each
+          })
         room.group.position.z = room.out * 0.85
         movement += abs(room.speed) + abs(to - room.out)
       })

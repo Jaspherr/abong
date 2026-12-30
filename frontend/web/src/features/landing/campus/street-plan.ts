@@ -37,7 +37,7 @@ const line = (points: number[]) => {
   return path
 }
 
-export interface DrawnStreets {
+interface DrawnStreets {
   buildings: string
   /** Side streets, then bigger roads. */
   roads: Array<{ size: number; path: string }>

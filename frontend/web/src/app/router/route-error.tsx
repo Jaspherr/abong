@@ -1,4 +1,6 @@
+import { useLayoutEffect } from "react"
 import { Link, isRouteErrorResponse, useRouteError } from "react-router"
+import { endLandingStart } from "@/app/layouts/landing-start"
 import { LogoMark } from "@/components/common/logo"
 import { Button } from "@/components/ui/button"
 
@@ -7,6 +9,8 @@ export function RouteError() {
   const error = useRouteError()
   const chunkFailed = error instanceof Error && /dynamically imported module|Importing a module script/i.test(error.message)
   const status = isRouteErrorResponse(error) ? error.status : null
+  // It would cover this message.
+  useLayoutEffect(() => void endLandingStart(), [])
 
   return (
     <div className="grid min-h-svh place-items-center bg-background px-6">

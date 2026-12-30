@@ -95,7 +95,7 @@ export class SceneBoard {
 /** "on" once every part is there, and "off" where 3D can't be drawn: every section then shows its flat version. */
 export type SceneStatus = "starting" | "on" | "off"
 
-export interface SceneLink {
+interface SceneLink {
   board: SceneBoard
   status: SceneStatus
   setStatus: (status: SceneStatus) => void

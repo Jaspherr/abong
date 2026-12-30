@@ -29,10 +29,11 @@ export function deviceStore<T>(key: string, empty: T, isValid: (value: unknown) 
   const set = (next: T) => {
     value = next
     try {
-      raw = JSON.stringify(next)
-      localStorage.setItem(key, raw)
+      const text = JSON.stringify(next)
+      localStorage.setItem(key, text)
+      raw = text
     } catch {
-      // Kept in memory above.
+      // Storage is full or blocked. `raw` still says what it holds, so the value above lasts for this page load.
     }
     for (const listener of listeners) listener()
   }

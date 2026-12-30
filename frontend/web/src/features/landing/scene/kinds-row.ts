@@ -1,7 +1,7 @@
 import { Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, OrthographicCamera, PlaneGeometry, ShadowMaterial, Vector3 } from "three"
 import type { SceneBoard, Spots } from "../scene-board"
 import { YELLOW } from "./materials"
-import { abs, clamp, cos, max, min, PI, sin } from "./maths"
+import { abs, clamp, cos, inSteps, max, min, PI, sin } from "./maths"
 import { inWindow, pictureOf } from "./picture"
 import { createBuilding, createKit, KINDS, type SmallBuilding } from "./small-buildings"
 import type { Light, Stage } from "./stage"
@@ -28,8 +28,10 @@ function move(value: Spring, seconds: number, still: boolean) {
     value.at = value.to
     return 0
   }
-  value.speed += ((value.to - value.at) * value.stiffness - value.speed * value.damping) * seconds
-  value.at += value.speed * seconds
+  inSteps(seconds, (each) => {
+    value.speed += ((value.to - value.at) * value.stiffness - value.speed * value.damping) * each
+    value.at += value.speed * each
+  })
   return abs(value.speed) + abs(value.to - value.at)
 }
 

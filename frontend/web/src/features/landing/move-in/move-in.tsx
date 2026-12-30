@@ -1,9 +1,10 @@
-import { useRef, type KeyboardEvent, type PointerEvent, type RefObject } from "react"
+import { memo, useRef, type KeyboardEvent, type PointerEvent, type RefObject } from "react"
 import { Link } from "react-router"
 import { PATHS } from "@/constants/app"
-import { CASH_RANGE, type Fit } from "@/lib/fit"
+import type { Fit } from "@/lib/fit"
+import { CASH_RANGE } from "@/lib/needs"
 import { KeyEdge } from "../key-edge"
-import { useAnswers, useResults } from "../needs-context"
+import { useNumbers, useResults } from "../needs-context"
 import { Peso } from "../peso"
 import { useHas3D, useSpot } from "../scene-board"
 import "./move-in.css"
@@ -20,7 +21,7 @@ function CashLine({ scale, chart }: { /** The amount at the right edge of the ch
   const line = useRef<HTMLDivElement>(null)
   const amount = useRef<HTMLSpanElement>(null)
   useSpot("cash", () => (has3D && chart.current && line.current && amount.current ? { chart: chart.current, line: line.current, amount: amount.current } : null))
-  const { needs, changeNeeds } = useAnswers()
+  const { needs, changeNeeds } = useNumbers()
   const { cash } = needs
   const noLimit = cash >= CASH_RANGE.max
 
@@ -68,13 +69,12 @@ function CashLine({ scale, chart }: { /** The amount at the right edge of the ch
   )
 }
 
-function Row({ fit, cash, scale }: { fit: Fit; cash: number; scale: number }) {
+const Row = memo(function Row({ fit, enough, scale }: { fit: Fit; enough: boolean; scale: number }) {
   const { listing, moveIn } = fit
   const { advanceMonths, depositMonths } = listing.terms
   const months = advanceMonths + depositMonths
   const total = (moveIn / scale) * 100
   const advance = months ? (total * advanceMonths) / months : 0
-  const enough = moveIn <= cash || cash >= CASH_RANGE.max
   return (
     <li data-enough={enough}>
       <Link to={PATHS.listing(listing.id)}>
@@ -90,11 +90,11 @@ function Row({ fit, cash, scale }: { fit: Fit; cash: number; scale: number }) {
       </span>
     </li>
   )
-}
+})
 
 /** What each open place asks for before the first night, against the cash the renter has. */
 export function MoveIn() {
-  const { needs } = useAnswers()
+  const { cash } = useNumbers().needs
   const { fitting, rest, status } = useResults()
   const chart = useRef<HTMLDivElement>(null)
   const rows = [...fitting, ...rest]
@@ -120,7 +120,7 @@ export function MoveIn() {
           <div ref={chart} className="l-cost">
             <ol>
               {rows.map((fit) => (
-                <Row key={fit.listing.id} fit={fit} cash={needs.cash} scale={scale} />
+                <Row key={fit.listing.id} fit={fit} enough={fit.moveIn <= cash || cash >= CASH_RANGE.max} scale={scale} />
               ))}
             </ol>
             <CashLine scale={scale} chart={chart} />

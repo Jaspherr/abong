@@ -17,7 +17,7 @@ import { createStreetsView } from "./streets-view"
 import type { Surface } from "./surface"
 import { createTraveller, type Stop } from "./travelling-key"
 
-export interface LandingSceneOptions extends HeroParts {
+interface LandingSceneOptions extends HeroParts {
   /** What it's all drawn on. It's closed when the page is left. */
   surface: Surface
   /** Where the sections put what they want drawn. */
@@ -112,6 +112,7 @@ export async function startLandingScene(options: LandingSceneOptions): Promise<L
     /* ---------- further down, as each part gets ready ---------- */
     const lock = createBestFitLock(stage, board)
     const cash = createCashKey(stage, board)
+    await step(stage.lightPaper)
     const inside = await step(() => createInsideView(stage, board, models))
     let streets: ReturnType<typeof createStreetsView> | null = null
     let kinds: Awaited<ReturnType<typeof createKindsRow>> | null = null

@@ -14,6 +14,7 @@ import {
   Texture,
   Vector3,
   type WebGLRenderer,
+  type WebGLRenderTarget,
 } from "three"
 import { abs } from "./maths"
 
@@ -21,8 +22,24 @@ import { abs } from "./maths"
 export const YELLOW = "#ffcf24"
 export const INK = "#14161f"
 
+/** What the generator is told to draw is only made ready, in the background. */
+async function rehearse(renderer: WebGLRenderer, generate: (generator: PMREMGenerator) => WebGLRenderTarget) {
+  const ready = new Map<unknown, Promise<unknown>>()
+  const render: WebGLRenderer["render"] = (scene, camera) => {
+    const what = scene instanceof Mesh ? scene.material : scene
+    if (!ready.has(what)) ready.set(what, renderer.compileAsync(scene, camera))
+  }
+  const generator = new PMREMGenerator(Object.create(renderer, { render: { value: render } }))
+  const target = generate(generator)
+  await Promise.all(ready.values())
+  return () => {
+    target.dispose()
+    generator.dispose()
+  }
+}
+
 /** The light: a small photo studio, with the page's own yellow bouncing up from below, or another colour. */
-export function photoStudio(renderer: WebGLRenderer, bounce = YELLOW) {
+export async function photoStudio(renderer: WebGLRenderer, bounce = YELLOW) {
   const studio = new Scene()
   studio.background = new Color("#a9adb6")
   const card = (colour: string, strength: number, x: number, y: number, z: number, width: number, height: number) => {
@@ -40,9 +57,12 @@ export function photoStudio(renderer: WebGLRenderer, bounce = YELLOW) {
   card(bounce, 0.9, 0, -5.8, 1, 13, 7)
   card(bounce, 0.6, -2.4, -4.4, 5.6, 4, 2)
   card("#ffffff", 2.6, -1.6, 0.9, 8, 3.4, 1.7)
+  const generate = (generator: PMREMGenerator) => generator.fromScene(studio, 0.012)
+  const forget = await rehearse(renderer, generate)
   const generator = new PMREMGenerator(renderer)
-  const target = generator.fromScene(studio, 0.012)
+  const target = generate(generator)
   generator.dispose()
+  forget()
   disposeTree(studio)
   return target
 }

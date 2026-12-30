@@ -1,5 +1,5 @@
 import type { SceneBoard } from "../scene-board"
-import { abs, clamp, max, sin } from "./maths"
+import { abs, clamp, inSteps, max, sin } from "./maths"
 import type { Stage } from "./stage"
 import { type Pose, turned } from "./travelling-key"
 
@@ -39,8 +39,10 @@ export function createCashKey(stage: Stage, board: SceneBoard) {
       const jolt = clamp((now - lineSpeed) / 52, -60, 60)
       lineSpeed = now
       lineAt = line.left
-      speed += (-46 * sin(sway) - 2.6 * speed - jolt * 0.9 + clamp(stage.scrollSpeed() * 0.02, -1, 1)) * seconds
-      sway = clamp(sway + speed * seconds, -1.2, 1.2)
+      inSteps(seconds, (each) => {
+        speed += (-46 * sin(sway) - 2.6 * speed - jolt * 0.9 + clamp(stage.scrollSpeed() * 0.02, -1, 1)) * each
+        sway = clamp(sway + speed * each, -1.2, 1.2)
+      })
       if (abs(speed) + abs(sway) >= 0.003) return true
       sway = speed = 0
       return false

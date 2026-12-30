@@ -87,13 +87,14 @@ Only for `/`. Its code is in `features/landing/`, with its layout in `app/layout
 | `--l-ink` | `#14161f` | Text, buttons, the landlords' section |
 | `--l-ground` | yellow, 3% in `#f7f6f4` | Page background |
 | `--l-over` | `#b8321c` | Over budget (`--l-ink-over` on ink) |
-| `--l-focus` | `#2b55e0` | Focus ring, because yellow and ink are both taken |
+| `--l-focus` | `#2b55e0` | Focus ring, because yellow and ink are both taken. On the ink section it's yellow |
 
 These rules differ from the rest of the app:
 
 - **Yellow isn't only for open slots.** It's the ground of the first screen and the footer. Everywhere else in the app, gold still means open.
 - **Fonts:** Funnel Display for headings and prices, Funnel Sans for text. Both are self-hosted and load only with this page.
 - **Sizes:** `l-*` classes set their own sizes, which grow with the window up to 2080px of content. 12px is still the smallest.
+- **The entrance** has two versions with the same timing. Opened from an address bar or a link, the headline and the keys can be seen from the first moment and only move into place, so a slow phone never shows an empty page (`data-entrance="early"`). Reached from another page of the app, they also fade in (`"true"`).
 - **Motion:** one entrance per visit, sections that follow the scroll, and cards that move to their new place when an answer changes. Movement tied to the scroll works out its position from where things are, never from how far the page has moved, so jumps, resizing and Back land right (`motion/use-scroll-effect.ts`). Scrolling itself is never taken over.
 - **Nothing being read moves.** When an answer re-sorts the places, `HoldPlace` keeps the section on screen still. The browser's own scroll anchoring is off here, because it can't follow moving cards.
 - **Reduced motion:** no entrance and no transitions, and the keys lie still. Every section shows its finished state, and none is taller than its content.
@@ -113,7 +114,7 @@ The keys are drawn in 3D and can be picked up and carried anywhere on the first 
 - **Never cut off.** Only the area around the keys is drawn, and it's worked out from the models. A new piece on the ring needs an outline in `outlines.ts`, or it can't be picked up.
 - **A control always wins**, unless the keys are in front of it. Letting go over a button never presses it.
 - **With less motion** they follow the hand without swinging and fade back into place.
-- **The still pictures** (`public/landing/hero-keys-still.webp`, and `-phone` up to 860px) show until the 3D is ready, and stay where it can't be drawn. They're pictures of the live keys at rest, placed by the same numbers (`.l-keys img` in `landing.css`). If the pose, light or metal changes, make them again: with reduced motion on, take the area from 0.72 left of the ring and 0.42 above it, 3.42 wide and 2.78 high, in key units.
+- **The still pictures** (`public/landing/hero-keys-still.webp`, and `-phone` up to 860px) show until the 3D is ready, and stay where it can't be drawn. They're pictures of the live keys at rest, placed by the same numbers (`.l-keys img` in `landing.css`). If the pose, light or metal changes, make them again: with reduced motion on, take the area from 0.72 left of the ring and 0.42 above it, 3.42 wide (3.52 for phones, where the shadow reaches further) and 2.78 high, in key units. Leave room around the keys in the window you take them in, because its edge cuts the shadow too.
 
 ### The key's way down the page
 

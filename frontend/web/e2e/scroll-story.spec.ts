@@ -14,6 +14,8 @@ interface Look {
   heroKey: boolean | null
   /** Where the travelling key hangs, when it shows. */
   travelling: [x: number, y: number] | null
+  /** How far the renter's key on its bed is above or below its place just now, in pixels. */
+  bob: number | null
   lock: boolean
   house: { turn: number; roof: number; key: boolean } | null
   streets: { tilt: number; turn: number; key: boolean; words: number[] } | null
@@ -44,6 +46,12 @@ function watchStory() {
     return bottom > room && top < innerHeight - room
   }
   const place = (object: Object3D) => project(object.getWorldPosition(object.position.clone()))
+  const bob = () => {
+    if (!onScreen(document.querySelector(".l-cut-open .l-model"), 40)) return null
+    const { parent, position } = named("renter's key on its bed")
+    const y = (at: typeof position) => project(parent!.localToWorld(at))[1]
+    return y(position.clone()) - y(position.clone().setY(0))
+  }
   const landlords = () => named("landlord keys")
   const inRing = () => {
     const pieces: Object3D[] = []
@@ -61,6 +69,7 @@ function watchStory() {
       return {
         heroKey: onScreen(document.querySelector(".l-keys")) ? named("steel").visible : null,
         travelling: travelling.style.visibility === "visible" ? project(named("travelling key").position) : null,
+        bob: bob(),
         lock: document.querySelector(".l-lock")!.hasAttribute("data-shown"),
         house: onScreen(document.querySelector(".l-cut-open .l-model"), 40)
           ? { turn: named("inside").rotation.y, roof: named("roof").position.y, key: named("renter's key on its bed").visible }
@@ -168,14 +177,20 @@ function flat(value: unknown, name = "", into = new Map<string, unknown>()) {
 }
 /**
  * How far apart two values can be and still look the same. Angles count for more than pixels: a hundredth
- * of one can be seen. Near the house, the travelling key sways a little with the keys on the beds.
+ * of one can be seen. The travelling key swings a little where it has just arrived. Near the house that's
+ * known more exactly (see below), apart from the moment it takes to follow.
  */
-const room = (name: string) => (/turn|tilt|roof/.test(name) ? 0.01 : name.startsWith("travelling") ? 7 : 2)
-const differences = (a: Look, b: Look, share = 1) => {
+const room = (name: string, nearHouse: boolean) => (/turn|tilt|roof/.test(name) ? 0.01 : !name.startsWith("travelling") ? 2 : nearHouse ? 4 : 7)
+const differences = ({ bob: before, ...a }: Look, { bob: after, ...b }: Look, share = 1) => {
   const [first, second] = [flat(a), flat(b)]
+  // Near the house it leaves from a bed, where the keys bob up and down. It may have moved as far as they have, and no further.
+  const nearHouse = before !== null && after !== null
+  const bobbed = nearHouse ? after - before : 0
+  const [up, down] = [Math.min(0, bobbed), Math.max(0, bobbed)]
+  const apart = (name: string, by: number) => (name === "travelling.1" ? Math.max(0, up - by, by - down) : Math.abs(by))
   return [...new Set([...first.keys(), ...second.keys()])].flatMap((name) => {
     const [x, y] = [first.get(name), second.get(name)]
-    const same = typeof x === "number" && typeof y === "number" ? Math.abs(x - y) < room(name) * share : x === y
+    const same = typeof x === "number" && typeof y === "number" ? apart(name, y - x) < room(name, nearHouse) * share : x === y
     return same ? [] : [`${name}: ${x} and ${y}`]
   })
 }

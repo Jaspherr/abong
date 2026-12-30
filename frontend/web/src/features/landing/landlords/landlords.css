@@ -177,7 +177,7 @@
     background: #fff;
   }
   .l-own :is(.l-range, .l-step, .l-button):focus-visible {
-    outline: 3px solid #fff;
+    outline: 2px solid var(--l-yellow);
     outline-offset: 3px;
   }
 
@@ -498,6 +498,9 @@
     }
   }
   @media (max-width: 560px) {
+    .l-own .l-own-title {
+      white-space: normal;
+    }
     [data-3d="true"] .l-door {
       grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
     }

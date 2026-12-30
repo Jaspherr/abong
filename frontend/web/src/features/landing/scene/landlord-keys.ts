@@ -2,7 +2,7 @@ import { Group, type Object3D, Vector3 } from "three"
 import { HOOK_DEPTH } from "./hardware"
 import { createSplitRing, RING_RADIUS } from "./keyring"
 import type { Materials } from "./materials"
-import { abs, asin, clamp, cos, lerp, max, min, PI, sign, sin, smooth } from "./maths"
+import { abs, asin, ceil, clamp, cos, lerp, max, min, PI, sign, sin, smooth } from "./maths"
 
 /*
  * How the landlord's ring, its tag and its keys hang and swing. Lengths are in key units and the hook
@@ -56,7 +56,7 @@ export interface Pull {
 export const NO_PULL: Pull = { x: 0, z: 0, spin: 0, down: { side: 0, lean: 0 } }
 
 /** The same "random" swings every time. */
-export function createChance() {
+function createChance() {
   let seed = 7
   /** From -1 to 1. */
   return () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1
@@ -189,7 +189,7 @@ export function createLandlordKeys(materials: Materials, tag: Object3D) {
     /** One frame of swinging. `landed`: the ring is on its hook, in front of the wall. Gives back how much swing is left. */
     step: (seconds: number, pull: Pull, landed: boolean, hand: Hand | null) => {
       const hanging = pieces.filter(({ hop }) => !hop).toSorted((a, b) => a.rest.side - b.rest.side)
-      const steps = 4
+      const steps = max(4, ceil(seconds / 0.0085))
       const each = seconds / steps
       const speeds = [swing.sideSpeed, ...hanging.map(({ sideSpeed }) => sideSpeed)]
       for (let step = 0; step < steps; step++) {

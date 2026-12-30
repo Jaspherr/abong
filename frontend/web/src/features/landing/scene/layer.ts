@@ -1,8 +1,6 @@
 import { ceil, clamp, floor, round } from "./maths"
 import type { Box, Stage, View } from "./stage"
 
-export type Layer = ReturnType<typeof createLayer>
-
 /**
  * A see-through canvas over the whole hero. Only the part around the keys is drawn, and it's copied in
  * at exactly the right pixel, so there is no edge for the keys to be cut by.

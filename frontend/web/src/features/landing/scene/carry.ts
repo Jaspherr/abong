@@ -1,7 +1,7 @@
 import { type Group, Matrix4, Vector3 } from "three"
 import type { KeySet, Piece } from "./keyring"
 import { createLayer } from "./layer"
-import { abs, ceil, clamp, closing, cos, hypot, lerp, max, min, sin, smooth } from "./maths"
+import { abs, ceil, clamp, closing, cos, hypot, inSteps, lerp, max, min, sin, smooth } from "./maths"
 import { DISTANCE_TO, enclosingPoints, type PieceName, UNCUT } from "./outlines"
 import { type Box, type Stage, SUN } from "./stage"
 import { createSwing, type Grip, gripOn } from "./swing"
@@ -346,8 +346,10 @@ export function createCarry(stage: Stage, { set, root, shadowCanvas, keysCanvas,
       const distance = hypot(away.x, away.y) / unit
       const liftTo = hold || carriesOn > 0 ? 1 : clamp(distance / 1.1)
       const quickness = hold ? 15 : 9
-      liftSpeed += ((liftTo - lift) * quickness * quickness - 2 * 0.95 * quickness * liftSpeed) * seconds
-      lift += liftSpeed * seconds
+      inSteps(seconds, (each) => {
+        liftSpeed += ((liftTo - lift) * quickness * quickness - 2 * 0.95 * quickness * liftSpeed) * each
+        lift += liftSpeed * each
+      })
       if (lift < 0) {
         lift = 0
         liftSpeed = max(0, liftSpeed)

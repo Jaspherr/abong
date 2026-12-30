@@ -17,7 +17,7 @@ import {
 } from "three"
 import { drawnTexture, type Materials, pillow, solid } from "./materials"
 import { arch } from "./renter-key"
-import { clamp, cos, PI, sin } from "./maths"
+import { ceil, clamp, cos, max, PI, sin } from "./maths"
 
 const extrude = (shape: Shape, depth: number, bevelSize: number, bevelThickness: number, bevelSegments: number, curveSegments: number) => {
   const options: ExtrudeGeometryOptions = { depth, bevelEnabled: true, bevelSize, bevelThickness, bevelSegments, curveSegments }
@@ -230,8 +230,9 @@ export class KeySet<Name extends string> {
   /** One frame of hanging on a peg, with the page pulling at it. */
   hang(seconds: number, pullX: number, pullY: number) {
     this.seconds += seconds
-    const each = seconds / 2
-    for (let step = 0; step < 2; step++) {
+    const steps = max(2, ceil(seconds / 0.017))
+    const each = seconds / steps
+    for (let step = 0; step < steps; step++) {
       this.swaySpeed += (-this.stiffness * 0.8 * this.sway - 2.6 * this.swaySpeed + pullX * 0.6) * each
       this.sway += this.swaySpeed * each
       for (const { turn, speed, rest, mass, at, depth } of this.pieces) {

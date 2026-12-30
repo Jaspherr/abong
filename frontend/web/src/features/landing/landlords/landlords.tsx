@@ -2,8 +2,8 @@ import { useCallback, useRef, useState, type FocusEvent } from "react"
 import { Link } from "react-router"
 import { PATHS } from "@/constants/app"
 import { useAuth } from "@/features/auth/auth-context"
-import { RENT_RANGE } from "@/lib/fit"
-import { useAnswers } from "../needs-context"
+import { RENT_RANGE } from "@/lib/needs"
+import { useNumbers } from "../needs-context"
 import { Peso } from "../peso"
 import { useHas3D, useSpot } from "../scene-board"
 import { Stepper } from "../stepper"
@@ -26,7 +26,7 @@ function useListPath() {
 
 /** Lets a landlord try a rent and see what a renter with these answers would see. */
 export function Landlords() {
-  const { needs } = useAnswers()
+  const { needs } = useNumbers()
   const theirs = needs.rent
   const [rent, setRent] = useState(2500)
   const [beds, setBeds] = useState(3)
