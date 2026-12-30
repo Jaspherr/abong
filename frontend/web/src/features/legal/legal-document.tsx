@@ -13,7 +13,7 @@ export function LegalDocument({ title, intro, sections }: { title: string; intro
       <p className="mt-5 flex items-start gap-3 rounded-xl border border-border bg-muted p-4 text-meta">
         <FileWarning className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <span>
-          <strong className="font-semibold">Draft demo text.</strong> Abong is a demonstration with fictional listings and people. This page
+          <strong className="font-semibold">Draft demo text.</strong> Kasya is a demonstration with fictional listings and people. This page
           is a placeholder, not a legal agreement, and needs a lawyer's review before any real launch.
         </span>
       </p>

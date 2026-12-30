@@ -2,7 +2,7 @@
  * Makes the smaller copies of the sample photos in public/photos, so phones and thumbnails
  * don't download the full size. Run it after adding or replacing a photo:
  *
- *   npm run photos -w @abong/web
+ *   npm run photos -w @kasya/web
  */
 import { mkdir, readdir } from "node:fs/promises"
 import path from "node:path"

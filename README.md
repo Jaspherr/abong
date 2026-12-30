@@ -1,10 +1,10 @@
-# Abong
+# Kasya
 
-Abong is a long-term rental marketplace for Pangasinan, Philippines. *Abong* is the Pangasinan word for "house".
+Kasya is a long-term rental marketplace for Pangasinan, Philippines. *Kasya* is Filipino for "it fits".
 
 It helps students, young workers and families find a place to live near their school or work, from bedspaces and boarding house rooms to apartments and family homes. Stays are monthly, per semester or yearly, not short-term travel.
 
-Renters can see the full cost before moving in, including rent, advance, deposit and an estimated move-in total. They can ask landlords questions and request a viewing without paying anything upfront. Abong never handles money: payments happen directly between renter and landlord, after the renter has seen the place.
+Renters can see the full cost before moving in, including rent, advance, deposit and an estimated move-in total. They can ask landlords questions and request a viewing without paying anything upfront. Kasya never handles money: payments happen directly between renter and landlord, after the renter has seen the place.
 
 Landlords can list their properties and units, answer inquiries, schedule viewings and get verified. Admins moderate listings, review verifications and handle reports.
 

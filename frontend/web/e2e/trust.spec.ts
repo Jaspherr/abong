@@ -13,7 +13,7 @@ async function signInAs(page: Page, role: "renter" | "landlord" | "admin") {
 
 /** Lets the demo save itself, as any visit does, then comes back some days later. */
 async function returnAfter(page: Page, days: number) {
-  await page.waitForFunction(() => Object.keys(localStorage).some((key) => key.startsWith("abong:demo-db")))
+  await page.waitForFunction(() => Object.keys(localStorage).some((key) => key.startsWith("kasya:demo-db")))
   await page.clock.install({ time: Date.now() + days * DAY })
 }
 
@@ -160,10 +160,10 @@ test.describe("A-03 availability freshness", () => {
 
   test("the section is left out when nothing qualifies", async ({ page }) => {
     await page.goto("/")
-    await page.waitForFunction(() => Object.keys(localStorage).some((key) => key.startsWith("abong:demo-db")))
+    await page.waitForFunction(() => Object.keys(localStorage).some((key) => key.startsWith("kasya:demo-db")))
     // Runs before the app does: the page being left saves its own copy on the way out.
     await page.addInitScript(() => {
-      const key = Object.keys(localStorage).find((k) => k.startsWith("abong:demo-db"))!
+      const key = Object.keys(localStorage).find((k) => k.startsWith("kasya:demo-db"))!
       const db = JSON.parse(localStorage.getItem(key)!)
       for (const p of db.properties) p.availabilityConfirmedAt = new Date(Date.now() - 40 * 86_400_000).toISOString()
       localStorage.setItem(key, JSON.stringify(db))
@@ -230,10 +230,10 @@ test.describe("A-05 scroll position", () => {
     await expect(page.getByRole("contentinfo")).toBeAttached()
     await toBottom(page)
     await page.getByRole("contentinfo").getByRole("link", { name: "Renting safely" }).click()
-    await expect(page.getByRole("heading", { level: 1, name: "Renting safely on Abong" })).toBeVisible()
+    await expect(page.getByRole("heading", { level: 1, name: "Renting safely on Kasya" })).toBeVisible()
     expect(await y(page)).toBe(0)
 
-    await page.getByRole("banner").getByRole("link", { name: /Abong/i }).first().click()
+    await page.getByRole("banner").getByRole("link", { name: /Kasya/i }).first().click()
     await expect(page.getByRole("heading", { level: 1, name: /Find your place/ })).toBeVisible()
     await expect.poll(() => y(page)).toBe(0)
 
@@ -407,4 +407,54 @@ test("A-09 terms and privacy open from register without losing the form", async 
   }
   await expect(page.getByLabel(/^Full name/)).toHaveValue("Ana Cruz")
   await expect(page.getByRole("checkbox")).not.toBeChecked()
+})
+
+test.describe("the app's new name", () => {
+  /** Puts everything on this device back under the old name, as the app left it before December 2026. */
+  const asBeforeTheRename = (page: Page) =>
+    page.addInitScript(() => {
+      if (sessionStorage.getItem("e2e-old-name")) return
+      sessionStorage.setItem("e2e-old-name", "1")
+      for (const key of Object.keys(localStorage).filter((k) => k.startsWith("kasya:"))) {
+        localStorage.setItem(key.replace("kasya:", "abong:"), localStorage.getItem(key)!.replaceAll("carla.ops@kasya.example", "carla.ops@abong.example"))
+        localStorage.removeItem(key)
+      }
+    })
+
+  test("a returning visitor is still signed in, and keeps what they saved", async ({ page }) => {
+    await signInAs(page, "renter")
+    await page.goto("/listing/santos-boarding-house")
+    const save = page.getByRole("button", { name: /^(Save Santos Boarding House|Remove Santos Boarding House from saved)$/ }).filter({ visible: true }).first()
+    const wasSaved = (await save.getAttribute("aria-label"))!.startsWith("Remove")
+    await save.click()
+    const now = page.getByRole("button", { name: wasSaved ? "Save Santos Boarding House" : "Remove Santos Boarding House from saved" })
+    await expect(now.filter({ visible: true }).first()).toBeVisible()
+    await page.evaluate(() => localStorage.setItem("kasya:my-place", "phinma-upang"))
+    await page.waitForFunction(() => localStorage.getItem("kasya:demo-db:v4") !== null)
+
+    await asBeforeTheRename(page)
+    await page.goto("/listing/santos-boarding-house")
+    await expect(now.filter({ visible: true }).first()).toBeVisible()
+    await page.goto("/profile")
+    await expect(page).toHaveURL(/\/profile$/)
+    const keys = await page.evaluate(() => Object.keys(localStorage))
+    expect(keys.filter((key) => key.startsWith("abong:"))).toEqual([])
+    expect(await page.evaluate(() => localStorage.getItem("kasya:my-place"))).toBe("phinma-upang")
+  })
+
+  test("the admin signs in with the new address, on a new device and on one with old data", async ({ page }) => {
+    const signIn = async () => {
+      await page.goto("/login")
+      await page.getByLabel("Email").fill("carla.ops@kasya.example")
+      await page.getByLabel("Password", { exact: true }).fill("demo-password")
+      await page.getByRole("button", { name: "Sign in", exact: true }).click()
+      await expect(page).toHaveURL(/\/admin$/)
+    }
+    await signIn()
+    await page.evaluate(() => localStorage.removeItem("kasya:session"))
+    await page.goto("/")
+    await page.waitForFunction(() => localStorage.getItem("kasya:demo-db:v4") !== null)
+    await asBeforeTheRename(page)
+    await signIn()
+  })
 })

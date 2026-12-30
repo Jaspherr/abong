@@ -26,7 +26,7 @@ export const REVIEW_ASPECTS: Record<ReviewAspect, { label: string; hint: string 
 export const REVIEW_STATUS: Record<ReviewStatus, { label: string; tone: Tone; hint: string }> = {
   published: { label: "Public", tone: "success", hint: "Anyone can read it." },
   held: { label: "On hold", tone: "warning", hint: "The stay is being looked into, so the review is hidden for now." },
-  hidden: { label: "Removed", tone: "danger", hint: "Abong removed it for breaking the review rules." },
+  hidden: { label: "Removed", tone: "danger", hint: "Kasya removed it for breaking the review rules." },
   withdrawn: { label: "Deleted", tone: "neutral", hint: "You deleted this review." },
 }
 
@@ -52,5 +52,5 @@ export const REVIEW_RULES = [
   "Describe your own experience. Critical reviews are welcome when they're honest.",
   "Leave out phone numbers, addresses and other people's private details.",
   "Landlords can reply publicly but can't edit or remove your review.",
-  "Abong removes reviews only for breaking these rules, never for being negative.",
+  "Kasya removes reviews only for breaking these rules, never for being negative.",
 ]

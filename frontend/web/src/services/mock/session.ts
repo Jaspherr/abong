@@ -1,4 +1,5 @@
 import type { User } from "@/types"
+import { STORAGE_KEYS } from "../storage-keys"
 import { db } from "./db"
 import { ServiceError } from "./latency"
 
@@ -10,7 +11,7 @@ import { ServiceError } from "./latency"
  * This runs in the browser, so it is defence in depth, not security: anyone can edit
  * localStorage. See docs/backend-integration.md.
  */
-const SESSION_KEY = "abong:session"
+const SESSION_KEY = STORAGE_KEYS.session
 
 /** Kept in memory too, for browsers where storage is unavailable. */
 let current: string | null | undefined

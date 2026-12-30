@@ -201,7 +201,7 @@ export function FloodStatement({ listing }: { listing: Listing }) {
     <div className="rounded-xl border border-border p-4">
       <h3 className="text-sm font-semibold">Flooding and floor level</h3>
       <p className="mt-0.5 text-meta text-muted-foreground">
-        {stated ? "The landlord says. Abong hasn't checked this, so ask neighbours too." : "The landlord hasn't said. Ask before you decide."}
+        {stated ? "The landlord says. Kasya hasn't checked this, so ask neighbours too." : "The landlord hasn't said. Ask before you decide."}
       </p>
       <dl className="mt-3 grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
         <dt className="text-muted-foreground">Street outside</dt>
@@ -281,7 +281,7 @@ export function LandlordCard({ listing }: { listing: Listing }) {
         <PersonAvatar userId={landlord.userId} name={landlord.displayName} className="size-14 text-lg" />
         <div className="min-w-0">
           <p className="truncate font-semibold">{landlord.displayName}</p>
-          <p className="text-sm text-muted-foreground">On Abong since {formatDate(landlord.memberSince, "MMMM yyyy")}</p>
+          <p className="text-sm text-muted-foreground">On Kasya since {formatDate(landlord.memberSince, "MMMM yyyy")}</p>
         </div>
       </div>
       <div className="flex-1 space-y-4">

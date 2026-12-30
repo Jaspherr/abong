@@ -37,7 +37,7 @@ export function Logo({
           tone === "inverse" ? "text-white" : "text-ink",
         )}
       >
-        abong
+        kasya
       </span>
       {suffix && (
         <span

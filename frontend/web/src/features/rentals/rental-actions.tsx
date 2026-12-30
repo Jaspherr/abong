@@ -109,7 +109,7 @@ function DisputeDialog({ rental }: { rental: RentalWithContext }) {
         <DialogHeader>
           <DialogTitle>Report a problem with this stay</DialogTitle>
           <DialogDescription>
-            For a stay that didn't happen, or wrong dates. An Abong admin reviews it, and any review of the stay is hidden
+            For a stay that didn't happen, or wrong dates. A Kasya admin reviews it, and any review of the stay is hidden
             until then. Don't include ID numbers or contracts.
           </DialogDescription>
         </DialogHeader>
@@ -133,7 +133,7 @@ function DisputeDialog({ rental }: { rental: RentalWithContext }) {
           </Button>
           <Button type="submit" form={`${id}-form`} disabled={dispute.isPending}>
             {dispute.isPending && <Loader2 className="animate-spin" aria-hidden="true" />}
-            Send to Abong
+            Send to Kasya
           </Button>
         </DialogFooter>
       </DialogContent>

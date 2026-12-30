@@ -15,10 +15,10 @@ function statusLine(rental: RentalWithContext) {
   if (rental.phase === "pending") {
     return rental.awaitingMe ? `${other} recorded this stay. Confirm it if it's right.` : `Waiting for ${other} to confirm.`
   }
-  if (rental.phase === "disputed") return "A problem was reported with this stay. Abong is looking into it."
+  if (rental.phase === "disputed") return "A problem was reported with this stay. Kasya is looking into it."
   if (rental.status === "declined") return rental.proposedBy === rental.side ? `${other} said this stay isn't right.` : "You declined this stay."
   if (rental.status === "cancelled") return "Withdrawn before it was confirmed."
-  if (rental.status === "void") return "Abong removed this stay after a review."
+  if (rental.status === "void") return "Kasya removed this stay after a review."
   return undefined
 }
 

@@ -67,7 +67,7 @@ const adminUsers: User[] = [
   {
     id: "u-admin-1",
     name: "Carla Fernandez",
-    email: "carla.ops@abong.example",
+    email: "carla.ops@kasya.example",
     phone: "+63 917 555 0101",
     role: "admin",
     status: "active",

@@ -8,7 +8,7 @@ const SECTIONS = [
       "See the room in person, or have someone you trust visit for you.",
       "Pay advance and deposit only on move-in, after you've signed a written agreement.",
       "Ask for an official receipt for every payment.",
-      "Be wary of “reservation fees” requested before a viewing. Legitimate landlords on Abong don't need them.",
+      "Be wary of “reservation fees” requested before a viewing. Legitimate landlords on Kasya don't need them.",
     ],
   },
   {
@@ -27,7 +27,7 @@ const SECTIONS = [
     points: [
       "Use “Report listing” at the bottom of any listing page.",
       "Choose a reason and tell us what happened. Include dates and amounts if money was requested.",
-      "Reports are confidential and reviewed by the Abong team, usually within 24 hours.",
+      "Reports are confidential and reviewed by the Kasya team, usually within 24 hours.",
       "Listings under investigation can be suspended while we check.",
     ],
   },
@@ -37,7 +37,7 @@ function SafetyPage() {
   useDocumentTitle("Renting safely")
   return (
     <div className="container-page max-w-3xl py-12 sm:py-16">
-      <h1 className="type-page-title">Renting safely on Abong</h1>
+      <h1 className="type-page-title">Renting safely on Kasya</h1>
       <p className="mt-4 text-lg text-muted-foreground">
         Most rental problems start with a payment made too early. These are the habits that protect renters, and how we
         check landlords.

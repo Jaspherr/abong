@@ -1,6 +1,6 @@
 import type { Location } from "react-router"
 
-export const SCROLL_STORAGE_KEY = "abong:scroll"
+export const SCROLL_STORAGE_KEY = "kasya:scroll"
 
 /**
  * One saved position per history entry, so only Back and Forward find one. An entry the browser

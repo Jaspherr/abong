@@ -90,8 +90,8 @@ test.describe("build the house", () => {
 })
 
 test.describe("the walk home", () => {
-  const walks = (scope: Page | Locator) => scope.locator("path.abong-walk")
-  const ticks = (scope: Page | Locator) => scope.locator(".abong-walk-tick")
+  const walks = (scope: Page | Locator) => scope.locator("path.kasya-walk")
+  const ticks = (scope: Page | Locator) => scope.locator(".kasya-walk-tick")
 
   test("a listing shows the walk from the nearest school, marked every five minutes", async ({ page }) => {
     await page.goto("/search?near=phinma-upang")
@@ -103,7 +103,7 @@ test.describe("the walk home", () => {
     const { minutes, href } = cards.sort((a, b) => b.minutes - a.minutes)[0]
     expect(minutes).toBeGreaterThan(10)
 
-    await page.addInitScript(() => localStorage.setItem("abong:my-place", "phinma-upang"))
+    await page.addInitScript(() => localStorage.setItem("kasya:my-place", "phinma-upang"))
     await page.goto(href)
     const location = page.locator("#location")
     await location.scrollIntoViewIfNeeded()
@@ -120,7 +120,7 @@ test.describe("the walk home", () => {
   })
 
   test("choosing another campus moves the path and its dot together", async ({ page }) => {
-    await page.addInitScript(() => localStorage.getItem("abong:my-place") ?? localStorage.setItem("abong:my-place", "phinma-upang"))
+    await page.addInitScript(() => localStorage.getItem("kasya:my-place") ?? localStorage.setItem("kasya:my-place", "phinma-upang"))
     await page.goto("/listing/caranglaan-house")
     const location = page.locator("#location")
     await location.scrollIntoViewIfNeeded()
@@ -132,8 +132,8 @@ test.describe("the walk home", () => {
     // Pixels from the start of the path to the dot named after the campus.
     const apart = () =>
       location.evaluate((section) => {
-        const path = section.querySelector<SVGPathElement>("path.abong-walk")
-        const dot = section.querySelector('.abong-place-marker[title="LNU"]')
+        const path = section.querySelector<SVGPathElement>("path.kasya-walk")
+        const dot = section.querySelector('.kasya-place-marker[title="LNU"]')
         if (!path || !dot) return Infinity
         const start = path.getPointAtLength(0).matrixTransform(path.getScreenCTM()!)
         const box = dot.getBoundingClientRect()
@@ -141,7 +141,7 @@ test.describe("the walk home", () => {
       })
     await expect.poll(apart).toBeLessThan(3)
     // The last campus doesn't leave a dot nothing explains.
-    await expect(location.locator('.abong-place-marker[title="PHINMA UPang"]')).toHaveCount(0)
+    await expect(location.locator('.kasya-place-marker[title="PHINMA UPang"]')).toHaveCount(0)
   })
 
   for (const [why, campus] of [
@@ -149,11 +149,11 @@ test.describe("the walk home", () => {
     ["whose circle holds the campus", "phinma-upang"],
   ] as const) {
     test(`a listing ${why} has no path, and says nothing about one`, async ({ page }) => {
-      await page.addInitScript((slug) => localStorage.setItem("abong:my-place", slug), campus)
+      await page.addInitScript((slug) => localStorage.setItem("kasya:my-place", slug), campus)
       await page.goto("/listing/santos-boarding-house")
       const location = page.locator("#location")
       await location.scrollIntoViewIfNeeded()
-      await expect(location.locator("path.abong-area")).toHaveCount(1)
+      await expect(location.locator("path.kasya-area")).toHaveCount(1)
       await expect(walks(location)).toHaveCount(0)
       await expect(location.getByText(/^Dotted line/)).toHaveCount(0)
     })
@@ -161,7 +161,7 @@ test.describe("the walk home", () => {
 
   test("a school's page draws a path to every place within a walk", async ({ page }) => {
     await page.goto("/near/phinma-upang")
-    await expect(page.locator(".abong-price-marker > span").first()).toBeVisible()
+    await expect(page.locator(".kasya-price-marker > span").first()).toBeVisible()
     // Zoomed out to fit every place, the marks would run into each other.
     await expect(walks(page).first()).toBeAttached()
     await expect(ticks(page)).toHaveCount(0)
@@ -179,7 +179,7 @@ test.describe("the walk home", () => {
     const openMap = async () => {
       await expect(results(page).getByRole("article").first()).toBeVisible()
       if (isMobile) await page.getByRole("button", { name: "Show rental map" }).click()
-      await expect(page.locator(".abong-price-marker > span").first()).toBeVisible()
+      await expect(page.locator(".kasya-price-marker > span").first()).toBeVisible()
     }
     await page.goto("/search?near=phinma-upang")
     await openMap()
@@ -187,13 +187,13 @@ test.describe("the walk home", () => {
     await expect(ticks(page).first()).toBeAttached()
     // Marks never touch, however small they get.
     const nearest = await page.evaluate(() => {
-      const centres = [...document.querySelectorAll<HTMLElement>(".abong-walk-tick")].map((el) => ({ walk: el.dataset.walk, size: Number.parseFloat(getComputedStyle(el, "::before").width), ...el.getBoundingClientRect().toJSON() }))
+      const centres = [...document.querySelectorAll<HTMLElement>(".kasya-walk-tick")].map((el) => ({ walk: el.dataset.walk, size: Number.parseFloat(getComputedStyle(el, "::before").width), ...el.getBoundingClientRect().toJSON() }))
       return Math.min(...centres.flatMap((a, i) => centres.slice(i + 1).filter((b) => b.walk === a.walk).map((b) => Math.hypot(a.x - b.x, a.y - b.y) - a.size)))
     })
     expect(nearest).toBeGreaterThan(2)
 
     // All of Pangasinan is too far out to see a walk.
-    await page.evaluate(() => localStorage.setItem("abong:my-place", "phinma-upang"))
+    await page.evaluate(() => localStorage.setItem("kasya:my-place", "phinma-upang"))
     await page.goto("/search")
     await openMap()
     await page.waitForTimeout(800)
@@ -205,9 +205,9 @@ test.describe("the walk home", () => {
     test.skip(isMobile, "The map and the results aren't on screen together on a phone.")
     await page.goto("/search?near=phinma-upang")
     await expect(walks(page).first()).toBeAttached()
-    await expect(page.locator('path.abong-walk[data-active="true"]')).toHaveCount(0)
+    await expect(page.locator('path.kasya-walk[data-active="true"]')).toHaveCount(0)
     await results(page).getByRole("article").filter({ hasText: /about \d\d min walk/ }).first().hover()
-    await expect(page.locator('path.abong-walk[data-active="true"]')).toHaveCount(1)
+    await expect(page.locator('path.kasya-walk[data-active="true"]')).toHaveCount(1)
   })
 })
 

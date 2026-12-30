@@ -306,7 +306,7 @@ export const rentalsService = {
         otherUserId(rental, side),
         "rental",
         `A problem was reported with a stay at ${rental.propertyName}`,
-        "Abong will look into it and may contact you.",
+        "Kasya will look into it and may contact you.",
         hrefFor(otherUserId(rental, side)),
       )
       return hydrate(rental, side)
@@ -361,7 +361,7 @@ export const rentalsService = {
           userId,
           "rental",
           `Decision on the stay at ${rental.propertyName}`,
-          outcome === "keep" ? "Abong kept the stay as recorded." : "Abong removed the stay from your records.",
+          outcome === "keep" ? "Kasya kept the stay as recorded." : "Kasya removed the stay from your records.",
           hrefFor(userId),
         )
       }

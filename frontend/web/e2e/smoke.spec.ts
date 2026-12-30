@@ -477,7 +477,7 @@ test.describe("admin accountability", () => {
     await expect(page.getByRole("button", { name: /Actions for/ }).first()).toBeVisible()
 
     // The page is still open, but the stored session now belongs to a renter.
-    await page.evaluate(() => localStorage.setItem("abong:session", "u-renter-1"))
+    await page.evaluate(() => localStorage.setItem("kasya:session", "u-renter-1"))
     await page.getByRole("searchbox", { name: "Search users" }).fill("mika")
     await expect(page.getByText("This section didn't load")).toBeVisible()
     await expect(page.getByRole("button", { name: "Actions for Mika Reyes" })).toHaveCount(0)
@@ -497,7 +497,7 @@ test.describe("admin accountability", () => {
 
 /** Waits for the demo database to reach storage, so a change survives the next page load. */
 async function savedContains(page: Page, text: string) {
-  await expect.poll(() => page.evaluate(() => localStorage.getItem("abong:demo-db:v4") ?? "")).toContain(text)
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("kasya:demo-db:v4") ?? "")).toContain(text)
 }
 
 /** The same, for one account. Seed data already holds other suspended records, so a text match isn't enough. */
@@ -505,7 +505,7 @@ async function savedAccountStatus(page: Page, userId: string, status: string) {
   await expect
     .poll(() =>
       page.evaluate((id) => {
-        const db = JSON.parse(localStorage.getItem("abong:demo-db:v4") ?? "{}") as { users?: Array<{ id: string; status: string }> }
+        const db = JSON.parse(localStorage.getItem("kasya:demo-db:v4") ?? "{}") as { users?: Array<{ id: string; status: string }> }
         return db.users?.find((user) => user.id === id)?.status
       }, userId),
     )
@@ -524,7 +524,7 @@ test("a suspended account is signed out on the next visit", async ({ page }) => 
   await savedAccountStatus(page, "u-renter-1", "suspended")
 
   // Mika's session is still on this device.
-  await page.evaluate(() => localStorage.setItem("abong:session", "u-renter-1"))
+  await page.evaluate(() => localStorage.setItem("kasya:session", "u-renter-1"))
   await page.goto("/inquiries")
   await expect(page).toHaveURL(/\/login/)
   await page.getByRole("button", { name: /Continue as renter/i }).click()
@@ -624,11 +624,11 @@ test("changing the rent on a live listing sends it back for review", async ({ pa
 
 test("each page names itself in the browser tab", async ({ page }) => {
   await page.goto("/")
-  await expect(page).toHaveTitle("Abong")
+  await expect(page).toHaveTitle("Kasya")
   await page.goto("/safety")
-  await expect(page).toHaveTitle("Renting safely | Abong")
+  await expect(page).toHaveTitle("Renting safely | Kasya")
   await page.goto("/listing/santos-boarding-house")
-  await expect(page).toHaveTitle("Santos Boarding House | Abong")
+  await expect(page).toHaveTitle("Santos Boarding House | Kasya")
 })
 
 test("the home page previews schools and links to the full list", async ({ page }) => {
@@ -660,7 +660,7 @@ test("sign-in never redirects to another site", async ({ page }) => {
     await page.getByRole("button", { name: /Continue as renter/i }).click()
     await page.waitForURL((url) => !url.pathname.startsWith("/login"))
     expect(new URL(page.url()).hostname).toBe("localhost")
-    await page.evaluate(() => localStorage.removeItem("abong:session"))
+    await page.evaluate(() => localStorage.removeItem("kasya:session"))
   }
 })
 
@@ -1133,7 +1133,7 @@ test("the header keeps every link on one line at the narrowest desktop width", a
     }
     const overflow = await page.evaluate<number>("document.documentElement.scrollWidth - document.documentElement.clientWidth")
     expect(overflow).toBeLessThanOrEqual(0)
-    const logo = (await header.getByRole("link", { name: /abong/i }).first().boundingBox())!
+    const logo = (await header.getByRole("link", { name: /kasya/i }).first().boundingBox())!
     const find = (await header.getByRole("link", { name: "Find a place" }).boundingBox())!
     expect(find.x).toBeGreaterThanOrEqual(logo.x + logo.width)
     await page.evaluate(() => localStorage.clear())
@@ -1347,9 +1347,9 @@ test.describe("rentals and reviews", () => {
     await page.goto("/overview")
     await page.getByRole("button", { name: "Report a problem" }).click()
     await page.getByLabel("What's wrong?").fill("I moved in a week later than this date says.")
-    await page.getByRole("button", { name: "Send to Abong" }).click()
+    await page.getByRole("button", { name: "Send to Kasya" }).click()
     await expect(page.getByText("Problem reported")).toBeVisible()
-    await expect(page.getByText("A problem was reported with this stay. Abong is looking into it.")).toBeVisible()
+    await expect(page.getByText("A problem was reported with this stay. Kasya is looking into it.")).toBeVisible()
 
     await signInAs(page, "admin")
     await page.goto("/admin/reviews")

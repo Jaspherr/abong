@@ -1,6 +1,7 @@
 import { deviceStore } from "./device-store"
+import { STORAGE_KEYS } from "./storage-keys"
 
-export const RECENTLY_VIEWED_KEY = "abong:recently-viewed"
+export const RECENTLY_VIEWED_KEY = STORAGE_KEYS.recentlyViewed
 const KEPT = 6
 
 const store = deviceStore<string[]>(RECENTLY_VIEWED_KEY, [], (v): v is string[] => Array.isArray(v) && v.every((id) => typeof id === "string"))

@@ -1,9 +1,10 @@
 /** Brand values kept in one place so the temporary identity is easy to replace. */
 export const BRAND = {
-  name: "Abong",
+  name: "Kasya",
   tagline: "Long-term rentals across Pangasinan",
-  meaning: "“Abong” is Pangasinan for house.",
-  supportEmail: "help@abong.ph",
+  meaning: "“Kasya” is Filipino for “it fits.”",
+  /** Placeholder until there's a real support address. */
+  supportEmail: "help@kasya.example",
 } as const
 
 /** Demo helpers (role switcher, demo sign-in) are on unless explicitly disabled. */

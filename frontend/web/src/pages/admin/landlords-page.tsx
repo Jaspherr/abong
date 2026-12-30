@@ -130,7 +130,7 @@ function AdminLandlordsPage() {
     <div className="w-full space-y-5 pb-10">
       <AdminPageHeader
         title="Landlords"
-        description="Property owners on Abong: their verification progress, properties and open reports."
+        description="Property owners on Kasya: their verification progress, properties and open reports."
         metric={<HeaderMetric loading={isPending} value={isError ? "—" : formatNumber(summary.total)} label="Landlords" />}
       />
 

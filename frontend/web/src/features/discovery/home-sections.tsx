@@ -763,7 +763,7 @@ export function HowItWorksSection() {
           {/* LEFT — MATCHES STEPS HEIGHT */}
           <div className="flex flex-col justify-center rounded-2xl bg-ink p-7 text-white sm:p-9 xl:p-11">
             <h2 id="how-title" className="max-w-[14ch] type-display">
-              How renting through Abong works.
+              How renting through Kasya works.
             </h2>
 
             <p className="mt-4 max-w-sm text-body text-white/65">
@@ -837,7 +837,7 @@ export function TrustSection() {
               Most rental scams ask for money before you've seen the room.
             </p>
             <p className="text-body text-white/65">
-              On Abong you never pay through the platform, and legitimate
+              On Kasya you never pay through the platform, and legitimate
               landlords don't ask for payment before a viewing.
             </p>
             <p className="text-body text-white/85">

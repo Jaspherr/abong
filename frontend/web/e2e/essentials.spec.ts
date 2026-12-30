@@ -201,7 +201,7 @@ test.describe("photos", () => {
     const originals = await names("public/photos")
     expect(originals.length).toBeGreaterThan(0)
     for (const width of [320, 640]) {
-      expect(await names(`public/photos/${width}`), `Run "npm run photos -w @abong/web" to make the ${width}px copies`).toEqual(originals)
+      expect(await names(`public/photos/${width}`), `Run "npm run photos -w @kasya/web" to make the ${width}px copies`).toEqual(originals)
     }
   })
 
@@ -300,7 +300,7 @@ test.describe("places", () => {
     await expect(results(page)).toBeVisible()
     if (isMobile) await page.getByRole("button", { name: "Show rental map" }).click()
     // Leaflet's own element has no size; the label inside it is what people see and tap.
-    const markers = page.locator(".abong-price-marker > span")
+    const markers = page.locator(".kasya-price-marker > span")
     const group = markers.filter({ hasText: /^\d+ from ₱[\d,]+$/ }).first()
     await expect(group).toBeVisible()
     const overlaps = () =>
@@ -319,7 +319,7 @@ test.describe("places", () => {
     const errors: string[] = []
     page.on("pageerror", (error) => errors.push(error.message))
     await page.goto("/search")
-    await expect(page.locator(".abong-price-marker > span").first()).toBeVisible()
+    await expect(page.locator(".kasya-price-marker > span").first()).toBeVisible()
     await page.waitForTimeout(500)
     await page.evaluate(() => document.querySelector<HTMLElement>(".leaflet-control-zoom-in")!.click())
     // The narrow layout removes the map while Leaflet is still finishing the zoom.
@@ -331,11 +331,11 @@ test.describe("places", () => {
 
   test("the school's dot doesn't cover a price", async ({ page }) => {
     await page.goto("/near/phinma-upang")
-    await expect(page.locator(".abong-price-marker > span").first()).toBeVisible()
+    await expect(page.locator(".kasya-price-marker > span").first()).toBeVisible()
     await page.waitForTimeout(500)
     const covered = await page.evaluate(() => {
-      const dot = document.querySelector(".abong-place-marker > span")!.getBoundingClientRect()
-      return [...document.querySelectorAll(".abong-price-marker > span")]
+      const dot = document.querySelector(".kasya-place-marker > span")!.getBoundingClientRect()
+      return [...document.querySelectorAll(".kasya-price-marker > span")]
         .filter((el) => {
           const label = el.getBoundingClientRect()
           return label.left < dot.right && dot.left < label.right && label.top < dot.bottom && dot.top < label.bottom

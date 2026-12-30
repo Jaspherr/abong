@@ -23,7 +23,7 @@ type Tab = "pending" | "reviewed"
 
 /**
  * A task-first verification workspace, designed to match the editorial
- * treatment of the Abong Admin Overview and Listing Moderation pages.
+ * treatment of the Kasya Admin Overview and Listing Moderation pages.
  * Existing query, review-selection, and decision behavior remain intact.
  */
 function VerificationsPage() {

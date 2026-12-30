@@ -44,7 +44,7 @@ function ForgotPasswordPage() {
       </Link>
       <div className="space-y-1.5 text-center">
         <h1 className="type-page-title">Reset your password</h1>
-        <p className="text-balance text-muted-foreground">Enter the email you use for Abong and we'll send you a reset link.</p>
+        <p className="text-balance text-muted-foreground">Enter the email you use for Kasya and we'll send you a reset link.</p>
       </div>
       <form
         noValidate

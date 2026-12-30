@@ -52,7 +52,7 @@ export function SiteFooter() {
         <div className="max-w-xs space-y-4">
           <div className="flex items-center gap-2">
             <LogoMark />
-            <span className="font-heading text-2xl font-bold tracking-[-0.04em] text-white">abong</span>
+            <span className="font-heading text-2xl font-bold tracking-[-0.04em] text-white">kasya</span>
           </div>
           <p className="text-sm leading-relaxed text-white/70">
             {BRAND.tagline}. {BRAND.meaning}

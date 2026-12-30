@@ -110,7 +110,7 @@ function PropertyDetailPage() {
       {property.moderationNote && (
         <Alert>
           <AlertDescription>
-            <span className="font-medium text-foreground">Note from the Abong team: </span>
+            <span className="font-medium text-foreground">Note from the Kasya team: </span>
             {property.moderationNote}
           </AlertDescription>
         </Alert>

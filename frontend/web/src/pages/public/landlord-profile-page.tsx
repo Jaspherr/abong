@@ -71,7 +71,7 @@ function LandlordProfilePage() {
             <ResponseFacts stats={data.response} className="border-t border-border pt-5" />
             <div className="space-y-2 border-t border-border pt-5">
               <h2 className="font-sans text-sm font-semibold">Verification</h2>
-              <p className="text-caption text-muted-foreground">Checks Abong made. Separate from reviews and ratings.</p>
+              <p className="text-caption text-muted-foreground">Checks Kasya made. Separate from reviews and ratings.</p>
               <ul className="space-y-2">
                 {(Object.keys(VERIFICATION_TYPES) as VerificationType[]).map((type) => {
                   const meta = VERIFICATION_STATUS[data.profile.verifications[type]]

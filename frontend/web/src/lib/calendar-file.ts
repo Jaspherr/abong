@@ -30,10 +30,11 @@ export function viewingCalendarFile(
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Abong//Viewings//EN",
+    "PRODID:-//Kasya//Viewings//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
+    // Still the app's old name: calendars match events by this ID, so changing it would duplicate viewings already added.
     `UID:viewing-${viewing.id}@abong`,
     `DTSTAMP:${utc(now)}`,
     `DTSTART:${utc(start)}`,

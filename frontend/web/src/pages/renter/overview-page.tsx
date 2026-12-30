@@ -207,7 +207,7 @@ function RenterOverviewPage() {
               <SectionHeading
                 titleId="home-title"
                 title={homes.length > 1 ? "Your homes" : "Your home"}
-                description="Only you, your landlord and Abong admins can see this."
+                description="Only you, your landlord and Kasya admins can see this."
               />
               <div className="grid grid-cols-1 gap-4">
                 {homes.map((r) => (

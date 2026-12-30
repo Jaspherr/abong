@@ -22,7 +22,7 @@ export function VerifiedBadge({ className, size = "sm" }: { className?: string; 
         </span>
       </TooltipTrigger>
       <TooltipContent className="max-w-60 text-pretty">
-        Landlord identity and property documents were checked by the Abong team.
+        Landlord identity and property documents were checked by the Kasya team.
       </TooltipContent>
     </Tooltip>
   )

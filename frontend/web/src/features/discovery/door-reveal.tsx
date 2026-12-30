@@ -2,7 +2,7 @@ import { useState } from "react"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { useSeen } from "@/hooks/use-seen"
 
-const VISIT_KEY = "abong:door-opened"
+const VISIT_KEY = "kasya:door-opened"
 
 function openedThisVisit() {
   try {

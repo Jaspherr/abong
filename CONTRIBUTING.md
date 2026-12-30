@@ -1,4 +1,4 @@
-# Contributing to Abong
+# Contributing to Kasya
 
 Every change goes through a branch and a pull request, however small. Nobody commits directly to `main`, because Vercel deploys it after each merge.
 
