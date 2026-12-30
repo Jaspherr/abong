@@ -1,10 +1,11 @@
-import { useRef, useState, type FocusEvent } from "react"
+import { useCallback, useRef, useState, type FocusEvent } from "react"
 import { Link } from "react-router"
 import { PATHS } from "@/constants/app"
 import { useAuth } from "@/features/auth/auth-context"
-import { RENT_RANGE } from "@/lib/fit"
-import { useAnswers } from "../needs-context"
+import { RENT_RANGE } from "@/lib/needs"
+import { useNumbers } from "../needs-context"
 import { Peso } from "../peso"
+import { useHas3D, useSpot } from "../scene-board"
 import { Stepper } from "../stepper"
 import { howItShows } from "./how-it-shows"
 import { useOpening } from "./use-opening"
@@ -25,14 +26,44 @@ function useListPath() {
 
 /** Lets a landlord try a rent and see what a renter with these answers would see. */
 export function Landlords() {
-  const { needs } = useAnswers()
+  const { needs } = useNumbers()
   const theirs = needs.rent
   const [rent, setRent] = useState(2500)
   const [beds, setBeds] = useState(3)
   const section = useRef<HTMLElement>(null)
   const finish = useOpening(section)
+  const changeBeds = useCallback(
+    (next: number) => {
+      setBeds(next)
+      finish()
+    },
+    [finish],
+  )
   const listPath = useListPath()
   const onTheLine = theirs <= RENT.max
+
+  const has3D = useHas3D()
+  const air = useRef<HTMLDivElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const middle = useRef<HTMLDivElement>(null)
+  const rentControl = useRef<HTMLDivElement>(null)
+  const bedsControl = useRef<HTMLDivElement>(null)
+  const card = useRef<HTMLDivElement>(null)
+  useSpot("landlords", () => {
+    if (!section.current || !air.current || !canvas.current || !middle.current || !rentControl.current || !bedsControl.current || !card.current) return null
+    return {
+      section: section.current,
+      air: air.current,
+      canvas: canvas.current,
+      middle: middle.current,
+      rentControl: rentControl.current,
+      bedsControl: bedsControl.current,
+      card: card.current,
+      rent,
+      beds,
+      onBeds: changeBeds,
+    }
+  })
 
   // Tabbing in is using it. Following a link to the section only lands on its heading, and that still opens with the scroll.
   const onFocus = ({ target }: FocusEvent) => {
@@ -57,7 +88,7 @@ export function Landlords() {
           </p>
         </div>
         <div className="l-own-controls">
-          <div className="l-own-rent">
+          <div ref={rentControl} className="l-own-rent">
             <label htmlFor="own-rent">Your rent, per person</label>
             <output htmlFor="own-rent" className="l-own-value">
               <Peso amount={rent} />
@@ -86,22 +117,24 @@ export function Landlords() {
               )}
             </div>
           </div>
-          <div className="l-own-beds">
+          <div ref={bedsControl} className="l-own-beds">
             <span id="own-beds">Open beds</span>
             <Stepper
               value={beds}
               min={0}
               max={MOST_BEDS}
-              onChange={(next) => {
-                setBeds(next)
-                finish()
-              }}
+              onChange={changeBeds}
               labelledBy="own-beds"
               fewer="One fewer open bed"
               more="One more open bed"
             >
               <output className="l-own-value">{beds}</output>
             </Stepper>
+            {has3D && (
+              <p className="l-own-hint">
+                Each key on the ring is one open bed.<span> Pull one off to fill it.</span>
+              </p>
+            )}
           </div>
           <div className="l-own-go">
             <Link to={listPath} className="l-button">
@@ -109,8 +142,14 @@ export function Landlords() {
             </Link>
           </div>
         </div>
-        <YourListing rent={rent} beds={beds} look={howItShows({ rent, beds, theirs })} />
+        {has3D && <div ref={middle} className="l-own-middle" aria-hidden="true" />}
+        <YourListing space={card} rent={rent} beds={beds} look={howItShows({ rent, beds, theirs })} />
       </div>
+      {has3D && (
+        <div ref={air} className="l-air print:hidden" aria-hidden="true">
+          <canvas ref={canvas} />
+        </div>
+      )}
     </section>
   )
 }

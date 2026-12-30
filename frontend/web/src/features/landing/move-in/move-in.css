@@ -154,6 +154,31 @@
     translate: calc(var(--x) * -1) 0;
     touch-action: none;
   }
+  /* The renter's key hangs from the amount, and the line goes on below it. */
+  [data-3d="true"] .l-cost {
+    padding-top: 214px;
+  }
+  [data-3d="true"] .l-cash-line::before {
+    top: 206px;
+  }
+  .l-cash-key {
+    position: absolute;
+    top: 44px;
+    left: -30px;
+    width: 60px;
+    height: 162px;
+  }
+  @media (max-width: 860px) {
+    [data-3d="true"] .l-cost {
+      padding-top: 190px;
+    }
+    [data-3d="true"] .l-cash-line::before {
+      top: 186px;
+    }
+    .l-cash-key {
+      height: 142px;
+    }
+  }
   .l-cash-line:focus-visible > span {
     outline: 2px solid var(--ring);
     outline-offset: 3px;

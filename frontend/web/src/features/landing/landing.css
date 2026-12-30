@@ -28,6 +28,7 @@
   --l-margin: max(var(--l-margin-min), (100vw - 2080px) / 2);
   --l-width: min(100vw - 2 * var(--l-margin-min), 2080px);
   --l-gap: clamp(18px, 1.7vw, 28px);
+  --l-header: 78px;
 
   --l-display: "Funnel Display Variable", ui-sans-serif, system-ui, sans-serif;
   --l-text: "Funnel Sans Variable", ui-sans-serif, system-ui, sans-serif;
@@ -70,6 +71,10 @@
 
   /* Cards move while results are sorted, which the browser's own anchoring can't follow. HoldPlace does it instead. */
   overflow-anchor: none;
+
+  @media (max-width: 560px) {
+    --l-header: 62px;
+  }
 }
 
 /*
@@ -84,6 +89,11 @@
   :root[data-landing] *::after {
     transition-property: none !important;
   }
+}
+
+@property --removed-body-scroll-bar-size {
+  syntax: "*";
+  inherits: false;
 }
 
 @layer components {
@@ -110,6 +120,28 @@
   }
   .l-main {
     position: relative;
+  }
+
+  /*
+   * An open list or menu locks the page through <body>: nothing under it can be pressed, and a
+   * variable holds the scrollbar's width. Both are handed down to every element here, which takes a
+   * slow phone over a second. So the page keeps its own, and a sheet of glass takes the presses.
+   */
+  .l-page {
+    pointer-events: auto;
+  }
+  :where(:root[data-landing]) :where(body)[data-scroll-locked]::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    pointer-events: auto;
+  }
+  @media (hover: none) {
+    /* Safari on phones only reports a tap on something that looks pressable, and the tap closes the list. */
+    :where(:root[data-landing]) :where(body)[data-scroll-locked]::before {
+      cursor: pointer;
+    }
   }
 
   /* The yellow behind the first screen. It fades with the scroll instead of ending in a line. */
@@ -199,6 +231,7 @@
     background: var(--l-ink);
     color: #fff;
     font-weight: 600;
+    white-space: nowrap;
     transition:
       background-color 150ms,
       color 150ms;
@@ -301,7 +334,7 @@
     display: flex;
     align-items: center;
     gap: 26px;
-    height: 78px;
+    height: var(--l-header);
     padding: 0 var(--l-margin);
   }
   .l-logo {
@@ -416,7 +449,13 @@
   @media (max-width: 560px) {
     .l-header {
       gap: 10px;
-      height: 62px;
+    }
+    /* With larger text the word gives way, so the menu stays on the screen. */
+    .l-saved,
+    .l-saved > span:not(.l-count) {
+      min-width: 0;
+      overflow-x: clip;
+      text-overflow: ellipsis;
     }
   }
 
@@ -424,9 +463,10 @@
 
   .l-slab {
     --l-search: clamp(150px, 19svh, 184px);
+    position: relative;
     display: flex;
     flex-direction: column;
-    min-height: calc(100svh - 78px);
+    min-height: calc(100svh - var(--l-header));
     overflow-x: clip;
   }
   .l-hero {
@@ -465,22 +505,83 @@
     font-size: clamp(17px, 1.32vw, 23px);
     line-height: 1.42;
   }
+  /* The room for the keys. scene/hero-keys.ts puts the 3D ones in it by the same numbers, so the picture and the keys match exactly. */
   .l-keys {
+    --l-keys-lean: 0.7;
+    --l-keys-picture: 3.42;
     grid-area: 1 / 2 / -1 / 3;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    position: relative;
+    container-type: size;
     min-width: 0;
     min-height: 0;
     pointer-events: none;
   }
   .l-keys img {
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
+    --l-unit: min(100cqw / 3.32, 100cqh / 2.52);
+    position: absolute;
+    left: calc((100cqw - 3.32 * var(--l-unit)) * var(--l-keys-lean) + 0.04 * var(--l-unit));
+    top: calc((100cqh - 2.52 * var(--l-unit)) * 0.5 + 0.04 * var(--l-unit));
+    width: calc(var(--l-keys-picture) * var(--l-unit));
+    max-width: none;
+    height: auto;
+  }
+
+  /* The 3D keys are drawn over the whole first screen, header included, so they can be carried anywhere on it. */
+  .l-scene {
+    position: absolute;
+    top: calc(var(--l-header) * -1);
+    left: 0;
+    width: 100%;
+    height: calc(100% + var(--l-header));
+    pointer-events: none;
+  }
+  /* A shadow may fall a little way past the end of the first screen. */
+  .l-scene-shadow {
+    height: calc(100% + var(--l-header) + 280px);
+  }
+  .l-scene[data-carried] {
+    z-index: 40;
+  }
+
+  /* ---------- 3D further down the page ---------- */
+
+  /* A section's model covers exactly the space that section gives it. */
+  .l-model {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  /* Follows the renter's key. Over the page, but under every control the key passes. */
+  .l-travelling-key {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 5;
+    width: 560px;
+    height: 560px;
+    pointer-events: none;
+    visibility: hidden;
+  }
+  @media (max-width: 860px) {
+    .l-travelling-key {
+      width: 380px;
+      height: 380px;
+    }
+  }
+  .l-travelling-key[data-large] {
+    width: 920px;
+    height: 920px;
+  }
+
+  .l-slab[data-scene="still"] .l-scene,
+  .l-slab:not([data-scene="still"]) .l-keys img {
+    visibility: hidden;
   }
 
   .l-fit {
+    position: relative;
     display: grid;
     margin: 0 var(--l-margin) 58px;
   }
@@ -489,7 +590,7 @@
   }
   .l-fit-label {
     display: block;
-    height: 24px;
+    min-height: 24px;
     font-size: 16px;
     line-height: 24px;
     white-space: nowrap;
@@ -640,33 +741,28 @@
     .l-h1 {
       grid-area: 1 / 1;
       font-size: min(var(--l-width) * 0.256, 144px);
+      /* It fits on two lines, and may take more for someone who has made text larger. */
+      white-space: normal;
     }
     .l-lead {
       grid-area: 2 / 1;
       margin-top: 14px;
     }
+    /* Fills whatever height is left, so the search always ends the first screen. */
     .l-keys {
-      position: relative;
+      --l-keys-lean: 0.5;
+      --l-keys-picture: 3.52;
       grid-area: 3 / 1;
       margin: 8px 0 10px;
     }
-    /* Fills whatever height is left, so the search always ends the first screen. */
-    .l-keys img {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-    }
   }
   @media (max-width: 560px) {
-    .l-slab {
-      min-height: calc(100svh - 62px);
-    }
     .l-lead {
       font-size: 16px;
     }
     .l-fit-label {
       font-size: 14.5px;
+      white-space: normal;
     }
     .l-fit-value {
       font-size: 26px;
@@ -789,7 +885,28 @@
     font-size: 14.5px;
   }
   .l-word {
+    position: relative;
     container-type: inline-size;
+  }
+  .l-last-peg {
+    position: absolute;
+    top: -4.6vw;
+    /* To the edges of the page, so a key that swings is never cut off. */
+    right: calc(var(--l-margin) * -1);
+    width: calc(75vw + var(--l-margin));
+    height: calc(100% + 4.6vw);
+    pointer-events: none;
+  }
+  /* The word leaves no room beside it on a phone, so the keys hang above it. */
+  @media (max-width: 860px) {
+    [data-3d="true"] .l-fine {
+      margin-bottom: 17vw;
+    }
+    .l-last-peg {
+      top: -22vw;
+      width: 100vw;
+      height: calc(100% + 22vw);
+    }
   }
   .l-word > span {
     display: block;
@@ -821,6 +938,24 @@
     }
   }
 
+  /* The headline index.html shows before the scripts arrive. It covers the loading dots until the page takes over. */
+  #landing-start {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+  }
+  /* As high as the search will be, so nothing has to move. */
+  @media (max-width: 999px) {
+    #landing-start .l-fit {
+      height: 296.83px;
+    }
+  }
+  @media (max-width: 560px) {
+    #landing-start .l-fit {
+      height: 290.11px;
+    }
+  }
+
   /* ---------- one entrance, once ---------- */
 
   @media (prefers-reduced-motion: no-preference) {
@@ -833,20 +968,48 @@
     [data-entrance="true"] :is(.l-header > *, .l-lead) {
       animation: l-fade-in 500ms 750ms backwards;
     }
-    [data-entrance="true"] .l-keys {
+    [data-entrance="true"] .l-keys img {
       animation: l-keys-in 1.4s var(--l-out) 500ms backwards;
     }
     [data-entrance="true"] .l-fit {
       animation: l-search-in 900ms var(--l-out) 700ms backwards;
+    }
+
+    /*
+     * The same entrance when index.html starts it. The headline and the keys can be seen from the first
+     * moment and only move into place. --l-ahead is how long that has been going on when the page takes
+     * over: what was there goes on from that point, and the rest comes in.
+     */
+    [data-entrance="early"] {
+      --l-ahead: 0ms;
+    }
+    [data-entrance="early"] .l-ground {
+      animation: l-ground-in 1s var(--l-in-out) calc(0ms - var(--l-ahead)) backwards;
+    }
+    [data-entrance="early"] .l-h1 > span > span {
+      animation: l-word-rises 1s var(--l-out) calc(var(--i) * 80ms - var(--l-ahead)) backwards;
+    }
+    [data-entrance="early"] .l-keys img {
+      animation: l-keys-land 1.4s var(--l-out) calc(0ms - var(--l-ahead)) backwards;
+    }
+    [data-entrance="early"] .l-lead {
+      animation: l-fade-in 500ms calc(750ms - var(--l-ahead)) backwards;
+    }
+    [data-entrance="early"] .l-header > * {
+      animation: l-fade-in 500ms max(0ms, 750ms - var(--l-ahead)) backwards;
+    }
+    [data-entrance="early"] .l-fit {
+      animation: l-search-in 900ms var(--l-out) max(0ms, 700ms - var(--l-ahead)) backwards;
     }
   }
   @media (prefers-reduced-motion: reduce) {
     .l-ground {
       display: none;
     }
-    .l-header,
+    /* The header's yellow is the hero's, so a shadow can fall on it. */
     .l-slab {
       background: var(--l-yellow);
+      box-shadow: 0 calc(var(--l-header) * -1) 0 var(--l-yellow);
     }
   }
 }
@@ -865,6 +1028,11 @@
     transform: translateY(118%) rotateX(-60deg) rotateZ(9deg);
   }
 }
+@keyframes l-word-rises {
+  from {
+    transform: translateY(118%) rotateZ(9deg);
+  }
+}
 @keyframes l-fade-in {
   from {
     opacity: 0;
@@ -873,6 +1041,11 @@
 @keyframes l-keys-in {
   from {
     opacity: 0;
+    transform: translate(-30%, 40%) rotate(-24deg);
+  }
+}
+@keyframes l-keys-land {
+  from {
     transform: translate(-30%, 40%) rotate(-24deg);
   }
 }
@@ -900,6 +1073,12 @@
   font-size: clamp(23px, 1.9vw, 32px);
   font-weight: 700;
   letter-spacing: -0.04em;
+}
+/* The same ring as every other control here. The app's softer one is hard to see on the yellow. */
+:is(.l-fit, .l-sort) [data-slot="select-trigger"]:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  box-shadow: none;
 }
 .l-fit [data-slot="select-trigger"] > svg {
   width: 24px;
@@ -969,4 +1148,24 @@
   .l-header .l-menu {
     margin-inline: -6px;
   }
+}
+
+/* Photos and streets further down aren't asked for until they're near, and pulsing until then would keep the page awake. */
+.l-page :is([data-photo="loading"], .l-campus-view) .animate-pulse {
+  animation-iteration-count: 5;
+}
+
+/* A hand over the keys in the hero, or holding them. It shows over everything on the page. */
+.l-can-grab,
+.l-can-grab * {
+  cursor: grab !important;
+}
+.l-holding,
+.l-holding * {
+  cursor: grabbing !important;
+}
+.l-holding *,
+.l-waiting * {
+  user-select: none !important;
+  -webkit-touch-callout: none;
 }

@@ -371,7 +371,8 @@ test.describe("layout and colour", () => {
     await expect(first).toBeVisible()
     expect((await first.boundingBox())!.y).toBeLessThanOrEqual(224)
     const total = /^(\d+)/.exec((await page.getByRole("heading", { level: 1 }).innerText()).trim())![1]
-    const said = (await page.getByRole("main").innerText()).match(new RegExp(`\\b${total}\\s+(place|result|rental|propert)`, "gi"))
+    // "Confirmed Dec 23" with "Rental terms" on the next line isn't a count.
+    const said = (await page.getByRole("main").innerText()).match(new RegExp(`(?<!\\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec) )\\b${total}\\s+(place|result|rental|propert)`, "gi"))
     expect(said).toHaveLength(1)
     // The frame is what people see. The image in it is a little taller, so it can shift on hover.
     const photo = await first.locator("[data-photo]").first().boundingBox()

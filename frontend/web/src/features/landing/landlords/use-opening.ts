@@ -1,5 +1,5 @@
 import gsap from "gsap"
-import { useLayoutEffect, useRef, type RefObject } from "react"
+import { useCallback, useLayoutEffect, useRef, type RefObject } from "react"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { useReducedMotion } from "../motion/reduced-motion"
 import { progress, useScrollEffect } from "../motion/use-scroll-effect"
@@ -147,7 +147,5 @@ export function useOpening(ref: RefObject<HTMLElement | null>) {
 
   useScrollEffect(follow, !reduced)
 
-  return () => {
-    parts.current.forEach(finish)
-  }
+  return useCallback(() => parts.current.forEach(finish), [])
 }

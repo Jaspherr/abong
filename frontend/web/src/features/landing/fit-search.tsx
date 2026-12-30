@@ -1,11 +1,11 @@
 import { ArrowDown } from "lucide-react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { placeFromFilters } from "@/features/discovery/place-filters"
-import { CASH_RANGE, PEOPLE_RANGE, RENT_RANGE } from "@/lib/fit"
+import { CASH_RANGE, PEOPLE_RANGE, RENT_RANGE } from "@/lib/needs"
 import { places } from "@/services"
 import { goTo } from "./motion/go-to"
 import { RollingNumber } from "./motion/rolling-number"
-import { useAnswers, useResults } from "./needs-context"
+import { useAnswers, useNumbers, useResults } from "./needs-context"
 import { Peso } from "./peso"
 import { Stepper } from "./stepper"
 
@@ -101,7 +101,7 @@ function ViewPlaces() {
 
 /** The four answers. Set straight on the yellow, and every one of them changes the places at once. */
 export function FitSearch() {
-  const { needs, changeNeeds } = useAnswers()
+  const { needs, changeNeeds } = useNumbers()
   return (
     <div id="fit" className="l-fit" role="group" aria-label="What you're looking for">
       <MoneySlider id="rent" label="Rent each, a month" value={needs.rent} range={RENT_RANGE} onChange={(rent) => changeNeeds({ rent })} />

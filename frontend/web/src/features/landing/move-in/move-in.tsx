@@ -1,10 +1,12 @@
-import type { KeyboardEvent, PointerEvent } from "react"
+import { memo, useRef, type KeyboardEvent, type PointerEvent, type RefObject } from "react"
 import { Link } from "react-router"
 import { PATHS } from "@/constants/app"
-import { CASH_RANGE, type Fit } from "@/lib/fit"
+import type { Fit } from "@/lib/fit"
+import { CASH_RANGE } from "@/lib/needs"
 import { KeyEdge } from "../key-edge"
-import { useAnswers, useResults } from "../needs-context"
+import { useNumbers, useResults } from "../needs-context"
 import { Peso } from "../peso"
+import { useHas3D, useSpot } from "../scene-board"
 import "./move-in.css"
 
 const MOST_ROWS = 14
@@ -14,8 +16,12 @@ const SHORTEST_SCALE = 9000
 const STEPS: Record<string, number> = { ArrowRight: 500, ArrowUp: 500, ArrowLeft: -500, ArrowDown: -500, PageUp: 5000, PageDown: -5000 }
 
 /** The line across the chart. The same amount as "Cash each, to move in" at the top of the page. */
-function CashLine({ scale }: { /** The amount at the right edge of the chart. */ scale: number }) {
-  const { needs, changeNeeds } = useAnswers()
+function CashLine({ scale, chart }: { /** The amount at the right edge of the chart. */ scale: number; chart: RefObject<HTMLDivElement | null> }) {
+  const has3D = useHas3D()
+  const line = useRef<HTMLDivElement>(null)
+  const amount = useRef<HTMLSpanElement>(null)
+  useSpot("cash", () => (has3D && chart.current && line.current && amount.current ? { chart: chart.current, line: line.current, amount: amount.current } : null))
+  const { needs, changeNeeds } = useNumbers()
   const { cash } = needs
   const noLimit = cash >= CASH_RANGE.max
 
@@ -24,9 +30,9 @@ function CashLine({ scale }: { /** The amount at the right edge of the chart. */
     if (next !== cash) changeNeeds({ cash: next })
   }
   const follow = (event: PointerEvent<HTMLDivElement>) => {
-    const chart = event.currentTarget.parentElement
-    if (!chart || !event.currentTarget.hasPointerCapture(event.pointerId)) return
-    const { left, width } = chart.getBoundingClientRect()
+    const bars = event.currentTarget.parentElement
+    if (!bars || !event.currentTarget.hasPointerCapture(event.pointerId)) return
+    const { left, width } = bars.getBoundingClientRect()
     change(((event.clientX - left) / width) * scale)
   }
   const press = (event: KeyboardEvent) => {
@@ -39,6 +45,7 @@ function CashLine({ scale }: { /** The amount at the right edge of the chart. */
   return (
     <div className="l-cash">
       <div
+        ref={line}
         role="slider"
         tabIndex={0}
         aria-label="Cash each, to move in"
@@ -52,21 +59,22 @@ function CashLine({ scale }: { /** The amount at the right edge of the chart. */
         onPointerMove={follow}
         onKeyDown={press}
       >
-        <span>
+        <span ref={amount}>
           You have <Peso amount={cash} orMore={noLimit} />
         </span>
+        {/* Where the key hangs, which moves the line too. */}
+        {has3D && <i className="l-cash-key" />}
       </div>
     </div>
   )
 }
 
-function Row({ fit, cash, scale }: { fit: Fit; cash: number; scale: number }) {
+const Row = memo(function Row({ fit, enough, scale }: { fit: Fit; enough: boolean; scale: number }) {
   const { listing, moveIn } = fit
   const { advanceMonths, depositMonths } = listing.terms
   const months = advanceMonths + depositMonths
   const total = (moveIn / scale) * 100
   const advance = months ? (total * advanceMonths) / months : 0
-  const enough = moveIn <= cash || cash >= CASH_RANGE.max
   return (
     <li data-enough={enough}>
       <Link to={PATHS.listing(listing.id)}>
@@ -82,12 +90,13 @@ function Row({ fit, cash, scale }: { fit: Fit; cash: number; scale: number }) {
       </span>
     </li>
   )
-}
+})
 
 /** What each open place asks for before the first night, against the cash the renter has. */
 export function MoveIn() {
-  const { needs } = useAnswers()
+  const { cash } = useNumbers().needs
   const { fitting, rest, status } = useResults()
+  const chart = useRef<HTMLDivElement>(null)
   const rows = [...fitting, ...rest]
     .filter(({ listing }) => listing.slots.open > 0)
     .sort((a, b) => a.moveIn - b.moveIn)
@@ -108,13 +117,13 @@ export function MoveIn() {
             <span>Advance</span>
             <span data-part="deposit">Deposit</span>
           </p>
-          <div className="l-cost">
+          <div ref={chart} className="l-cost">
             <ol>
               {rows.map((fit) => (
-                <Row key={fit.listing.id} fit={fit} cash={needs.cash} scale={scale} />
+                <Row key={fit.listing.id} fit={fit} enough={fit.moveIn <= cash || cash >= CASH_RANGE.max} scale={scale} />
               ))}
             </ol>
-            <CashLine scale={scale} />
+            <CashLine scale={scale} chart={chart} />
           </div>
         </>
       ) : (

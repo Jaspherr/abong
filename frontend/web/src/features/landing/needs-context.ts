@@ -1,13 +1,19 @@
 import { createContext, useContext } from "react"
-import type { Fit, FitSort, Needs } from "@/lib/fit"
+import type { Fit, FitSort } from "@/lib/fit"
+import type { Needs } from "@/lib/needs"
 import type { KeyCuts } from "@/lib/key-cuts"
 import type { UniversityWithRent } from "@/services"
 import type { PlaceSuggestion, PropertyType } from "@/types"
 
-/** What the renter has answered. Changes on every step of a slider. */
-export interface Answers {
+/** The numbers, and the key they cut. Changes on every step of a slider, so only what shows them may use this. */
+export interface Numbers {
   needs: Needs
   changeNeeds: (change: Partial<Needs>) => void
+  cuts: KeyCuts
+}
+
+/** The answers that are picked from a list. */
+export interface Answers {
   /** Their school, or a workplace or landmark they saved on another page. */
   place: PlaceSuggestion | null
   setPlace: (place: PlaceSuggestion | null) => void
@@ -16,10 +22,9 @@ export interface Answers {
   sort: FitSort
   setSort: (sort: FitSort) => void
   schools: UniversityWithRent[]
-  cuts: KeyCuts
 }
 
-/** Every place judged by those answers. Follows a moment after them, so dragging a slider stays light. */
+/** Every place judged by all of those. Follows a moment after them, so dragging a slider stays light. */
 export interface Results {
   status: "loading" | "error" | "ready"
   /** A new school is being measured. The places shown are still the last ones. */
@@ -39,8 +44,15 @@ export interface Results {
   best: Fit | null
 }
 
+export const NumbersContext = createContext<Numbers | null>(null)
 export const AnswersContext = createContext<Answers | null>(null)
 export const ResultsContext = createContext<Results | null>(null)
+
+export function useNumbers() {
+  const value = useContext(NumbersContext)
+  if (!value) throw new Error("useNumbers must be used inside NeedsProvider")
+  return value
+}
 
 export function useAnswers() {
   const value = useContext(AnswersContext)

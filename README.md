@@ -42,7 +42,7 @@ npm run dev          # http://localhost:5173
 | `npm run typecheck` | `tsc -b` |
 | `npm run lint` | oxlint |
 | `npm run check` | typecheck + lint + build |
-| `npm run test:e2e` | Playwright smoke tests (desktop + mobile), using your installed Chrome |
+| `npm run test:e2e` | Playwright tests (desktop, mobile and the 3D scene), using your installed Chrome |
 
 ### Demo accounts
 

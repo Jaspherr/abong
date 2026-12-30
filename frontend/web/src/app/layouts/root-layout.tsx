@@ -1,6 +1,6 @@
 import { useEffect } from "react"
 import { Outlet, ScrollRestoration, useLocation } from "react-router"
-import { SCROLL_STORAGE_KEY, forgetPositionOnLoad, scrollKey } from "./scroll-positions"
+import { SCROLL_STORAGE_KEY, forgetPositionOnLoad, returnToPosition, scrollKey } from "./scroll-positions"
 
 // Before the first render, because ScrollRestoration reads the saved positions as it mounts.
 forgetPositionOnLoad()
@@ -18,6 +18,7 @@ function useRouteFocus() {
 
 export function RootLayout() {
   useRouteFocus()
+  useEffect(returnToPosition, [])
   return (
     <>
       <Outlet />

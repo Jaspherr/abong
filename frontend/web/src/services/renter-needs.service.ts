@@ -1,4 +1,4 @@
-import { CASH_RANGE, DEFAULT_NEEDS, PEOPLE_RANGE, RENT_RANGE, type Needs } from "@/lib/fit"
+import { CASH_RANGE, DEFAULT_NEEDS, PEOPLE_RANGE, RENT_RANGE, type Needs } from "@/lib/needs"
 import { deviceStore } from "./device-store"
 import { STORAGE_KEYS } from "./storage-keys"
 

@@ -1,9 +1,9 @@
 import { useRef, useState } from "react"
-import { RENT_RANGE } from "@/lib/fit"
+import { RENT_RANGE } from "@/lib/needs"
 import { pluralize } from "@/lib/format"
 import { goToAnswers } from "./motion/go-to"
 import { useScrollEffect } from "./motion/use-scroll-effect"
-import { useAnswers, useResults } from "./needs-context"
+import { useNumbers, useResults } from "./needs-context"
 import { Peso } from "./peso"
 
 /** Scrolling up this far brings it back. */
@@ -11,7 +11,7 @@ const COMES_BACK_AFTER = 60
 
 /** The answers in short, once the search has left the screen. Steps aside while reading on, and at the landlords' part. */
 export function NeedsPill() {
-  const { needs } = useAnswers()
+  const { needs } = useNumbers()
   const { status, fitting } = useResults()
   const [shown, setShown] = useState(false)
   const scroll = useRef({ y: 0, up: 0, aside: true })

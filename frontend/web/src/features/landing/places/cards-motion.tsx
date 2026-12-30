@@ -11,6 +11,12 @@ const NEAR = { above: 500, below: 700 }
 /** Every card, and the lines between the groups. */
 const MOVES = "[data-flip-id]"
 
+/** Measuring the cards takes a slow phone a quarter of a second, and most answers are given further up the page. */
+const onScreen = (grid: Element) => {
+  const { top, bottom } = grid.getBoundingClientRect()
+  return bottom > 0 && top < window.innerHeight
+}
+
 const nearScreen = (card: Element) => {
   const { top, bottom } = card.getBoundingClientRect()
   return bottom > -NEAR.above && top < window.innerHeight + NEAR.below
@@ -36,6 +42,10 @@ export class CardsMotion extends Component<Props> {
   getSnapshotBeforeUpdate(previous: Readonly<Props>): Flip.FlipState | null {
     const grid = this.grid.current
     if (!grid || previous.changesWith === this.props.changesWith || prefersReducedMotion()) return null
+    if (!onScreen(grid)) {
+      this.flip?.progress(1)
+      return null
+    }
     return Flip.getState([...grid.querySelectorAll(MOVES)].filter(nearScreen))
   }
 

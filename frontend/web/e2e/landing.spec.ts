@@ -35,7 +35,174 @@ test.beforeEach(async ({ page }) => {
   })
 })
 
+/** How far something sticks out past the right edge. On a phone the browser zooms out to show it, and the window itself measures wider. */
+const sticksOut = (page: Page) =>
+  page.evaluate(
+    (width) => Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth, window.innerWidth - width),
+    page.viewportSize()!.width,
+  )
+
+// Whatever a test did, it didn't widen the page.
+test.afterEach(async ({ page }, { status }) => {
+  if (status === "passed" && new URL(page.url()).pathname === "/") expect(await sticksOut(page)).toBeLessThanOrEqual(0)
+})
+
+test.describe("while the page is still loading", () => {
+  /** The app's own scripts wait until they're let through, as they would on a slow connection. */
+  const holdScripts = async (page: Page) => {
+    let letThrough = () => {}
+    const held = new Promise<void>((resolve) => (letThrough = resolve))
+    await page.route(/\/assets\/[^/]*\.js$/, async (route) => {
+      await held
+      await route.continue()
+    })
+    return letThrough
+  }
+  const early = (page: Page) => page.locator("#landing-start")
+  /** Where the headline's words, the line under it and the keys are, once they've come to rest. */
+  const places = (page: Page, inside: string) =>
+    page.locator(inside).evaluate(async (part) => {
+      // Phones have their own picture of the keys. In a window that changes size, the browser takes a moment to change it too.
+      const picture = part.querySelector<HTMLImageElement>(".l-keys img")!
+      while (picture.currentSrc.includes("-phone") !== matchMedia("(max-width: 860px)").matches || !picture.complete) await new Promise(requestAnimationFrame)
+      await Promise.all(part.getAnimations({ subtree: true }).map(({ finished }) => finished.catch(() => null)))
+      return [...part.querySelectorAll(".l-h1 > span > span, .l-lead, .l-keys img")].map((words) => {
+        const { x, y, width, height } = words.getBoundingClientRect()
+        return [words.textContent || "keys", ...[x, y, width, height].map(Math.round)].join(" ")
+      })
+    })
+
+  test("the headline and the keys are already there, exactly where they stay", async ({ page, isMobile }) => {
+    test.slow()
+    const letThrough = await holdScripts(page)
+    const sizes = isMobile ? [{ width: 390, height: 844 }] : [320, 768, 900, 1024, 1440, 1920].map((width) => ({ width, height: Math.min(1080, Math.round(width * 0.8)) }))
+    const before: string[][] = []
+    await page.goto("/", { waitUntil: "commit" })
+    await expect(early(page).getByText("Find")).toBeVisible()
+    await expect(page.locator(".l-header a")).toHaveCount(0)
+    for (const size of sizes) {
+      await page.setViewportSize(size)
+      before.push(await places(page, "#landing-start"))
+    }
+    letThrough()
+    await expect(page.getByRole("heading", { level: 1, name: "Find one that fits" })).toBeVisible()
+    await expect(early(page)).toHaveCount(0)
+    for (const [i, size] of sizes.entries()) {
+      await page.setViewportSize(size)
+      await expect.poll(() => places(page, "#top"), { message: `${size.width} wide` }).toEqual(before[i])
+    }
+  })
+
+  test("it's only shown where the page opens at its top", async ({ page }) => {
+    const letThrough = await holdScripts(page)
+    for (const path of ["/search", "/login", "/#cost"]) {
+      await page.goto(path, { waitUntil: "commit" })
+      await page.waitForFunction(() => document.getElementById("root") !== null && document.styleSheets.length > 0)
+      await expect(early(page)).toHaveCount(0)
+    }
+    letThrough()
+  })
+
+  test("a page that can't load says so, instead of staying at the headline", async ({ page }) => {
+    await page.route(/\/assets\/home-page-[^/]*\.js$/, (route) => route.abort())
+    await page.goto("/")
+    await expect(page.getByRole("button", { name: /reload|try again/i })).toBeVisible()
+    await expect(early(page)).toHaveCount(0)
+  })
+})
+
+test.describe("when something is missing", () => {
+  /** Changes what the demo data answers. It copies every answer it gives, and that's where this comes in. */
+  const answersWith = (page: Page, change: "fail" | "all full") =>
+    page.addInitScript((change) => {
+      const copy = window.structuredClone
+      window.structuredClone = ((value: { listings?: { slots: { total: number }; units: { capacity: number }[] }[] }) => {
+        const answer = copy(value)
+        if (!answer?.listings || document.documentElement.hasAttribute("data-mended")) return answer
+        if (change === "fail") throw new Error("The places are out of reach")
+        for (const { slots, units } of answer.listings) {
+          Object.assign(slots, { open: 0, soon: 0, taken: slots.total })
+          for (const unit of units) Object.assign(unit, { status: "occupied", occupiedBeds: unit.capacity, availableFrom: "2020-01-01" })
+        }
+        return answer
+      }) as typeof structuredClone
+    }, change)
+
+  test("the search is there before the places are, and the cards have their shapes", async ({ page }) => {
+    await page.addInitScript(() => {
+      const random = Math.random
+      // The demo's delays are random. This one is half a minute.
+      Math.random = () => (new Error().stack?.includes("/services") ? 170 : random())
+    })
+    await page.goto("/")
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
+    const rent = page.getByRole("slider", { name: "Rent each, a month" })
+    await rent.fill("4000")
+    await expect(rent).toHaveValue("4000")
+    await expect(page.getByRole("button", { name: "View places", exact: true })).toBeVisible()
+    await expect(page.getByRole("status", { name: "Loading places" }).locator(".l-card")).toHaveCount(4)
+    await expect(page.getByRole("region", { name: "Places that fit you" })).toHaveAttribute("aria-busy", "true")
+  })
+
+  test("places that don't load can be asked for again, and the answers stay", async ({ page }) => {
+    await answersWith(page, "fail")
+    await page.goto("/")
+    const rent = page.getByRole("slider", { name: "Rent each, a month" })
+    await rent.fill("4000")
+    const places = page.getByRole("region", { name: "Places that fit you" })
+    await expect(places.getByText("The places didn't load")).toBeAttached({ timeout: 10_000 })
+    await page.evaluate(() => document.documentElement.setAttribute("data-mended", ""))
+    await places.getByRole("button", { name: /try again/i }).click()
+    await expect(find(page).getByRole("article").first()).toBeVisible()
+    await expect(rent).toHaveValue("4000")
+  })
+
+  test("with no open place anywhere, nothing pretends to have one", async ({ page }) => {
+    await answersWith(page, "all full")
+    await open(page)
+    await expect(find(page).getByRole("heading", { name: "Nothing fits all of that yet" })).toBeAttached()
+    await expect(page.locator("#inside")).toHaveCount(0)
+    await expect(cost(page).getByText("None of these places are open today.")).toBeAttached()
+    await expect(cost(page).getByRole("slider")).toHaveCount(0)
+  })
+
+  for (const [name, blocked] of [["full", ["setItem"]], ["blocked", ["setItem", "getItem", "removeItem"]]] as const)
+    test(`answers last for the visit when the browser's storage is ${name}`, async ({ page }) => {
+      await page.addInitScript((blocked) => {
+        for (const name of blocked)
+          Storage.prototype[name] = () => {
+            throw new DOMException("No", "QuotaExceededError")
+          }
+      }, blocked)
+      await open(page)
+      const rent = page.getByRole("slider", { name: "Rent each, a month" })
+      await rent.fill("4000")
+      await expect(rent).toHaveValue("4000")
+      await find(page).getByRole("article").first().getByRole("link").first().click()
+      await expect(page).toHaveURL(/\/listing\//)
+      await page.goBack()
+      await expect(rent).toHaveValue("4000")
+    })
+})
+
 test.describe("the four answers", () => {
+  test("pressing beside an open list only closes it", async ({ page, isMobile }) => {
+    await open(page)
+    await find(page).getByRole("combobox").click()
+    const list = page.getByRole("listbox")
+    await expect(list).toBeVisible()
+    // On the first card's picture, which leads to the listing.
+    const picture = (await page.locator("#find .l-card-picture").first().boundingBox())!
+    const [x, y] = [picture.x + picture.width - 90, picture.y + Math.min(picture.height, page.viewportSize()!.height - picture.y) - 24]
+    const press = () => (isMobile ? page.touchscreen.tap(x, y) : page.mouse.click(x, y))
+    await press()
+    await expect(list).toHaveCount(0)
+    await expect(page).toHaveURL("/")
+    // The same press does open it once the list has gone.
+    await press()
+    await expect(page).toHaveURL(/\/listing\//)
+  })
+
   test("each one changes the count, the heading and the best fit", async ({ page }) => {
     await open(page)
     await expect(page.getByRole("heading", { level: 1, name: "Find one that fits" })).toBeVisible()
@@ -109,6 +276,20 @@ test.describe("the four answers", () => {
     await expect(page.getByText(/UdD/).first()).toBeVisible()
   })
 
+  test("coming back from another site returns to the same place", async ({ page }) => {
+    await open(page)
+    await bring(page, "own")
+    await page.waitForTimeout(400)
+    const before = await top(page, "own")
+    // Opens the whole page again, as after another site.
+    await page.goto("/search")
+    await page.goBack()
+    await expect(page.locator("#own")).toBeAttached()
+    await expect.poll(async () => Math.abs((await top(page, "own")) - before)).toBeLessThan(3)
+    await page.waitForTimeout(1500)
+    expect(Math.abs((await top(page, "own")) - before)).toBeLessThan(3)
+  })
+
   test("nothing being read moves when an answer changes", async ({ page }) => {
     await open(page)
     for (const [id, change] of [
@@ -150,8 +331,9 @@ test.describe("sections that follow the answers", () => {
     await expect.poll(() => enough.count()).toBeGreaterThan(before)
 
     // Dragged by its label.
-    await line.scrollIntoViewIfNeeded()
-    const tag = (await line.locator("span").first().boundingBox())!
+    const amount = line.locator("span").first()
+    await amount.scrollIntoViewIfNeeded()
+    const tag = (await amount.boundingBox())!
     await page.mouse.move(tag.x + tag.width / 2, tag.y + tag.height / 2)
     await page.mouse.down()
     await page.mouse.move(tag.x + tag.width / 2 - 120, tag.y + tag.height / 2, { steps: 6 })
@@ -165,7 +347,8 @@ test.describe("sections that follow the answers", () => {
     const name = (await find(page).getByRole("article").first().getByRole("heading").textContent())!
     const inside = page.getByRole("region", { name: `Inside ${name}` })
     await expect(inside.getByText(/^\d+ of \d+ open right now/)).toBeVisible()
-    await inside.getByRole("link", { name: "See this place" }).click()
+    // The button. On a phone with the house model there is none, and the rooms themselves lead there.
+    await inside.getByRole("link").last().click()
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible()
   })
 
@@ -176,14 +359,32 @@ test.describe("sections that follow the answers", () => {
     const flags = campus(page).getByRole("list", { name: "Places near PHINMA UPang" }).getByRole("link")
     await expect(flags.first()).toBeVisible()
     await expect(campus(page).getByRole("link", { name: "© OpenStreetMap contributors" })).toBeVisible()
+    // The model's flags rise with it, once it's reached. The places above can still be changing size.
+    await expect(async () => {
+      await flags.first().evaluate((flag) => flag.closest("ul")!.parentElement!.scrollIntoView({ block: "center", behavior: "instant" }))
+      await expect(flags.first()).toHaveCSS("opacity", "1", { timeout: 1_500 })
+    }).toPass()
     // No price covers another one.
-    const boxes = await flags.evaluateAll((links) => links.map((link) => link.getBoundingClientRect()).map(({ left, right, top, bottom }) => ({ left, right, top, bottom })))
-    for (const [i, a] of boxes.entries()) {
-      for (const b of boxes.slice(i + 1)) expect(a.left >= b.right || b.left >= a.right || a.top >= b.bottom || b.top >= a.bottom).toBe(true)
-    }
+    const covered = () =>
+      flags.evaluateAll((links) => {
+        const boxes = links.map((link) => link.getBoundingClientRect())
+        return boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)).length
+      })
+    await expect.poll(covered).toBe(0)
     const name = (await flags.first().getAttribute("title"))!
     await flags.first().click()
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible()
+  })
+
+  test("whichever school is picked, the page stays as wide as the screen", async ({ page }) => {
+    await open(page)
+    // Each has another best fit, with a row of rooms of its own.
+    for (const school of await campus(page).locator(".l-schools button").all()) {
+      await school.click()
+      await expect(school).toHaveAttribute("aria-pressed", "true")
+      await bring(page, "inside")
+      await expect.poll(() => sticksOut(page), { message: (await school.locator("b").textContent())! }).toBeLessThanOrEqual(0)
+    }
   })
 
   test("the map provider is only asked for pictures once someone opens the map", async ({ page }) => {
@@ -330,6 +531,27 @@ test.describe("getting around", () => {
     await expect(page.getByRole("article").filter({ hasText: name })).toBeVisible()
   })
 
+  for (const role of [null, "renter", "landlord", "admin"] as const)
+    test(`the header and the cards lead to real pages ${role ? `for ${role === "admin" ? "an" : "a"} ${role}` : "when signed out"}`, async ({ page, isMobile }) => {
+      test.slow()
+      if (role) await signInAs(page, role)
+      await open(page)
+      if (isMobile) await page.getByRole("button", { name: "Open menu" }).click()
+      const pathsIn = (part: ReturnType<Page["locator"]>) => part.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("href")!))
+      const header = await pathsIn(isMobile ? page.getByRole("dialog") : page.getByRole("banner"))
+      if (isMobile) await page.keyboard.press("Escape")
+      const cards = await pathsIn(find(page).getByRole("article").first())
+      const paths = new Set([...header, ...cards].filter((path) => path.startsWith("/") && path !== "/"))
+      expect(paths.size).toBeGreaterThan(2)
+      for (const path of paths) {
+        await page.goto(path)
+        await expect(page.getByRole("heading", { level: 1 }), path).toBeVisible()
+        await expect(page.getByRole("heading", { name: /not found|couldn't find/i }), path).toHaveCount(0)
+        // Nobody is shown a link that turns them away.
+        if (role) expect(new URL(page.url()).pathname, path).toBe(new URL(path, page.url()).pathname)
+      }
+    })
+
   test("every link in the footer opens a page", async ({ page, isMobile }) => {
     test.skip(isMobile, "The same links on both layouts.")
     await open(page)
@@ -340,6 +562,26 @@ test.describe("getting around", () => {
       await expect(page.getByRole("heading", { level: 1 }), path).toBeVisible()
       await expect(page.getByRole("heading", { name: /not found|couldn't find/i }), path).toHaveCount(0)
     }
+  })
+
+  test("someone who goes straight to the end is still there once everything has loaded", async ({ page }) => {
+    await page.addInitScript(() => {
+      const toTheEnd = () => {
+        if (!document.querySelector("footer")) return requestAnimationFrame(toTheEnd)
+        window.scrollTo(0, document.documentElement.scrollHeight)
+        document.documentElement.dataset.went = String(document.documentElement.scrollHeight)
+      }
+      requestAnimationFrame(toTheEnd)
+    })
+    await page.goto("/")
+    await expect(page.getByRole("heading", { name: /places? fits? you/ })).toBeAttached()
+    await expect(page.getByRole("group", { name: "Schools" }).getByRole("button").first()).toBeAttached()
+    const { grew, below } = await page.evaluate(() => {
+      const { scrollHeight, dataset } = document.documentElement
+      return { grew: scrollHeight - Number(dataset.went), below: scrollHeight - innerHeight - scrollY }
+    })
+    expect(grew).toBeGreaterThan(500)
+    expect(Math.abs(below)).toBeLessThan(2)
   })
 
   test("tabbing into the footer brings the link out from under the landlords' part", async ({ page, isMobile }) => {
@@ -373,11 +615,56 @@ test.describe("getting around", () => {
 })
 
 test.describe("for everyone", () => {
+  test("the page comes to rest", async ({ page }) => {
+    await open(page)
+    const moving = () => page.evaluate(() => document.getAnimations().filter(({ playState }) => playState === "running").map(({ effect }) => (effect as KeyframeEffect).target?.className))
+    await expect.poll(moving, { timeout: 18_000 }).toEqual([])
+  })
+
   test("no hidden street name is anywhere in the page", async ({ page }) => {
     await open(page)
     await bring(page, "campus")
     await expect(campus(page).getByRole("list", { name: /^Places near/ })).toBeAttached()
     expect(await page.content()).not.toMatch(/Arellano|Perez B|perez-b|MacArthur/i)
+  })
+
+  test("the focus ring is the same everywhere: blue, and yellow on the ink", async ({ page }) => {
+    await open(page)
+    // Focus that comes after a key press shows its ring.
+    await page.keyboard.press("Tab")
+    const ring = (control: ReturnType<Page["locator"]>) =>
+      control.first().evaluate((el: HTMLElement) => {
+        el.focus()
+        const { outlineStyle, outlineWidth, outlineColor } = getComputedStyle(el)
+        return `${outlineStyle} ${outlineWidth} ${outlineColor}`
+      })
+    const fit = page.locator("#fit")
+    for (const control of [fit.getByRole("slider"), fit.getByRole("button"), fit.getByRole("combobox"), find(page).getByRole("combobox"), campus(page).getByRole("button")])
+      await expect.poll(() => ring(control)).toBe("solid 2px rgb(43, 85, 224)")
+    for (const control of [own(page).getByRole("slider"), own(page).getByRole("button"), own(page).getByRole("link", { name: "List your place" })])
+      await expect.poll(() => ring(control)).toBe("solid 2px rgb(255, 207, 36)")
+  })
+
+  test("larger text stays on the screen", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await open(page)
+    // What a phone's text setting does: every text a third larger, and nothing else.
+    await page.evaluate(() => {
+      const texts = [...document.querySelectorAll<HTMLElement>("body *")].map((el) => [el, getComputedStyle(el)] as const).map(([el, { fontSize, lineHeight }]) => [el, Number.parseFloat(fontSize), Number.parseFloat(lineHeight)] as const)
+      for (const [el, size, line] of texts) {
+        el.style.fontSize = `${size * 1.3}px`
+        if (line) el.style.lineHeight = `${line * 1.3}px`
+      }
+    })
+    for (const heading of await page.locator("h1, .l-page h2").all()) {
+      const { right, screen } = await heading.evaluate((el) => {
+        const text = document.createRange()
+        text.selectNodeContents(el)
+        return { right: text.getBoundingClientRect().right, screen: document.documentElement.clientWidth }
+      })
+      expect(right, (await heading.textContent())!).toBeLessThanOrEqual(screen)
+    }
+    // The width of the page itself is checked after every test.
   })
 
   test("with reduced motion everything is in place at once", async ({ page }) => {
@@ -393,6 +680,8 @@ test.describe("for everyone", () => {
 
   test("nothing scrolls sideways at any width", async ({ page, isMobile }) => {
     test.skip(isMobile, "Sets its own widths.")
+    // Opens the page six times.
+    test.slow()
     for (const width of [320, 390, 768, 1024, 1440, 1920]) {
       await page.setViewportSize({ width, height: 800 })
       await open(page)
