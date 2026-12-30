@@ -28,6 +28,7 @@
   --l-margin: max(var(--l-margin-min), (100vw - 2080px) / 2);
   --l-width: min(100vw - 2 * var(--l-margin-min), 2080px);
   --l-gap: clamp(18px, 1.7vw, 28px);
+  --l-header: 78px;
 
   --l-display: "Funnel Display Variable", ui-sans-serif, system-ui, sans-serif;
   --l-text: "Funnel Sans Variable", ui-sans-serif, system-ui, sans-serif;
@@ -70,6 +71,10 @@
 
   /* Cards move while results are sorted, which the browser's own anchoring can't follow. HoldPlace does it instead. */
   overflow-anchor: none;
+
+  @media (max-width: 560px) {
+    --l-header: 62px;
+  }
 }
 
 /*
@@ -199,6 +204,7 @@
     background: var(--l-ink);
     color: #fff;
     font-weight: 600;
+    white-space: nowrap;
     transition:
       background-color 150ms,
       color 150ms;
@@ -301,7 +307,7 @@
     display: flex;
     align-items: center;
     gap: 26px;
-    height: 78px;
+    height: var(--l-header);
     padding: 0 var(--l-margin);
   }
   .l-logo {
@@ -416,7 +422,6 @@
   @media (max-width: 560px) {
     .l-header {
       gap: 10px;
-      height: 62px;
     }
   }
 
@@ -424,9 +429,10 @@
 
   .l-slab {
     --l-search: clamp(150px, 19svh, 184px);
+    position: relative;
     display: flex;
     flex-direction: column;
-    min-height: calc(100svh - 78px);
+    min-height: calc(100svh - var(--l-header));
     overflow-x: clip;
   }
   .l-hero {
@@ -465,22 +471,49 @@
     font-size: clamp(17px, 1.32vw, 23px);
     line-height: 1.42;
   }
+  /* The room for the keys. scene/hero-keys.ts puts the 3D ones in it by the same numbers, so the picture and the keys match exactly. */
   .l-keys {
+    --l-keys-lean: 0.7;
     grid-area: 1 / 2 / -1 / 3;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    position: relative;
+    container-type: size;
     min-width: 0;
     min-height: 0;
     pointer-events: none;
   }
   .l-keys img {
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
+    --l-unit: min(100cqw / 3.32, 100cqh / 2.52);
+    position: absolute;
+    left: calc((100cqw - 3.32 * var(--l-unit)) * var(--l-keys-lean) + 0.04 * var(--l-unit));
+    top: calc((100cqh - 2.52 * var(--l-unit)) * 0.5 + 0.04 * var(--l-unit));
+    width: calc(3.42 * var(--l-unit));
+    max-width: none;
+    height: auto;
+  }
+
+  /* The 3D keys are drawn over the whole first screen, header included, so they can be carried anywhere on it. */
+  .l-scene {
+    position: absolute;
+    top: calc(var(--l-header) * -1);
+    left: 0;
+    width: 100%;
+    height: calc(100% + var(--l-header));
+    pointer-events: none;
+  }
+  /* A shadow may fall a little way past the end of the first screen. */
+  .l-scene-shadow {
+    height: calc(100% + var(--l-header) + 280px);
+  }
+  .l-scene[data-carried] {
+    z-index: 40;
+  }
+  .l-slab[data-scene="still"] .l-scene,
+  .l-slab:not([data-scene="still"]) .l-keys img {
+    visibility: hidden;
   }
 
   .l-fit {
+    position: relative;
     display: grid;
     margin: 0 var(--l-margin) 58px;
   }
@@ -645,23 +678,14 @@
       grid-area: 2 / 1;
       margin-top: 14px;
     }
+    /* Fills whatever height is left, so the search always ends the first screen. */
     .l-keys {
-      position: relative;
+      --l-keys-lean: 0.5;
       grid-area: 3 / 1;
       margin: 8px 0 10px;
     }
-    /* Fills whatever height is left, so the search always ends the first screen. */
-    .l-keys img {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-    }
   }
   @media (max-width: 560px) {
-    .l-slab {
-      min-height: calc(100svh - 62px);
-    }
     .l-lead {
       font-size: 16px;
     }
@@ -833,7 +857,7 @@
     [data-entrance="true"] :is(.l-header > *, .l-lead) {
       animation: l-fade-in 500ms 750ms backwards;
     }
-    [data-entrance="true"] .l-keys {
+    [data-entrance="true"] .l-keys img {
       animation: l-keys-in 1.4s var(--l-out) 500ms backwards;
     }
     [data-entrance="true"] .l-fit {
@@ -844,9 +868,10 @@
     .l-ground {
       display: none;
     }
-    .l-header,
+    /* The header's yellow is the hero's, so a shadow can fall on it. */
     .l-slab {
       background: var(--l-yellow);
+      box-shadow: 0 calc(var(--l-header) * -1) 0 var(--l-yellow);
     }
   }
 }
@@ -969,4 +994,19 @@
   .l-header .l-menu {
     margin-inline: -6px;
   }
+}
+
+/* A hand over the keys in the hero, or holding them. It shows over everything on the page. */
+.l-can-grab,
+.l-can-grab * {
+  cursor: grab !important;
+}
+.l-holding,
+.l-holding * {
+  cursor: grabbing !important;
+}
+.l-holding *,
+.l-waiting * {
+  user-select: none !important;
+  -webkit-touch-callout: none;
 }

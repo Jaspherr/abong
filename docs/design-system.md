@@ -96,13 +96,24 @@ These rules differ from the rest of the app:
 - **Sizes:** `l-*` classes set their own sizes, which grow with the window up to 2080px of content. 12px is still the smallest.
 - **Motion:** one entrance per visit, sections that follow the scroll, and cards that move to their new place when an answer changes. Movement tied to the scroll works out its position from where things are, never from how far the page has moved, so jumps, resizing and Back land right (`motion/use-scroll-effect.ts`). Scrolling itself is never taken over.
 - **Nothing being read moves.** When an answer re-sorts the places, `HoldPlace` keeps the section on screen still. The browser's own scroll anchoring is off here, because it can't follow moving cards.
-- **Reduced motion:** no entrance and no transitions. Every section shows its finished state.
+- **Reduced motion:** no entrance and no transitions, and the keys lie still. Every section shows its finished state.
 
 How the look is applied:
 
 - The layout puts `data-landing` on `<html>`, and `landing.css` gives the semantic tokens new values under it. That's how shared parts such as `Button`, `Select` and toasts pick the look up, including the ones drawn outside the page's own tree.
 - The page's classes start with `l-` and sit in `@layer components`. The few rules that restyle a shared component have to beat its utility classes, so they're outside the layer, at the end of the file.
 - Measure in a `ResizeObserver` or an animation frame, not straight in a layout effect. Doing it earlier makes the browser lay out the whole page twice, which took a second on a slow phone.
+
+### The keys in the hero
+
+The keys are drawn in 3D and can be picked up and carried anywhere on the first screen. They're decoration: hidden from screen readers, not focusable, and nothing depends on them.
+
+- **The pose, light, metal and weight are tuned by hand.** The values in `features/landing/scene/` came from the approved prototype. Change them only by looking at the result.
+- **Shadow and keys are on separate layers.** The shadow stays on the page, under the words. The keys come in front of everything while they're away from their place.
+- **Never cut off.** Only the area around the keys is drawn, and it's worked out from the models. A new piece on the ring needs an outline in `outlines.ts`, or it can't be picked up.
+- **A control always wins**, unless the keys are in front of it. Letting go over a button never presses it.
+- **With less motion** they follow the hand without swinging and fade back into place.
+- **The still pictures** (`public/landing/hero-keys-still.webp`, and `-phone` up to 860px) show until the 3D is ready, and stay where it can't be drawn. They're pictures of the live keys at rest, placed by the same numbers (`.l-keys img` in `landing.css`). If the pose, light or metal changes, make them again: with reduced motion on, take the area from 0.72 left of the ring and 0.42 above it, 3.42 wide and 2.78 high, in key units.
 
 **Honesty:** the landlords' card is labelled as an example with a sample photo. Prices worked out from terms are estimates. The dashes on the street plan are straight-line estimates, and each place is a shaded circle, not a point.
 

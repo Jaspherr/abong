@@ -1,6 +1,6 @@
 import { Component, type ReactNode } from "react"
 
-/** Sections below the places. When the places change height, whichever of these is being read has to stay put. */
+/** Sections below the places. When something above them changes height, whichever of these is being read has to stay put. */
 const HOLDS = ["#inside", "#campus", "#cost", "#own"]
 /** Cards take .62s to move and the new ones another .55s to appear. */
 const SETTLES_MS = 1100
@@ -10,25 +10,27 @@ interface Held {
   top: number
 }
 
+/** The last section that starts above the middle of the window. In the footer that's the landlords' part, just above it. */
 function beingRead(): Held | null {
   const middle = window.innerHeight * 0.55
   for (const id of HOLDS.toReversed()) {
     const section = document.querySelector(id)
-    const box = section?.getBoundingClientRect()
-    if (section && box && box.top < middle && box.bottom > 0) return { section, top: box.top }
+    const top = section?.getBoundingClientRect().top
+    if (section && top !== undefined && top < middle) return { section, top }
   }
   return null
 }
 
 /**
- * Keeps what someone is reading where it is while the places above it are sorted again. The page
- * turns the browser's own scroll anchoring off, because it can't follow cards that are moving.
+ * Keeps what someone is reading where it is while the places above it are sorted again, or a section
+ * above it arrives. The page turns the browser's own scroll anchoring off, because it can't follow
+ * cards that are moving.
  */
-export class HoldPlace extends Component<{ changesWith: unknown; children: ReactNode }> {
+export class HoldPlace extends Component<{ changesWith: readonly unknown[]; children: ReactNode }> {
   private release?: () => void
 
-  getSnapshotBeforeUpdate(previous: Readonly<{ changesWith: unknown }>): Held | null {
-    return previous.changesWith === this.props.changesWith ? null : beingRead()
+  getSnapshotBeforeUpdate(previous: Readonly<{ changesWith: readonly unknown[] }>): Held | null {
+    return this.props.changesWith.every((value, i) => value === previous.changesWith[i]) ? null : beingRead()
   }
 
   componentDidUpdate(_props: unknown, _state: unknown, held: Held | null) {

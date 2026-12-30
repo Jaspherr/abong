@@ -85,6 +85,21 @@ Prices that would cover each other are drawn as one marker, "5 from ₱2,500", w
 
 A school outside those towns, or with no road within 200 m in the file, gets a message and a button for the map. No map tile is asked for until someone presses **Map**.
 
+### The 3D scene on the landing page
+
+`features/landing/scene/` is plain TypeScript with three.js and no React. `use-hero-keys.ts` is the only way in: it loads the scene after the page has been painted, tells it when the answers change, and stops it when the page is left. Stopping it frees every model, texture, listener and the graphics context.
+
+| File | Holds |
+|---|---|
+| `stage.ts` | The one renderer, the light, and the loop. The loop stops when nothing moves, after 20 quiet seconds, and while the tab is hidden |
+| `materials.ts`, `renter-key.ts`, `keyring.ts` | The metals, the key the answers cut, and the other pieces on the ring |
+| `cutter.ts`, `swing.ts` | How the teeth move and how the pieces swing |
+| `layer.ts`, `outlines.ts` | What is drawn where, and the shape of each piece for the hand |
+| `carry.ts`, `hand.ts` | Carrying the keys, and the mouse and touch events |
+| `hero-keys.ts` | Puts it together, in small steps so the page never freezes |
+
+One renderer draws everything into ordinary canvases on the page, so nothing lags behind the scroll. One 3D unit is one CSS pixel on the page's surface. `data-scene` on the hero says what is showing: `still` (the picture), `entering` or `ready`. A browser that would have to draw it without a graphics card keeps the picture, because that would slow the whole page down.
+
 ## Distances
 
 Distances are great-circle (haversine) from approximate coordinates. Until the exact address is shown, they are measured from the shifted point and rounded to half a kilometre (`shownDistance` in `services/visibility.ts`), so comparing several of them can't narrow the address down. Walking estimates assume 4.8 km/h with a 1.3× street detour factor, appear only within 1.5 km, and are labelled as estimates in the UI. Replace them with routed travel times when a routing API is available.
@@ -94,7 +109,7 @@ Distances are great-circle (haversine) from approximate coordinates. Until the e
 - Route-level code splitting; vendor chunks (`react`, `router-query`, `radix`, `date`) split for long-term caching.
 - Listing photos are local WebP (~960×720, 60–150 KB) with 320 and 640 wide copies, lazy loading and an eager/high-priority first image. After adding a photo to `public/photos`, run `npm run photos -w @kasya/web` to make its copies.
 - Leaflet and its CSS load on demand.
-- The landing page's scripts, styles, GSAP and fonts are in its own chunks, so no other page downloads them. Its two fonts are asked for as soon as the route is opened (`app/layouts/landing-fonts.ts`).
+- The landing page's scripts, styles and fonts are in its own chunks, so no other page downloads them. The 3D scene is another chunk (157 KB compressed), loaded after the first paint. Its two fonts are asked for as soon as the route is opened (`app/layouts/landing-fonts.ts`).
 - Search uses `keepPreviousData`, so filter changes don't flash skeletons.
 
 ## Accessibility
@@ -105,6 +120,6 @@ Semantic landmarks with a skip link. Focus moves to `<main>` on navigation. Radi
 
 `frontend/web/e2e/smoke.spec.ts` covers search, filters, guards, the renter inquiry flow, landlord unit availability, viewing actions, property forms and profile, admin moderation and the 404 page, at desktop (1440×900) and mobile (390×844).
 
-`e2e/landing.spec.ts` covers the landing page: the four answers, the sections that follow them, the landlords' part, getting around, reduced motion and window widths.
+`e2e/landing.spec.ts` covers the landing page: the four answers, the sections that follow them, the landlords' part, getting around, reduced motion and window widths. `e2e/hero-keys.spec.ts` covers the 3D keys: picking them up, carrying them, letting go, the still picture, and that nothing is cut off at nine window sizes. It measures the real models through three.js's developer tools events, runs one test at a time in its own project (`npx playwright test --project=scene`), and skips itself on a computer without a graphics card.
 
 `e2e/trust.spec.ts` covers what renters rely on being true: viewing dates, availability, hidden addresses, scrolling, maps, and the curfew and visitor filters. `e2e/essentials.spec.ts` covers finding and comparing places (distances, move-in costs, towns without listings, flooding), and the landlord and admin tasks that keep listings current. `e2e/light.spec.ts` covers lit windows, covers, the bed diagram, motion and reduced motion. `e2e/helpful.spec.ts` covers the family summary, notes, recently viewed, duplicating a room, shared photos and the landlord case panel. `e2e/signature.spec.ts` covers the house that grows with the property form, the walks on maps and the example house for landlords. `e2e/focus.spec.ts` checks where focus goes when a dialog without its own button closes. `e2e/rules/` holds tests of plain functions with no browser; run them alone with `npx playwright test --project=rules` from `frontend/web`. More than about six workers can overload a laptop and cause false timeouts (`--workers=6`).

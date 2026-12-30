@@ -342,6 +342,26 @@ test.describe("getting around", () => {
     }
   })
 
+  test("someone who goes straight to the end is still there once everything has loaded", async ({ page }) => {
+    await page.addInitScript(() => {
+      const toTheEnd = () => {
+        if (!document.querySelector("footer")) return requestAnimationFrame(toTheEnd)
+        window.scrollTo(0, document.documentElement.scrollHeight)
+        document.documentElement.dataset.went = String(document.documentElement.scrollHeight)
+      }
+      requestAnimationFrame(toTheEnd)
+    })
+    await page.goto("/")
+    await expect(page.getByRole("heading", { name: /places? fits? you/ })).toBeAttached()
+    await expect(page.getByRole("group", { name: "Schools" }).getByRole("button").first()).toBeAttached()
+    const { grew, below } = await page.evaluate(() => {
+      const { scrollHeight, dataset } = document.documentElement
+      return { grew: scrollHeight - Number(dataset.went), below: scrollHeight - innerHeight - scrollY }
+    })
+    expect(grew).toBeGreaterThan(500)
+    expect(Math.abs(below)).toBeLessThan(2)
+  })
+
   test("tabbing into the footer brings the link out from under the landlords' part", async ({ page, isMobile }) => {
     test.skip(isMobile, "The footer only waits underneath on wide windows.")
     await open(page)

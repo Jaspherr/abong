@@ -9,6 +9,8 @@ export default defineConfig({
     alias: { '@': path.resolve(import.meta.dirname, './src') },
   },
   build: {
+    // three.js can't be split up. It only loads on the landing page, after the first paint.
+    chunkSizeWarningLimit: 650,
     rolldownOptions: {
       output: {
         // Long-lived vendor chunks stay cached across app deploys.

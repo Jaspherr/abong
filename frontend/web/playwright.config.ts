@@ -2,6 +2,9 @@ import { defineConfig, devices } from "@playwright/test"
 
 const PORT = 4317
 const RULES = /[\\/]rules[\\/]/
+const SCENE = /hero-keys\.spec\.ts$/
+// The 3D scene is only drawn with a graphics card, which a browser without a window doesn't use by itself.
+const GPU = ["--enable-gpu", "--ignore-gpu-blocklist", ...(process.platform === "win32" ? ["--use-angle=d3d11"] : [])]
 
 export default defineConfig({
   testDir: "./e2e",
@@ -18,8 +21,16 @@ export default defineConfig({
   projects: [
     // Date, availability and house-rule logic, tested directly without a page.
     { name: "rules", testMatch: RULES },
-    { name: "desktop", testIgnore: RULES, use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
-    { name: "mobile", testIgnore: RULES, use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } } },
+    { name: "desktop", testIgnore: [RULES, SCENE], use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
+    { name: "mobile", testIgnore: [RULES, SCENE], use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 } } },
+    // One at a time: they watch things move, and share one graphics card.
+    {
+      name: "scene",
+      testMatch: SCENE,
+      fullyParallel: false,
+      workers: 1,
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, launchOptions: { args: GPU } },
+    },
   ],
   webServer: {
     // Tests run against the production build: closer to what ships and free of dev-compile latency.
