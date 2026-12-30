@@ -7,7 +7,7 @@
 ```text
 src/
   app/
-    layouts/      Root, public, account (renter and landlord), admin, auth layouts
+    layouts/      Root, public, landing, account (renter and landlord), admin, auth layouts
     providers/    Query client, auth, tooltips, toasts
     router/       Route table (lazy, one chunk per page) and the route error boundary
   components/
@@ -19,7 +19,7 @@ src/
     feedback/     Empty/error states, skeletons
     charts/       Small SVG charts for admin
   features/       Domain logic and composite UI, grouped by domain:
-                  auth, discovery, listings, favorites, inquiries, viewings,
+                  auth, landing, discovery, listings, favorites, inquiries, viewings,
                   landlord, verification, admin
   pages/          Route components only — compose features, no business logic
   services/       Data access boundary (currently backed by mock/)
@@ -61,6 +61,7 @@ page → feature hook (TanStack Query) → services/*.service.ts → services/mo
 - **Storage keys** all live in `services/storage-keys.ts`. The app was called Abong until December 2026, so that file also moves anything saved under `abong:` to `kasya:`. Take keys from there, so the move has always run before a store reads them.
 - **Scroll position** (`app/layouts/scroll-positions.ts`) is saved per history entry, so only Back and Forward restore it. Pass `preventScrollReset: true` when changing the URL for something on the same page.
 - **My campus or workplace** (`services/my-place.service.ts`) is one saved place that every distance is measured from, unless the search is around somewhere else. It stays on the device. Read it with `useMyPlace()`.
+- **What a renter is looking with** (`services/renter-needs.service.ts`) is their rent, move-in cash and number of people. It also stays on the device. `lib/fit.ts` compares it with each listing and gives the reasons a place fits or doesn't, in words. The landing page is the only one that uses it so far.
 - **Recently viewed and private notes** (`services/recently-viewed.service.ts`, `services/listing-notes.service.ts`) also stay on the device, through `services/device-store.ts`. Read them with the hooks in `features/listings/use-device-lists.ts`.
 - **Auth** is a mock provider (`features/auth`). The session is a user id in `localStorage`.
 
@@ -78,7 +79,11 @@ Prices that would cover each other are drawn as one marker, "5 from ₱2,500", w
 
 > The public OSM tile server is fine for development but not for production traffic. Use a hosted tile provider before launch.
 
-The homepage map of Pangasinan (`features/discovery/province-map.tsx`) is an SVG illustration drawn from a simplified outline, not a map provider. Each town is a light, larger and higher the more slots it has open.
+### Street plans on the landing page
+
+"Near campus" draws the real streets around a school from `public/streets/<town>.json`, one file for each of ten towns, read by `services/streets.service.ts`. They hold OpenStreetMap roads, buildings and water in metres from the town's centre, so the OpenStreetMap credit is always shown with them. A file loads only when that section is near. Water has to be a closed outline, or filling it floods the streets beside it.
+
+A school outside those towns, or with no road within 200 m in the file, gets a message and a button for the map. No map tile is asked for until someone presses **Map**.
 
 ## Distances
 
@@ -89,14 +94,17 @@ Distances are great-circle (haversine) from approximate coordinates. Until the e
 - Route-level code splitting; vendor chunks (`react`, `router-query`, `radix`, `date`) split for long-term caching.
 - Listing photos are local WebP (~960×720, 60–150 KB) with 320 and 640 wide copies, lazy loading and an eager/high-priority first image. After adding a photo to `public/photos`, run `npm run photos -w @kasya/web` to make its copies.
 - Leaflet and its CSS load on demand.
+- The landing page's scripts, styles, GSAP and fonts are in its own chunks, so no other page downloads them. Its two fonts are asked for as soon as the route is opened (`app/layouts/landing-fonts.ts`).
 - Search uses `keepPreviousData`, so filter changes don't flash skeletons.
 
 ## Accessibility
 
-Semantic landmarks with a skip link. Focus moves to `<main>` on navigation. Radix handles focus traps in dialogs and sheets. `FormField` wires labels, descriptions and `aria-invalid` (via context, so wrapped inputs and Select triggers are labelled correctly). Every chip filter is a real checkbox or radio. Map markers are keyboard-focusable buttons. Reduced motion is respected globally. Lighthouse accessibility scores 100 on the homepage.
+Semantic landmarks with a skip link. Focus moves to `<main>` on navigation. Radix handles focus traps in dialogs and sheets. `FormField` wires labels, descriptions and `aria-invalid` (via context, so wrapped inputs and Select triggers are labelled correctly). Every chip filter is a real checkbox or radio. Map markers are keyboard-focusable buttons. Reduced motion is respected globally. Lighthouse accessibility scored 100 on the previous homepage; the landing page that replaced it hasn't been scored yet.
 
 ## Testing
 
 `frontend/web/e2e/smoke.spec.ts` covers search, filters, guards, the renter inquiry flow, landlord unit availability, viewing actions, property forms and profile, admin moderation and the 404 page, at desktop (1440×900) and mobile (390×844).
 
-`e2e/trust.spec.ts` covers what renters rely on being true: viewing dates, availability, hidden addresses, scrolling, maps, and the curfew and visitor filters. `e2e/essentials.spec.ts` covers finding and comparing places (distances, move-in costs, towns without listings, flooding), and the landlord and admin tasks that keep listings current. `e2e/light.spec.ts` covers lit windows, covers, the bed diagram, motion and reduced motion. `e2e/helpful.spec.ts` covers the family summary, notes, recently viewed, duplicating a room, shared photos and the landlord case panel. `e2e/signature.spec.ts` covers the house that grows with the property form, the walks on maps, the door on the homepage, the example house for landlords, and the small depth effects. `e2e/focus.spec.ts` checks where focus goes when a dialog without its own button closes. `e2e/rules/` holds tests of plain functions with no browser; run them alone with `npx playwright test --project=rules` from `frontend/web`. More than about six workers can overload a laptop and cause false timeouts (`--workers=6`).
+`e2e/landing.spec.ts` covers the landing page: the four answers, the sections that follow them, the landlords' part, getting around, reduced motion and window widths.
+
+`e2e/trust.spec.ts` covers what renters rely on being true: viewing dates, availability, hidden addresses, scrolling, maps, and the curfew and visitor filters. `e2e/essentials.spec.ts` covers finding and comparing places (distances, move-in costs, towns without listings, flooding), and the landlord and admin tasks that keep listings current. `e2e/light.spec.ts` covers lit windows, covers, the bed diagram, motion and reduced motion. `e2e/helpful.spec.ts` covers the family summary, notes, recently viewed, duplicating a room, shared photos and the landlord case panel. `e2e/signature.spec.ts` covers the house that grows with the property form, the walks on maps and the example house for landlords. `e2e/focus.spec.ts` checks where focus goes when a dialog without its own button closes. `e2e/rules/` holds tests of plain functions with no browser; run them alone with `npx playwright test --project=rules` from `frontend/web`. More than about six workers can overload a laptop and cause false timeouts (`--workers=6`).

@@ -2,7 +2,9 @@
 
 ## Direction
 
-A housing platform for students, workers and families has to earn trust before it delights. The interface is calm, legible and specific to Pangasinan. Boldness is spent on one idea, "the light is on": a lit gold window means a slot is open, on the homepage drawings, on covers without a photo and on the map of Pangasinan, where each town is an entry point into search. Everything else stays quiet.
+A housing platform for students, workers and families has to earn trust before it delights. The interface is calm, legible and specific to Pangasinan. Boldness is spent on one idea, "the light is on": a lit gold window means a slot is open, on covers without a photo and on the example house for landlords. Everything else stays quiet.
+
+The landing page at `/` has a look of its own. What's different there is under [Landing page](#landing-page), and it applies nowhere else.
 
 Avoided on purpose: Airbnb-style imagery-first layouts, gradient washes, all-caps eyebrow labels, and generic roof-shaped logos.
 
@@ -51,7 +53,6 @@ Status meaning is fixed app-wide through `constants/status.ts` → `Tone` → `S
 - Two shadows only: `shadow-card` (resting surfaces) and `shadow-raised` (hover, floating panels, the search form).
 - Controls are 40px tall (`h-10`) for comfortable touch; large CTAs are 48px.
 - Page container: `container-page` (max 84rem, 16/24/32px gutters).
-- Homepage sections: `min-h-section` fills the screen below the header, capped at 64rem so large monitors don't get empty space. It's a minimum, so longer sections keep growing. Short sections give the extra height to their content (`min-h-section-body`, or a photo with `flex-1`) rather than to blank space.
 
 ## Components
 
@@ -70,9 +71,40 @@ shadcn/ui primitives in `components/ui` are kept close to upstream but resized a
 
 One entrance per page (`animate-rise`, 320ms, soft ease-out). Everything else responds to input, and hover stays quiet: colours fade in 150ms on one shared curve (`--default-transition-*` in `index.css`), cards change border and shadow without moving, card photos zoom to 1.03 and shift 4px inside their frame over 400ms (`<Photo hoverZoom />`), arrows nudge 2px, and buttons press to 0.98. Things that change state move once. Windows light 70ms apart over 420ms each. The rest take 120 to 300ms: search results slide to their new place (`useListMotion`), a viewing's line draws on to its next step, and the next item in an admin queue slides up. A cover travels from its card to the listing page, and a photo from its tile to the viewer, through View Transitions (`lib/view-transition.ts`); browsers without them open the page as before.
 
-Three things play when they're first seen (`useSeen`): towns rise on the homepage map, the example house opens once, and on the first homepage visit of a browser session the logo's arch opens onto the first photo (`DoorReveal`). That arch covers the photo only, never the headline, search or price, and holds only while the photo itself is loading. The rooms of the hero house shift up to 4px as a mouse crosses the hero. Depth stays this small: no tilting cards, scroll-locked sections or page loaders.
+The example house on the landlords' page opens once, when it's first seen (`useSeen`). Depth stays this small: no tilting cards, scroll-locked sections or page loaders.
 
 Movement is gated with `motion-safe:`, and `prefers-reduced-motion` also shortens every transition and animation globally.
+
+## Landing page
+
+Only for `/`. Its code is in `features/landing/`, with its layout in `app/layouts/landing-layout.tsx`. Don't use its classes, fonts or colours on other pages.
+
+**Idea:** a renter answers four questions (rent, move-in cash, people, school) and their answers cut a key. The page then shows which places that key fits, and says plainly what stands in the way of the others.
+
+| Token | Value | Use |
+|---|---|---|
+| `--l-yellow` | `#ffcf24` | The brand colour. On white or grey it marks what fits, what is free or what is yours |
+| `--l-ink` | `#14161f` | Text, buttons, the landlords' section |
+| `--l-ground` | yellow, 3% in `#f7f6f4` | Page background |
+| `--l-over` | `#b8321c` | Over budget (`--l-ink-over` on ink) |
+| `--l-focus` | `#2b55e0` | Focus ring, because yellow and ink are both taken |
+
+These rules differ from the rest of the app:
+
+- **Yellow isn't only for open slots.** It's the ground of the first screen and the footer. Everywhere else in the app, gold still means open.
+- **Fonts:** Funnel Display for headings and prices, Funnel Sans for text. Both are self-hosted and load only with this page.
+- **Sizes:** `l-*` classes set their own sizes, which grow with the window up to 2080px of content. 12px is still the smallest.
+- **Motion:** one entrance per visit, sections that follow the scroll, and cards that move to their new place when an answer changes. Movement tied to the scroll works out its position from where things are, never from how far the page has moved, so jumps, resizing and Back land right (`motion/use-scroll-effect.ts`). Scrolling itself is never taken over.
+- **Nothing being read moves.** When an answer re-sorts the places, `HoldPlace` keeps the section on screen still. The browser's own scroll anchoring is off here, because it can't follow moving cards.
+- **Reduced motion:** no entrance and no transitions. Every section shows its finished state.
+
+How the look is applied:
+
+- The layout puts `data-landing` on `<html>`, and `landing.css` gives the semantic tokens new values under it. That's how shared parts such as `Button`, `Select` and toasts pick the look up, including the ones drawn outside the page's own tree.
+- The page's classes start with `l-` and sit in `@layer components`. The few rules that restyle a shared component have to beat its utility classes, so they're outside the layer, at the end of the file.
+- Measure in a `ResizeObserver` or an animation frame, not straight in a layout effect. Doing it earlier makes the browser lay out the whole page twice, which took a second on a slow phone.
+
+**Honesty:** the landlords' card is labelled as an example with a sample photo. Prices worked out from terms are estimates. The dashes on the street plan are straight-line estimates, and each place is a shaded circle, not a point.
 
 ## Copy
 

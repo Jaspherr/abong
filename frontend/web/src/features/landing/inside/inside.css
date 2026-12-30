@@ -1,0 +1,87 @@
+@layer components {
+  .l-inside {
+    display: grid;
+    grid-template-columns: minmax(300px, 31%) minmax(0, 1fr);
+    gap: clamp(24px, 4vw, 72px);
+    align-items: start;
+  }
+  .l-inside .l-h2 {
+    font-size: clamp(36px, 4.6vw, 78px);
+  }
+  .l-inside .l-intro {
+    margin-bottom: 18px;
+  }
+  .l-rooms {
+    display: grid;
+    gap: 6px;
+  }
+  .l-rooms li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 11px 15px;
+    border-radius: 9px;
+    background: var(--l-grey);
+  }
+  .l-rooms b {
+    display: block;
+    font-family: var(--l-display);
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+  }
+  .l-rooms small {
+    color: var(--l-soft);
+    font-size: 15px;
+  }
+  .l-rooms small .l-peso {
+    font-family: inherit;
+  }
+  .l-room-state {
+    flex: none;
+    max-width: 50%;
+    font-size: 16px;
+    font-weight: 600;
+    text-align: right;
+  }
+  .l-beds {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 3px;
+    margin-bottom: 4px;
+  }
+  .l-beds i {
+    width: 15px;
+    height: 10px;
+    border: 1.5px solid var(--l-ink);
+    border-radius: 3px;
+  }
+  .l-beds [data-bed="open"] {
+    background: var(--l-yellow);
+  }
+  .l-beds [data-bed="taken"] {
+    border-color: #a5a49f;
+    background: #c4c2bb;
+  }
+  .l-beds [data-bed="later"] {
+    border-style: dashed;
+  }
+  .l-inside-picture {
+    position: relative;
+    height: min(66vh, 640px);
+    overflow: hidden;
+    border-radius: 12px;
+  }
+  @media (max-width: 860px) {
+    .l-inside {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .l-inside-picture {
+      height: auto;
+      aspect-ratio: 16 / 11;
+    }
+  }
+}

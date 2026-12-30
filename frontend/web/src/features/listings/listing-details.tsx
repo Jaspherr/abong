@@ -27,7 +27,7 @@ import { VERIFICATION_STATUS, VERIFICATION_TYPES } from "@/constants/status"
 import { InquiryDialog } from "@/features/inquiries/inquiry-dialog"
 import { LandlordRatingLine } from "@/features/reviews/listing-reviews"
 import { ResponseFacts } from "@/features/reviews/reputation-summary"
-import { formatDate, formatMonths, formatPeso } from "@/lib/format"
+import { distanceText, formatDate, formatMonths, formatPeso } from "@/lib/format"
 import { qk } from "@/lib/query"
 import { cn } from "@/lib/utils"
 import { reviewsService } from "@/services"
@@ -36,7 +36,7 @@ import { floodAnswers } from "@/lib/flood"
 import { curfewLabel } from "@/lib/house-rules"
 import { moveInEstimate } from "@/lib/move-in"
 import { BedDiagram } from "./bed-diagram"
-import { amenityPreview, distanceText, priceUnit, slotsLine, unitStatus } from "./listing-utils"
+import { amenityPreview, priceUnit, slotsLine, unitStatus } from "./listing-utils"
 
 export function DetailSection({ id, title, children, className }: { id?: string; title: string; children: React.ReactNode; className?: string }) {
   return (

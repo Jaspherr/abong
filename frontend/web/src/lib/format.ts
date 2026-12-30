@@ -39,6 +39,9 @@ export function formatRoughDistance(km: number) {
   return km < 1 ? `About ${km * 1000} m` : `About ${km} km`
 }
 
+/** A distance as this viewer may see it: rounded until the exact address is shown to them. */
+export const distanceText = (km: number, exact: boolean) => (exact ? formatDistance(km) : formatRoughDistance(km))
+
 export function formatMonths(months: number) {
   if (months === 0) return "None"
   return `${months} month${months === 1 ? "" : "s"}`

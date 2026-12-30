@@ -3,6 +3,7 @@ import { AccountLayout } from "@/app/layouts/account-layout"
 import { AuthLayout } from "@/app/layouts/auth-layout"
 import { AuthSplitLayout } from "@/app/layouts/auth-split-layout"
 import { AdminLayout } from "@/app/layouts/admin-layout"
+import { preloadLandingFonts } from "@/app/layouts/landing-fonts"
 import { PublicLayout } from "@/app/layouts/public-layout"
 import { RootLayout } from "@/app/layouts/root-layout"
 import { PageLoader } from "@/components/feedback/skeletons"
@@ -13,7 +14,6 @@ import { RouteError } from "./route-error"
 const page = (load: () => Promise<{ Component: React.ComponentType }>) => ({ lazy: load })
 
 const publicRoutes: RouteObject[] = [
-  { index: true, ...page(() => import("@/pages/public/home-page")) },
   { path: "listing/:id", ...page(() => import("@/pages/public/listing-page")) },
   { path: "listing/:id/summary", ...page(() => import("@/pages/public/listing-summary-page")) },
   { path: "landlord/:id", ...page(() => import("@/pages/public/landlord-profile-page")) },
@@ -77,6 +77,15 @@ export const router = createBrowserRouter([
     HydrateFallback: PageLoader,
     errorElement: <RouteError />,
     children: [
+      // The landing page has its own look, so its header, footer and styles load with it and not with other pages.
+      {
+        path: "/",
+        ...page(() => {
+          preloadLandingFonts()
+          return import("@/app/layouts/landing-layout")
+        }),
+        children: [{ index: true, ...page(() => import("@/pages/public/home-page")) }],
+      },
       { path: "/", Component: PublicLayout, children: publicRoutes },
       {
         // Search is a full-height list + map workspace, so it skips the footer.

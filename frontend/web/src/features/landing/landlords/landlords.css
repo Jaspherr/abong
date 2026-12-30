@@ -1,0 +1,445 @@
+/* The landlord section: ink, with the renter's page beside the controls. */
+@layer components {
+  .l-own {
+    position: relative;
+    z-index: 1;
+    margin-top: clamp(64px, 7vw, 120px);
+  }
+  .l-door {
+    display: grid;
+    grid-template: "head card" auto "controls card" minmax(0, 1fr) / minmax(0, 1fr) minmax(296px, 40%);
+    gap: clamp(20px, 4vh, 48px) clamp(24px, 6vw, 120px);
+    min-height: 100svh;
+    padding: clamp(40px, 8.4vh, 100px) var(--l-margin) clamp(34px, 6.6vh, 80px);
+    /* The card swings towards the reader as it opens, which would make the page wider. */
+    overflow: clip;
+    background: var(--l-ink);
+    color: #fff;
+  }
+
+  .l-own-head {
+    grid-area: head;
+  }
+  .l-own .l-own-title {
+    font-size: clamp(38px, min(4.5vw, 9vh), 120px);
+    white-space: nowrap;
+  }
+  .l-own-title > span {
+    display: block;
+    overflow-y: clip;
+    margin: -0.06em 0 -0.14em;
+    padding: 0.06em 0.08em 0.14em 0;
+    perspective: 900px;
+  }
+  .l-own-title > span > span {
+    display: inline-block;
+    transform-origin: 0 100%;
+  }
+  .l-own-intro {
+    max-width: 27em;
+    margin-top: clamp(12px, 2vh, 20px);
+    color: var(--l-on-ink);
+    font-size: clamp(16px, 1.02vw, 23px);
+    text-wrap: pretty;
+  }
+  .l-own-intro .l-peso {
+    font-family: inherit;
+  }
+
+  .l-own-controls {
+    grid-area: controls;
+    align-self: end;
+    display: grid;
+    gap: clamp(18px, 3.8vh, 42px);
+    max-width: 620px;
+  }
+  .l-own-rent > label,
+  .l-own-beds > span {
+    display: block;
+    color: var(--l-on-ink);
+    font-size: clamp(16px, 0.9vw, 20px);
+  }
+  .l-own-value {
+    font-family: var(--l-display);
+    font-size: clamp(38px, min(3.9vw, 7.4vh), 96px);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.05em;
+    line-height: 1;
+  }
+  .l-own-rent .l-own-value {
+    display: block;
+    margin-top: 0.1em;
+  }
+  .l-own-beds .l-own-value {
+    min-width: 0.9em;
+    text-align: center;
+  }
+  .l-own-beds .l-fit-people {
+    gap: 16px;
+    margin-top: 8px;
+  }
+
+  /* The thumb's middle travels from 13px inside one end to 13px inside the other, and the fill and the mark follow it. */
+  .l-own-slider {
+    --shown: calc(var(--v) * var(--drawn, 1));
+    position: relative;
+    margin-top: clamp(4px, 1.2vh, 12px);
+    padding-bottom: 30px;
+  }
+  .l-own-slider .l-range {
+    --track: transparent;
+    --fill: transparent;
+    position: relative;
+    z-index: 1;
+    height: 44px;
+  }
+  .l-own-slider .l-range::-webkit-slider-runnable-track {
+    background: none;
+  }
+  .l-own-slider .l-range::-moz-range-track {
+    background: none;
+  }
+  .l-own-slider .l-range::-webkit-slider-thumb {
+    border-color: #fff;
+    background: var(--l-ink);
+  }
+  .l-own-slider .l-range::-moz-range-thumb {
+    border-color: #fff;
+    background: var(--l-ink);
+  }
+  .l-own-track {
+    position: absolute;
+    top: 18px;
+    right: 0;
+    left: 0;
+    height: 8px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: var(--l-ink-track);
+  }
+  .l-own-track i {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: calc(min(var(--shown), var(--b)) * (100% - 26px) + 13px);
+    background: var(--l-yellow);
+  }
+  .l-own-track i + i {
+    left: calc(var(--b) * (100% - 26px) + 13px);
+    width: calc(max(0, var(--shown) - var(--b)) * (100% - 26px));
+    background: var(--l-ink-over);
+  }
+  /* Slides along itself, so it stays inside the column with its tick on the right spot. */
+  .l-own-theirs {
+    position: absolute;
+    top: 31px;
+    left: calc(var(--b) * (100% - 26px) + 13px);
+    padding-top: 13px;
+    color: var(--l-on-ink);
+    font-size: 15px;
+    line-height: 1.3;
+    white-space: nowrap;
+    translate: calc(var(--b) * -100%) 0;
+  }
+  .l-own-theirs::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: calc(var(--b) * 100% - 1px);
+    width: 2px;
+    height: 11px;
+    background: var(--l-on-ink);
+  }
+  .l-own-theirs .l-peso {
+    font-family: inherit;
+  }
+
+  .l-own .l-step {
+    width: 52px;
+    height: 52px;
+    background: var(--l-ink-control);
+  }
+  .l-own .l-step:hover {
+    background: var(--l-ink-control-hover);
+  }
+  .l-own .l-step svg {
+    width: 20px;
+    height: 20px;
+  }
+  .l-own .l-button {
+    min-height: 54px;
+    padding: 0 26px;
+    background: var(--l-yellow);
+    color: var(--l-ink);
+  }
+  .l-own .l-button:hover {
+    background: #fff;
+  }
+  .l-own :is(.l-range, .l-step, .l-button):focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 3px;
+  }
+
+  /* ---------- the room on a renter's page ---------- */
+
+  .l-yours {
+    grid-area: card;
+    display: flex;
+    align-items: flex-end;
+    min-width: 0;
+    min-height: 0;
+    container-type: inline-size;
+  }
+  .l-yours-hinge {
+    display: flex;
+    align-items: flex-end;
+    width: 100%;
+    height: 100%;
+    transform-origin: 0 50%;
+  }
+  /* The space a large card would fill. Outlined when the card no longer does. */
+  .l-yours-space {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    width: 100%;
+    height: min(100%, 200cqw);
+  }
+  .l-yours-space::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--l-ink-control);
+    border-radius: 12px;
+    opacity: 0;
+    transition: opacity 300ms;
+  }
+  .l-yours:not([data-shown="large"]) .l-yours-space::before {
+    opacity: 1;
+    transition-delay: 100ms;
+  }
+  .l-yours-why {
+    position: absolute;
+    top: 22px;
+    right: 24px;
+    left: 24px;
+    font-family: var(--l-display);
+    font-size: clamp(19px, 1.5vw, 28px);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.22;
+    text-wrap: balance;
+  }
+
+  .l-yours-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 14px;
+    background: #fff;
+    color: var(--l-ink);
+  }
+  .l-yours-picture {
+    position: relative;
+    flex: none;
+    overflow: hidden;
+    background: var(--l-grey);
+  }
+  .l-yours-picture img {
+    transform: scale(var(--zoom, 1.07));
+    transition: filter 300ms;
+  }
+  .l-yours-shade {
+    position: absolute;
+    inset: 0;
+    background: var(--l-ink);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .l-yours-label {
+    position: absolute;
+    bottom: 10px;
+    left: 10px;
+  }
+  .l-yours-text {
+    min-width: 0;
+  }
+  .l-yours h3 {
+    font-size: clamp(20px, 1.5vw, 26px);
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+  }
+  .l-yours-price {
+    font-family: var(--l-display);
+    font-size: clamp(20px, 1.5vw, 26px);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1.12;
+    white-space: nowrap;
+  }
+  .l-yours-price small {
+    color: var(--l-soft);
+    font-family: var(--l-text);
+    font-size: 15px;
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+  .l-yours-line {
+    color: var(--l-soft);
+    font-size: 15.5px;
+  }
+  .l-yours .l-notes {
+    font-size: 17px;
+  }
+
+  [data-shown="large"] .l-yours-card {
+    height: 100%;
+  }
+  [data-shown="large"] .l-yours-picture {
+    flex: 1;
+    min-height: 0;
+  }
+  [data-shown="large"] .l-yours-text {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px 18px;
+    padding: clamp(14px, 1.3vw, 24px) clamp(16px, 1.4vw, 26px) clamp(16px, 1.5vw, 28px);
+  }
+  [data-shown="large"] h3 {
+    font-size: clamp(20px, 1.62vw, 42px);
+    line-height: 1.02;
+  }
+  [data-shown="large"] .l-yours-price {
+    grid-area: 1 / 2 / 4 / 3;
+    font-size: clamp(25px, 2.05vw, 54px);
+    line-height: 1.05;
+    text-align: right;
+  }
+  [data-shown="large"] .l-yours-price small {
+    display: block;
+    margin-top: 3px;
+  }
+  [data-shown="large"] .l-notes {
+    grid-column: 1 / -1;
+    margin-top: 10px;
+  }
+
+  [data-shown="medium"] .l-yours-card {
+    width: 66%;
+    margin: 0 0 20px 20px;
+  }
+  [data-shown="medium"] .l-yours-picture {
+    aspect-ratio: 4 / 3;
+  }
+  [data-shown="medium"] .l-yours-text {
+    padding: 15px 17px 17px;
+  }
+  [data-shown="medium"] .l-yours-price {
+    margin-top: 8px;
+  }
+
+  [data-shown="line"] .l-yours-card {
+    flex-direction: row;
+    align-items: center;
+    width: calc(100% - 40px);
+    margin: 0 20px 20px;
+    background: var(--l-grey);
+  }
+  [data-shown="line"] .l-yours-picture {
+    width: 104px;
+    aspect-ratio: 1;
+  }
+  [data-shown="line"] .l-yours-picture img {
+    filter: grayscale(1);
+  }
+  [data-shown="line"] .l-yours-label {
+    right: 6px;
+    bottom: 6px;
+    left: 6px;
+    text-align: center;
+  }
+  [data-shown="line"] .l-yours-text {
+    padding: 11px 14px;
+  }
+  [data-shown="line"] :is(h3, .l-yours-price) {
+    font-size: 17px;
+  }
+  [data-shown="line"] h3 {
+    white-space: nowrap;
+  }
+  [data-shown="line"] .l-yours-line {
+    display: none;
+  }
+  [data-shown="line"] .l-notes {
+    margin-top: 2px;
+    font-size: 15.5px;
+  }
+
+  @media (min-width: 941px) and (max-height: 750px) {
+    .l-door {
+      row-gap: 2.4vh;
+      padding-block: 5.4vh 4.2vh;
+    }
+    .l-own .l-own-title {
+      font-size: clamp(38px, min(4.5vw, 8.2vh), 120px);
+    }
+    .l-own-intro {
+      margin-top: 8px;
+    }
+    .l-own-controls {
+      gap: 1.8vh;
+    }
+    .l-own-slider {
+      margin-top: 0;
+      padding-bottom: 26px;
+    }
+    .l-own-beds .l-fit-people {
+      margin-top: 4px;
+    }
+  }
+  @media (max-width: 940px) {
+    .l-door {
+      grid-template: "head" "controls" "card" / minmax(0, 1fr);
+      gap: clamp(24px, 4vw, 34px);
+      min-height: 0;
+      padding-block: clamp(44px, 8vw, 72px) clamp(48px, 8vw, 72px);
+    }
+    .l-own .l-own-title {
+      font-size: clamp(38px, 10.2vw, 84px);
+    }
+    .l-own-controls {
+      gap: 24px;
+      width: 100%;
+    }
+    .l-own-value {
+      font-size: clamp(36px, 7vw, 58px);
+    }
+    .l-yours {
+      height: min(118vw, 720px);
+    }
+    [data-shown="large"] h3 {
+      font-size: clamp(23px, 4vw, 34px);
+    }
+    [data-shown="large"] .l-yours-price {
+      font-size: clamp(25px, 4.2vw, 38px);
+    }
+  }
+  @media (max-width: 560px) {
+    .l-own .l-own-title {
+      font-size: min(11.7vw, 56px);
+    }
+    .l-own .l-step {
+      width: 48px;
+      height: 48px;
+    }
+    .l-yours {
+      height: max(122vw, 440px);
+    }
+    [data-shown="medium"] .l-yours-picture {
+      aspect-ratio: 16 / 10;
+    }
+  }
+}

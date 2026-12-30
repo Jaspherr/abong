@@ -5,6 +5,9 @@ const EARTH_RADIUS_KM = 6371
 /** How far a place can be and still count as "near" a school or landmark. */
 export const NEAR_RADIUS_KM = 5
 
+/** Close enough to walk. Beyond this, a walking time isn't shown. */
+export const WALKABLE_KM = 1.5
+
 /** Great-circle distance in kilometres. */
 export function haversineKm(a: Coordinates, b: Coordinates) {
   const toRad = (deg: number) => (deg * Math.PI) / 180
@@ -41,11 +44,17 @@ const ROUGH_STEP_KM = 0.5
 /** To the nearest half kilometre. 0 means less than 500 m. */
 export const roughKm = (km: number) => Math.round(km / ROUGH_STEP_KM) * ROUGH_STEP_KM
 
+const WALKING_KM_PER_HOUR = 4.8
+/** Real streets bend, so a walk is longer than the straight line. */
+const DETOUR = 1.3
+
 /**
  * Rough walking estimate from straight-line distance.
- * Assumes 4.8 km/h and a 1.3× detour factor for real streets.
  * The UI labels this as an estimate — it is not routed travel time.
  */
 export function estimateWalkMinutes(distanceKm: number) {
-  return Math.max(1, Math.round(((distanceKm * 1.3) / 4.8) * 60))
+  return Math.max(1, Math.round(((distanceKm * DETOUR) / WALKING_KM_PER_HOUR) * 60))
 }
+
+/** The same estimate the other way round: how far, in a straight line, a walk of so many minutes gets. */
+export const walkReachKm = (minutes: number) => ((minutes / 60) * WALKING_KM_PER_HOUR) / DETOUR
