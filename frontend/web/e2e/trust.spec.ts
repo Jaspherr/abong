@@ -132,24 +132,12 @@ test.describe("A-02 viewings and time", () => {
 
 test.describe("A-03 availability freshness", () => {
   for (const days of [0, 60]) {
-    test(`every place under Verified and available now earns it, ${days} days on`, async ({ page }) => {
-      await page.goto("/")
+    test(`a few places say their availability is old, and most don't, ${days} days on`, async ({ page }) => {
+      await page.goto("/search")
       if (days) {
         await returnAfter(page, days)
-        await page.goto("/")
+        await page.goto("/search")
       }
-      const section = page.getByRole("region", { name: "Verified and available now" })
-      await expect(section.getByRole("article").first()).toBeVisible()
-      const now = Date.now() + days * DAY
-      for (const card of await section.getByRole("article").all()) {
-        await expect(card.getByText("Verified", { exact: true }).first()).toBeAttached()
-        await expect(card.getByText(/open|Available now/).first()).toBeVisible()
-        const confirmed = (await card.getByText(/^Confirmed /).textContent())!.replace("Confirmed ", "")
-        const age = Math.min(...[0, 1].map((back) => Math.abs(now - Date.parse(`${confirmed}, ${new Date(now).getFullYear() - back}`)))) / DAY
-        expect(age).toBeLessThanOrEqual(22)
-      }
-
-      await page.goto("/search")
       await expect(page.getByRole("list", { name: "Rental search results" })).toBeVisible()
       const total = await page.getByRole("article").count()
       const stale = await page.getByText(/^Last confirmed [A-Z][a-z]{2} \d/).count()
@@ -157,21 +145,6 @@ test.describe("A-03 availability freshness", () => {
       expect(stale).toBeLessThan(total / 3)
     })
   }
-
-  test("the section is left out when nothing qualifies", async ({ page }) => {
-    await page.goto("/")
-    await page.waitForFunction(() => Object.keys(localStorage).some((key) => key.startsWith("kasya:demo-db")))
-    // Runs before the app does: the page being left saves its own copy on the way out.
-    await page.addInitScript(() => {
-      const key = Object.keys(localStorage).find((k) => k.startsWith("kasya:demo-db"))!
-      const db = JSON.parse(localStorage.getItem(key)!)
-      for (const p of db.properties) p.availabilityConfirmedAt = new Date(Date.now() - 40 * 86_400_000).toISOString()
-      localStorage.setItem(key, JSON.stringify(db))
-    })
-    await page.reload()
-    await expect(page.getByRole("heading", { name: "Find the space that fits you." })).toBeAttached()
-    await expect(page.getByRole("heading", { name: "Verified and available now" })).toHaveCount(0)
-  })
 })
 
 test.describe("A-04 street names", () => {
@@ -234,12 +207,12 @@ test.describe("A-05 scroll position", () => {
     expect(await y(page)).toBe(0)
 
     await page.getByRole("banner").getByRole("link", { name: /Kasya/i }).first().click()
-    await expect(page.getByRole("heading", { level: 1, name: /Find your place/ })).toBeVisible()
+    await expect(page.getByRole("heading", { level: 1, name: "Find one that fits" })).toBeVisible()
     await expect.poll(() => y(page)).toBe(0)
 
     await toBottom(page)
     await page.reload()
-    await expect(page.getByRole("heading", { level: 1, name: /Find your place/ })).toBeVisible()
+    await expect(page.getByRole("heading", { level: 1, name: "Find one that fits" })).toBeVisible()
     await page.waitForTimeout(600)
     expect(await y(page)).toBe(0)
 
@@ -266,6 +239,8 @@ test.describe("A-05 scroll position", () => {
 
   test("in-page links still go to their section, and filters don't jump the page", async ({ page }) => {
     await page.goto("/")
+    await expect(page.getByRole("contentinfo")).toBeAttached()
+    await toBottom(page)
     await page.getByRole("contentinfo").getByRole("link", { name: "Report a listing" }).click()
     await expect(page).toHaveURL(/#reporting$/)
     await expect(page.getByRole("heading", { name: "Reporting a listing" })).toBeInViewport()
@@ -424,13 +399,16 @@ test.describe("the app's new name", () => {
   test("a returning visitor is still signed in, and keeps what they saved", async ({ page }) => {
     await signInAs(page, "renter")
     await page.goto("/listing/santos-boarding-house")
-    const save = page.getByRole("button", { name: /^(Save Santos Boarding House|Remove Santos Boarding House from saved)$/ }).filter({ visible: true }).first()
-    const wasSaved = (await save.getAttribute("aria-label"))!.startsWith("Remove")
-    await save.click()
-    const now = page.getByRole("button", { name: wasSaved ? "Save Santos Boarding House" : "Remove Santos Boarding House from saved" })
+    // Saved in the demo data. The heart can say otherwise until the saved places have loaded.
+    await page.getByRole("button", { name: "Remove Santos Boarding House from saved" }).filter({ visible: true }).first().click()
+    const now = page.getByRole("button", { name: "Save Santos Boarding House" })
     await expect(now.filter({ visible: true }).first()).toBeVisible()
     await page.evaluate(() => localStorage.setItem("kasya:my-place", "phinma-upang"))
-    await page.waitForFunction(() => localStorage.getItem("kasya:demo-db:v4") !== null)
+    // The heart changes at once, but the change takes a moment to reach the device.
+    await page.waitForFunction(() => {
+      const stored = JSON.parse(localStorage.getItem("kasya:demo-db:v4") ?? "null") as { favorites: { listingId: string }[] } | null
+      return stored?.favorites.every(({ listingId }) => listingId !== "santos-boarding-house")
+    })
 
     await asBeforeTheRename(page)
     await page.goto("/listing/santos-boarding-house")

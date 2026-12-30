@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { formatRoughDistance } from "@/lib/format"
-import { approximatePoint, estimateWalkMinutes, haversineKm, roughKm } from "@/lib/geo"
+import { approximatePoint, estimateWalkMinutes, haversineKm, roughKm, walkReachKm } from "@/lib/geo"
 
 const place = { lat: 16.0433, lng: 120.3333 }
 const school = { lat: 16.0461, lng: 120.3421 }
@@ -23,4 +23,9 @@ test("distances from several schools lead to the shifted point, not the real one
   const shown = approximatePoint(place, "santos-boarding-house")
   expect(haversineKm(shown, place)).toBeGreaterThan(0.09)
   expect(haversineKm(shown, school)).not.toBeCloseTo(haversineKm(place, school), 2)
+})
+
+test("the reach of a walk is the walking estimate the other way round", () => {
+  expect(Math.round(walkReachKm(5) * 1000)).toBe(308)
+  for (const minutes of [1, 5, 12, 30]) expect(estimateWalkMinutes(walkReachKm(minutes))).toBe(minutes)
 })

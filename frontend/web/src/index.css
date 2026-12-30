@@ -383,19 +383,6 @@
   letter-spacing: -0.01em;
 }
 
-/*
- * A homepage section fills the screen below the sticky header. Small viewport
- * height, so the mobile URL bar can't shift the layout; capped so a large monitor
- * doesn't turn a short section into empty space. It's a minimum: content can grow past it.
- */
-@utility min-h-section {
-  min-height: min(calc(100svh - var(--header-height)), 64rem);
-}
-/* The part of a section that stretches to share that height, leaving room for its padding. */
-@utility min-h-section-body {
-  min-height: min(calc(100svh - var(--header-height) - 10rem), 44rem);
-}
-
 @utility scrollbar-none {
   scrollbar-width: none;
   &::-webkit-scrollbar {
@@ -416,40 +403,6 @@
 }
 .animate-rise {
   animation: rise-in 320ms var(--ease-out-soft) both;
-}
-
-/* A carousel slide arriving: it drifts in from the side it travels from while its opacity
-   fades on a transition. Set --slide-dir (1 forward, -1 back) on an ancestor and
-   --slide-drift for the distance. Only the arrival is a keyframe, so a quick change of mind
-   fades the old slide out from wherever it got to instead of restarting it. */
-@keyframes slide-drift-in {
-  from {
-    translate: calc(var(--slide-dir, 1) * var(--slide-drift, 1.5rem)) 0;
-  }
-}
-.animate-slide-drift {
-  animation: slide-drift-in 800ms var(--ease-out-soft) both;
-}
-
-/* Through the door: the logo's arch opens onto the first photo. It holds while the photo loads. */
-@keyframes door-open {
-  from {
-    transform: scale(0.14);
-  }
-  to {
-    transform: scale(1);
-  }
-}
-.door-reveal g {
-  /* The middle of the arch, in the drawing's own units. */
-  transform-origin: 16px 17.5px;
-  transform: scale(0.14);
-}
-.door-reveal[data-door="open"] g {
-  animation: door-open 900ms cubic-bezier(0.77, 0, 0.175, 1) both;
-}
-[data-photo="loading"] ~ .door-reveal g {
-  animation-play-state: paused;
 }
 
 /* Saving a place: a short press and settle so the tap reads as registered. */

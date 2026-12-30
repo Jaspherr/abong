@@ -1,8 +1,8 @@
 import { AMENITIES, PROPERTY_TYPES, UNIT_STATUSES } from "@/constants/listing"
 import type { Tone } from "@/constants/status"
 import { openSlots, slotCounts } from "@/lib/availability"
-import { coverPhoto } from "@/lib/cover"
-import { formatDate, formatDistance, formatRoughDistance, pluralize } from "@/lib/format"
+import { distanceText, formatDate, pluralize } from "@/lib/format"
+import { WALKABLE_KM } from "@/lib/geo"
 import { places } from "@/services"
 import type { AmenityId, Listing, PricingBasis, Property, PropertyType, RentalUnit } from "@/types"
 
@@ -75,29 +75,9 @@ export const AVAILABILITY_TONE = {
   full: { text: "text-muted-foreground", dot: "bg-muted-foreground" },
 } as const
 
-const WALKABLE_KM = 1.5
-
-/** A distance as this viewer may see it: rounded until the exact address is shown to them. */
-export const distanceText = (km: number, exact: boolean) => (exact ? formatDistance(km) : formatRoughDistance(km))
-
 export function distanceLine(listing: Pick<Listing, "anchorDistance" | "nearestUniversity" | "exactLocation">) {
   const nearest = listing.nearestUniversity
   const from = listing.anchorDistance ?? (nearest && { ...nearest, label: nearest.university.shortName })
   if (!from) return null
   return { text: `${distanceText(from.distanceKm, listing.exactLocation)} from ${from.label}`, walk: from.distanceKm <= WALKABLE_KM ? from.walkMinutes : null }
-}
-
-/** Places most renters here look for first: rooms, bedspaces, boarding houses and dorms. */
-const STUDENT_TYPES = new Set<Listing["type"]>(["boarding-house", "bedspace", "dormitory", "room"])
-
-export function studentTypesFirst<T extends Pick<Listing, "type">>(listings: readonly T[]): T[] {
-  return [...listings].sort((a, b) => Number(STUDENT_TYPES.has(b.type)) - Number(STUDENT_TYPES.has(a.type)))
-}
-
-/** Splits featured places for the home page, so the hero and the section below it never repeat a listing. */
-export function splitFeaturedListings(listings: readonly Listing[]) {
-  const sorted = studentTypesFirst(listings)
-  // The hero has room for photos, so places that have one go first.
-  const hero = [...sorted.filter(coverPhoto), ...sorted.filter((listing) => !coverPhoto(listing))].slice(0, 2)
-  return { hero, rest: sorted.filter((listing) => !hero.includes(listing)) }
 }

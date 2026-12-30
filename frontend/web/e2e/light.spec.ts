@@ -5,61 +5,12 @@ import { expect, test, type Page } from "@playwright/test"
 
 const results = (page: Page) => page.getByRole("list", { name: "Rental search results" })
 
-/** Windows of the drawing on show that are fully lit right now. */
-const litNow = (page: Page, drawing: string) =>
-  page.locator(`${drawing} [data-lit-window]`).evaluateAll((panes) => panes.filter((pane) => Number(getComputedStyle(pane).opacity) > 0.99).length)
-
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     if (!sessionStorage.getItem("e2e-init")) {
       localStorage.clear()
       sessionStorage.setItem("e2e-init", "1")
     }
-  })
-})
-
-test.describe("lit windows", () => {
-  const WINDOWS = { "boarding-house": 8, dormitory: 40 } as const
-
-  test("each property type lights one window for every open slot, and says how many", async ({ page }) => {
-    await page.goto("/")
-    const section = page.getByRole("region", { name: "Find the space that fits you." })
-    // Counted once the page's data is in, and with the cycle paused so it can't move on halfway.
-    await expect(section.getByText(/slots open across \d+ boarding houses/)).toBeAttached()
-    await section.getByRole("button", { name: /^Pause/ }).click()
-    for (const [type, label, sentence] of [
-      ["boarding-house", "Boarding houses", /^(\d+) slots open across \d+ boarding houses, from ₱[\d,]+ per person$/],
-      ["dormitory", "Dormitories", /^(\d+) slots open (?:across|in) \d+ dormitor(?:y|ies), from ₱[\d,]+ per person$/],
-    ] as const) {
-      await section.getByRole("button", { name: label, exact: true }).click()
-      const line = section.locator(`[data-property-slide="${type}"]`).getByText(sentence)
-      await expect(line).toBeVisible()
-      const open = Number(sentence.exec((await line.textContent())!)![1])
-      // The drawing is built first, then its windows light.
-      await expect.poll(() => litNow(page, `[data-property-illustration="${type}"]`), { timeout: 12_000 }).toBe(Math.min(open, WINDOWS[type]))
-    }
-  })
-
-  test("with reduced motion the windows are lit at once", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" })
-    await page.goto("/")
-    const section = page.getByRole("region", { name: "Find the space that fits you." })
-    await expect(section.getByText(/slots open across \d+ boarding houses/)).toBeAttached()
-    expect(await litNow(page, '[data-property-illustration="boarding-house"]')).toBeGreaterThan(0)
-  })
-
-  test("the hero counts every open slot", async ({ page, isMobile }) => {
-    await page.goto("/")
-    const link = page.getByRole("link", { name: /^\d+ slots open today/ }).filter({ visible: true })
-    await expect(link).toHaveCount(1)
-    const open = Number.parseInt((await link.textContent())!.replace(/\D*(\d+).*/, "$1"))
-    // More slots than windows, so all eight light and the words carry the number.
-    if (!isMobile) await expect.poll(() => litNow(page, "[data-hero-house]")).toBe(8)
-    await link.click()
-    await expect(page).toHaveURL(/availableNow=1/)
-    await expect(results(page).getByRole("article").first()).toBeVisible()
-    const slots = await results(page).getByText(/^(\d+ (slots?|units?|rooms?|houses?) open|Available now)$/).allTextContents()
-    expect(slots.reduce((sum, text) => sum + (Number.parseInt(text) || 1), 0)).toBe(open)
   })
 })
 
@@ -294,43 +245,6 @@ test.describe("motion", () => {
     await expect(lit).toHaveCount(0)
     await page.locator(".kasya-price-marker").first().focus()
     await expect(results(page).locator('article[data-active="true"]')).toHaveCount(1)
-  })
-})
-
-test.describe("home sections", () => {
-  test("the campus section fills its width, and gives each school's lowest rent nearby", async ({ page, isMobile }) => {
-    await page.goto("/")
-    const section = page.locator("#near-schools")
-    const schools = section.getByRole("list").getByRole("link")
-    await expect(schools).toHaveCount(6)
-    if (!isMobile) {
-      const [title, list, all] = await Promise.all([section.getByRole("heading", { level: 2 }).boundingBox(), section.getByRole("list").boundingBox(), section.boundingBox()])
-      expect(list!.y).toBeGreaterThan(title!.y + title!.height)
-      expect(list!.width).toBeGreaterThan(all!.width * 0.9)
-    }
-    const first = schools.first()
-    const [, rent] = /From ₱([\d,]+) per (?:person|month)/.exec((await first.textContent())!)!
-    await first.click()
-    await expect(page).toHaveURL(/\/near\//)
-    const cards = page.locator("main").getByRole("article")
-    await expect(cards.first()).toBeVisible()
-    const rents = (await cards.allTextContents()).map((text) => Number(/₱([\d,]+)/.exec(text)![1].replace(",", "")))
-    expect(Math.min(...rents)).toBe(Number(rent.replace(",", "")))
-  })
-
-  test("the province map sizes each town by its open slots", async ({ page }) => {
-    await page.goto("/")
-    const towns = page.getByRole("figure", { name: "Map of Pangasinan" }).getByRole("link")
-    await expect(towns).toHaveCount(10)
-    const dots = await towns.evaluateAll((links) =>
-      links.map((link) => ({ label: link.getAttribute("aria-label")!, size: link.querySelector<HTMLElement>("[data-dot]")!.offsetWidth, lit: link.querySelector<HTMLElement>("[data-dot]")!.dataset.dot === "open" })),
-    )
-    const open = (label: string) => Number(/: (\d+) slots? open/.exec(label)?.[1] ?? 0)
-    const sorted = [...dots].sort((a, b) => open(a.label) - open(b.label))
-    expect(sorted.map((dot) => dot.size)).toEqual(sorted.map((dot) => dot.size).sort((a, b) => a - b))
-    for (const { label, lit } of dots) expect(lit, label).toBe(open(label) > 0)
-    const hero = page.getByRole("link", { name: /slots open today/ }).filter({ visible: true })
-    expect(dots.reduce((sum, dot) => sum + open(dot.label), 0)).toBe(Number.parseInt((await hero.textContent())!))
   })
 })
 

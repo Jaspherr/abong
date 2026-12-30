@@ -9,6 +9,7 @@ export const STORAGE_KEYS = {
   recentlyViewed: "kasya:recently-viewed",
   listingNotes: "kasya:listing-notes",
   savedSearches: "kasya:saved-searches",
+  needs: "kasya:needs",
 } as const
 
 /** Text the app itself wrote into the saved demo. Anything people typed is left as they wrote it. */

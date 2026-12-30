@@ -1,11 +1,10 @@
-import { isAvailabilityStale, slotCounts } from "@/lib/availability"
+import { slotCounts } from "@/lib/availability"
 import { matchesFlood, matchesFloor } from "@/lib/flood"
 import { NEAR_RADIUS_KM, haversineKm } from "@/lib/geo"
 import { matchesCurfew } from "@/lib/house-rules"
 import { cheapestUnit, moveInEstimate } from "@/lib/move-in"
-import { openByType, type TypeOpenings } from "@/lib/open-slots"
 import { barangaySlug } from "@/lib/place-search"
-import type { DistanceInfo, Listing, Property, PropertyType, RoomArrangement, SearchFilters, SearchResult } from "@/types"
+import type { DistanceInfo, Listing, Property, RoomArrangement, SearchFilters, SearchResult } from "@/types"
 import { responseStats } from "./reputation"
 import { db } from "./mock/db"
 import { notFound, respond } from "./mock/latency"
@@ -149,19 +148,6 @@ export const listingsService = {
       if (!property || (property.status !== "active" && property.status !== "pending-review") || !isLandlordVisible(property)) notFound("Listing")
       return toListing(property)
     })
-  },
-
-  /** Every place here is presented as "verified and available now", so each one has to be both, confirmed recently. */
-  getFeatured(limit = 6): Promise<Listing[]> {
-    return respond(() =>
-      sortListings(db.properties.filter(isPublic).map((p) => toListing(p)))
-        .filter((l) => l.isVerified && l.slots.open > 0 && !isAvailabilityStale(l.availabilityConfirmedAt))
-        .slice(0, limit),
-    )
-  },
-
-  getOpenings(): Promise<Record<PropertyType, TypeOpenings>> {
-    return respond(() => openByType(db.properties.filter(isPublic)))
   },
 
   getMany(ids: string[]): Promise<Listing[]> {

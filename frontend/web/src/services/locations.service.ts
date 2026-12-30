@@ -1,5 +1,5 @@
 import { slotCounts } from "@/lib/availability"
-import { NEAR_RADIUS_KM } from "@/lib/geo"
+import { NEAR_RADIUS_KM, WALKABLE_KM } from "@/lib/geo"
 import { cheapestUnit } from "@/lib/move-in"
 import { barangaySlug, nearestTowns, searchPlaces, townNamed } from "@/lib/place-search"
 import type { Coordinates, Municipality, OtherTown, PlaceSuggestion, RentalUnit, University } from "@/types"
@@ -73,6 +73,8 @@ function activeListingsIn(municipalityId: string) {
 
 export interface UniversityWithRent extends University {
   listingCount: number
+  /** Places close enough to walk from that someone could move into today. */
+  openNearby: number
   /** The lowest rent among places in range, with how it's charged. Null when there are none. */
   lowestRent: Pick<RentalUnit, "monthlyRent" | "pricing"> | null
 }
@@ -97,7 +99,8 @@ export const locationsService = {
         // Matches what the school's page lists: places in range, even across a town line.
         const near = db.properties.filter((p) => isPublic(p) && shownDistance(p, u.coordinates).distanceKm <= NEAR_RADIUS_KM)
         const [cheapest] = near.flatMap((p) => cheapestUnit(p.units) ?? []).sort((a, b) => a.monthlyRent - b.monthlyRent)
-        return { ...u, listingCount: near.length, lowestRent: cheapest ? { monthlyRent: cheapest.monthlyRent, pricing: cheapest.pricing } : null }
+        const openNearby = near.filter((p) => shownDistance(p, u.coordinates).distanceKm <= WALKABLE_KM && slotCounts(p.units).open > 0).length
+        return { ...u, listingCount: near.length, openNearby, lowestRent: cheapest ? { monthlyRent: cheapest.monthlyRent, pricing: cheapest.pricing } : null }
       }),
     )
   },

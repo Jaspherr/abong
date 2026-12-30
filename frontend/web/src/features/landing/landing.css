@@ -1,0 +1,972 @@
+/*
+ * The landing page's own look: yellow and ink, set in Funnel. Everything here is scoped to
+ * [data-landing], which the landing layout puts on <html>, or to classes that start with "l-",
+ * so no other page changes. The app's semantic tokens are given new values, which is how shared
+ * parts such as Button, Select, Sheet and the toasts pick the look up.
+ */
+@import "@fontsource-variable/funnel-display/wght.css";
+@import "@fontsource-variable/funnel-sans/wght.css";
+
+:root[data-landing] {
+  --l-yellow: #ffcf24;
+  --l-ink: #14161f;
+  --l-soft: #595a61;
+  --l-grey: #eceae4;
+  --l-line: #dedbd3;
+  --l-over: #b8321c;
+  --l-focus: #2b55e0;
+  --l-ground: color-mix(in srgb, #ffcf24 3%, #f7f6f4);
+  /* On the ink of the landlord section. */
+  --l-on-ink: #c9ccd8;
+  --l-ink-control: #2c3042;
+  --l-ink-control-hover: #3d4259;
+  --l-ink-track: #3b4054;
+  --l-ink-over: #ff8f73;
+
+  --l-margin-min: clamp(16px, 3.2vw, 56px);
+  /* Content stops growing at 2080px. */
+  --l-margin: max(var(--l-margin-min), (100vw - 2080px) / 2);
+  --l-width: min(100vw - 2 * var(--l-margin-min), 2080px);
+  --l-gap: clamp(18px, 1.7vw, 28px);
+
+  --l-display: "Funnel Display Variable", ui-sans-serif, system-ui, sans-serif;
+  --l-text: "Funnel Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --l-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --l-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  /* A small spring, for confirmations only. */
+  --l-spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+
+  --brand-ink: var(--l-ink);
+  --brand-green: var(--l-ink);
+  --brand-line: var(--l-line);
+  --background: var(--l-ground);
+  --foreground: var(--l-ink);
+  --card: #fff;
+  --card-foreground: var(--l-ink);
+  --popover: #fff;
+  --popover-foreground: var(--l-ink);
+  --primary: var(--l-ink);
+  --primary-hover: #34384a;
+  --primary-foreground: #fff;
+  --secondary: var(--l-grey);
+  --secondary-foreground: var(--l-ink);
+  --muted: var(--l-grey);
+  --muted-foreground: var(--l-soft);
+  --accent: var(--l-grey);
+  --accent-foreground: var(--l-ink);
+  /* On this page yellow is the brand colour. On white or grey it marks what fits, what is free, or what is yours. */
+  --mango: var(--l-yellow);
+  --destructive: var(--l-over);
+  --border: var(--l-line);
+  --input: #cfccc3;
+  --ring: var(--l-focus);
+  --font-sans: var(--l-text);
+  --font-heading: var(--l-display);
+
+  /* Two utilities carry their font by name instead of through a token. */
+  & :is(.font-heading, .font-display) {
+    font-family: var(--l-display);
+  }
+
+  /* Cards move while results are sorted, which the browser's own anchoring can't follow. HoldPlace does it instead. */
+  overflow-anchor: none;
+}
+
+/*
+ * The app's rule for reduced motion gives every element a very short transition. When this page sets
+ * its fonts and colours, that hands them down one level at a time, and text visibly resizes for most
+ * of a second. With no transitions at all it's right from the first frame.
+ */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-landing],
+  :root[data-landing] *,
+  :root[data-landing] *::before,
+  :root[data-landing] *::after {
+    transition-property: none !important;
+  }
+}
+
+@layer components {
+  :where(:root[data-landing]) :where(body) {
+    font-family: var(--l-text);
+    font-size: 17px;
+    line-height: 1.45;
+  }
+  :where(:root[data-landing]) :where(h1, h2, h3, h4) {
+    font-family: var(--l-display);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+  :where(:root[data-landing]) ::selection {
+    background: var(--l-ink);
+    color: var(--l-yellow);
+  }
+
+  .l-page {
+    position: relative;
+    isolation: isolate;
+    min-height: 100svh;
+    background: var(--l-ground);
+  }
+  .l-main {
+    position: relative;
+  }
+
+  /* The yellow behind the first screen. It fades with the scroll instead of ending in a line. */
+  .l-ground {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: var(--l-yellow);
+  }
+
+  /* ---------- shared parts ---------- */
+
+  .l-peso {
+    font-family: var(--l-display);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .l-peso > i {
+    position: relative;
+    display: inline-block;
+    margin: 0 0.04em 0 0.09em;
+    font-style: normal;
+  }
+  .l-peso > i::before {
+    content: "P";
+  }
+  .l-peso > i::after {
+    content: "";
+    position: absolute;
+    top: 0.5em;
+    right: -0.05em;
+    left: -0.07em;
+    height: 0.185em;
+    border-block: 0.055em solid;
+  }
+
+  .l-edge {
+    display: block;
+    width: 100%;
+    height: 20px;
+    margin-bottom: clamp(20px, 2.4vw, 38px);
+    overflow: hidden;
+    fill: none;
+    stroke: var(--l-ink);
+    stroke-width: 2;
+  }
+  .l-edge path {
+    transition: d 300ms var(--l-out);
+  }
+
+  .l-section {
+    padding: clamp(66px, 7vw, 118px) var(--l-margin) 0;
+  }
+  .l-h2 {
+    font-size: clamp(36px, 5vw, 84px);
+    line-height: 0.93;
+    letter-spacing: -0.055em;
+  }
+  .l-intro {
+    max-width: 36em;
+    margin: 14px 0 26px;
+    color: var(--l-soft);
+    font-size: 18px;
+  }
+  .l-link {
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+  .l-link:hover {
+    text-decoration-thickness: 2px;
+  }
+  /* Room for a thumb around a short text link, without moving the words beside it. */
+  .l-link-tall {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .l-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0 20px;
+    border-radius: 8px;
+    background: var(--l-ink);
+    color: #fff;
+    font-weight: 600;
+    transition:
+      background-color 150ms,
+      color 150ms;
+  }
+  .l-button:hover {
+    background: var(--primary-hover);
+  }
+
+  /* A round button with a minus or a plus. */
+  .l-step {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.55);
+  }
+  .l-step:hover {
+    background: #fff;
+  }
+  .l-step[aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+  .l-step svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .l-range {
+    --track: color-mix(in srgb, var(--l-ink) 24%, transparent);
+    --fill: var(--l-ink);
+    --thumb: #fff;
+    display: block;
+    width: 100%;
+    height: 30px;
+    margin: 0;
+    appearance: none;
+    background: none;
+    cursor: pointer;
+    touch-action: pan-y;
+  }
+  .l-range::-webkit-slider-runnable-track {
+    height: 8px;
+    border-radius: 4px;
+    background: linear-gradient(to right, var(--fill) var(--v), var(--track) var(--v));
+  }
+  .l-range::-moz-range-track {
+    height: 8px;
+    border-radius: 4px;
+    background: linear-gradient(to right, var(--fill) var(--v), var(--track) var(--v));
+  }
+  .l-range::-webkit-slider-thumb {
+    width: 26px;
+    height: 26px;
+    margin-top: -9px;
+    appearance: none;
+    border: 4px solid var(--l-ink);
+    border-radius: 50%;
+    background: var(--thumb);
+    transition: box-shadow 150ms;
+  }
+  .l-range::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border: 4px solid var(--l-ink);
+    border-radius: 50%;
+    background: var(--thumb);
+  }
+  .l-range:active::-webkit-slider-thumb {
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--l-ink) 16%, transparent);
+  }
+  @media (hover: hover) {
+    .l-range:hover::-webkit-slider-thumb {
+      box-shadow: 0 0 0 6px color-mix(in srgb, var(--l-ink) 10%, transparent);
+    }
+  }
+  .l-range:focus-visible {
+    border-radius: 6px;
+    outline: 2px solid var(--ring);
+    outline-offset: 4px;
+  }
+
+  /* A number that rolls up or down when it changes. */
+  .l-roll {
+    display: inline-block;
+    overflow: clip;
+    overflow-clip-margin: 0.1em;
+  }
+  .l-roll > span {
+    display: inline-block;
+  }
+
+  /* ---------- header ---------- */
+
+  .l-header {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 26px;
+    height: 78px;
+    padding: 0 var(--l-margin);
+  }
+  .l-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    margin-right: auto;
+    border-radius: 6px;
+    font-family: var(--l-display);
+    font-size: 25px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+  }
+  .l-logo svg {
+    width: auto;
+    height: 25px;
+  }
+  .l-nav {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 26px;
+  }
+  .l-nav > a,
+  .l-saved {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    border-radius: 6px;
+    font-size: 17px;
+    font-weight: 550;
+    white-space: nowrap;
+  }
+  .l-nav-line {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100px;
+    height: 2.5px;
+    border-radius: 2px;
+    background: currentColor;
+    opacity: 0;
+    pointer-events: none;
+    transform-origin: 0 0;
+    transition: opacity 200ms;
+  }
+  .l-nav-line[data-on="true"] {
+    opacity: 1;
+    transition:
+      opacity 200ms,
+      transform 420ms var(--l-out);
+  }
+  .l-ring {
+    width: 25px;
+    height: 27px;
+    overflow: visible;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .l-ring > g {
+    transform-origin: 14px 9px;
+  }
+  .l-ring path {
+    transform-origin: 14px 15px;
+    opacity: 0;
+    scale: 0.4;
+    transition:
+      scale 500ms var(--l-spring),
+      opacity 150ms;
+  }
+  .l-ring path[data-on="true"] {
+    opacity: 1;
+    scale: 1;
+  }
+  .l-count {
+    display: inline-block;
+    min-width: 0.65em;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 1100px) {
+    .l-header,
+    .l-nav {
+      gap: 18px;
+    }
+  }
+  /* A signed-in person's own links join the row only where every link fits. The menu always has them. */
+  .l-nav-role {
+    display: none;
+  }
+  @media (min-width: 1400px) {
+    .l-nav-role {
+      display: flex;
+    }
+    .l-header[data-signed-in] :is(.l-nav > a, .l-saved) {
+      font-size: 16px;
+    }
+    .l-header[data-signed-in],
+    .l-header[data-signed-in] .l-nav {
+      gap: 20px;
+    }
+  }
+  @media (max-width: 860px) {
+    .l-nav {
+      display: none;
+    }
+  }
+  @media (max-width: 560px) {
+    .l-header {
+      gap: 10px;
+      height: 62px;
+    }
+  }
+
+  /* ---------- hero and search: with the header, one screen ---------- */
+
+  .l-slab {
+    --l-search: clamp(150px, 19svh, 184px);
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100svh - 78px);
+    overflow-x: clip;
+  }
+  .l-hero {
+    position: relative;
+    display: grid;
+    flex: 1;
+    grid-template-columns: max-content minmax(0, 1fr);
+    grid-template-rows: 1fr auto auto 1fr;
+    column-gap: clamp(14px, 1.8vw, 36px);
+    min-height: clamp(300px, 48svh, 440px);
+    padding: 0 var(--l-margin);
+  }
+  .l-h1 {
+    grid-area: 2 / 1;
+    margin-left: -0.05em;
+    padding-bottom: 0.04em;
+    font-size: clamp(50px, min(var(--l-width) * 0.151, 29svh), 340px);
+    font-weight: 750;
+    line-height: 0.86;
+    letter-spacing: -0.034em;
+    word-spacing: -0.03em;
+    white-space: nowrap;
+  }
+  .l-h1 > span {
+    display: block;
+    perspective: 900px;
+  }
+  .l-h1 > span > span {
+    display: inline-block;
+    transform-origin: 0 100%;
+  }
+  .l-lead {
+    grid-area: 3 / 1;
+    max-width: 30em;
+    margin-top: clamp(12px, 2.3svh, 26px);
+    font-size: clamp(17px, 1.32vw, 23px);
+    line-height: 1.42;
+  }
+  .l-keys {
+    grid-area: 1 / 2 / -1 / 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 0;
+    pointer-events: none;
+  }
+  .l-keys img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+
+  .l-fit {
+    display: grid;
+    margin: 0 var(--l-margin) 58px;
+  }
+  .l-fit > div {
+    min-width: 0;
+  }
+  .l-fit-label {
+    display: block;
+    height: 24px;
+    font-size: 16px;
+    line-height: 24px;
+    white-space: nowrap;
+  }
+  @media (max-width: 359px) {
+    .l-fit-label {
+      font-size: 15px;
+    }
+  }
+  .l-fit-value {
+    display: block;
+    font-family: var(--l-display);
+    font-size: clamp(32px, 2.75vw, 46px);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.12;
+    letter-spacing: -0.045em;
+  }
+  .l-fit-people {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 56px;
+    margin-top: 4px;
+  }
+  .l-fit-people output {
+    min-width: 0.7em;
+    text-align: center;
+  }
+  .l-go {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    border-radius: 10px;
+    background: var(--l-ink);
+    color: #fff;
+    text-align: left;
+  }
+  .l-go:hover {
+    background: var(--primary-hover);
+  }
+  .l-go-text {
+    display: block;
+    font-size: 16px;
+    font-weight: 550;
+    line-height: 1.25;
+  }
+  .l-go-text b {
+    display: block;
+    font-family: var(--l-display);
+    font-size: clamp(24px, 1.8vw, 30px);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+  }
+  .l-go > svg {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    color: var(--l-yellow);
+    transition: translate 300ms var(--l-out);
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .l-go:hover > svg {
+      translate: 0 4px;
+    }
+  }
+
+  @media (min-width: 1000px) {
+    .l-fit {
+      grid-template-columns: 1.12fr 1.12fr minmax(206px, 0.86fr) 1.12fr 250px;
+      height: var(--l-search);
+    }
+    .l-fit > div {
+      position: relative;
+      padding: calc((var(--l-search) - 118px) * 0.5) 26px 0;
+    }
+    .l-fit > div:first-child {
+      padding-left: 0;
+    }
+    .l-fit > div:not(:first-child)::before {
+      content: "";
+      position: absolute;
+      top: 30px;
+      bottom: 26px;
+      left: 0;
+      width: 1px;
+      background: color-mix(in srgb, var(--l-ink) 26%, transparent);
+    }
+    .l-go {
+      height: 92px;
+      margin: calc((var(--l-search) - 96px) * 0.5) 0;
+      padding: 0 20px 0 24px;
+    }
+  }
+  @media (min-width: 1000px) and (max-width: 1180px) {
+    .l-fit {
+      grid-template-columns: 1.06fr 1.06fr 197px 1.06fr 196px;
+    }
+    .l-fit > div {
+      padding-inline: 16px;
+    }
+    .l-fit-label {
+      font-size: 15px;
+    }
+    .l-fit-people {
+      gap: 10px;
+    }
+  }
+  @media (max-width: 999px) {
+    .l-fit {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      margin-bottom: clamp(24px, 5svh, 44px);
+    }
+    .l-fit > div {
+      padding: 14px 18px 16px 0;
+    }
+    .l-fit > div:nth-child(2n) {
+      padding: 14px 0 16px 18px;
+      border-left: 1px solid color-mix(in srgb, var(--l-ink) 26%, transparent);
+    }
+    .l-fit > div:nth-child(n + 3) {
+      border-top: 1px solid color-mix(in srgb, var(--l-ink) 26%, transparent);
+    }
+    .l-go {
+      grid-column: 1 / -1;
+      min-height: 56px;
+      margin-top: 6px;
+      padding: 0 18px;
+    }
+    .l-go-text,
+    .l-go-text b {
+      display: inline;
+      font-family: var(--l-display);
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+  }
+  @media (max-width: 860px) {
+    .l-hero {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto auto minmax(190px, 1fr);
+      min-height: 0;
+      padding-top: 8px;
+    }
+    .l-h1 {
+      grid-area: 1 / 1;
+      font-size: min(var(--l-width) * 0.256, 144px);
+    }
+    .l-lead {
+      grid-area: 2 / 1;
+      margin-top: 14px;
+    }
+    .l-keys {
+      position: relative;
+      grid-area: 3 / 1;
+      margin: 8px 0 10px;
+    }
+    /* Fills whatever height is left, so the search always ends the first screen. */
+    .l-keys img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+  }
+  @media (max-width: 560px) {
+    .l-slab {
+      min-height: calc(100svh - 62px);
+    }
+    .l-lead {
+      font-size: 16px;
+    }
+    .l-fit-label {
+      font-size: 14.5px;
+    }
+    .l-fit-value {
+      font-size: 26px;
+    }
+  }
+  @media (max-width: 380px) {
+    .l-fit > div {
+      padding-right: 12px;
+    }
+    .l-fit > div:nth-child(2n) {
+      padding-left: 12px;
+    }
+    .l-fit-label {
+      font-size: 14px;
+      letter-spacing: -0.01em;
+    }
+    .l-fit-people {
+      gap: 8px;
+    }
+  }
+
+  /* ---------- floating summary ---------- */
+
+  .l-pill {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    min-height: 54px;
+    padding: 0 8px 0 18px;
+    border-radius: 12px;
+    background: var(--l-ink);
+    box-shadow: 0 14px 34px -14px rgb(20 22 31 / 0.6);
+    color: #fff;
+    font-weight: 600;
+    white-space: nowrap;
+    translate: -50% 0;
+    transition:
+      translate 400ms var(--l-out),
+      visibility 400ms;
+  }
+  .l-pill[data-shown="false"] {
+    visibility: hidden;
+    translate: -50% 140px;
+  }
+  .l-pill button {
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 7px;
+    background: var(--l-yellow);
+    color: var(--l-ink);
+  }
+  .l-pill button::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  @media (max-width: 560px) {
+    .l-pill {
+      right: 12px;
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      left: 12px;
+      justify-content: space-between;
+      translate: 0 0;
+    }
+    .l-pill[data-shown="false"] {
+      translate: 0 160px;
+    }
+  }
+
+  /* ---------- footer ---------- */
+
+  .l-footer {
+    position: relative;
+    padding: clamp(44px, 5vw, 80px) var(--l-margin) 0;
+    overflow: clip;
+    background: var(--l-yellow);
+  }
+  /* Waits underneath while the dark landlord wall lifts off it. */
+  .l-footer[data-under="true"] {
+    position: sticky;
+    bottom: 0;
+    z-index: 0;
+  }
+  .l-foot {
+    display: grid;
+    grid-template-columns: 1.7fr repeat(5, minmax(0, 1fr));
+    gap: 30px 26px;
+  }
+  .l-foot h2 {
+    font-size: 21px;
+    line-height: 1.1;
+  }
+  .l-foot-lead h2 {
+    max-width: 11em;
+    font-size: clamp(24px, 2vw, 32px);
+  }
+  .l-foot-lead p {
+    max-width: 24em;
+    margin-top: 10px;
+  }
+  .l-foot ul {
+    margin-top: 8px;
+  }
+  .l-foot li a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    text-underline-offset: 4px;
+  }
+  .l-foot li a:hover {
+    text-decoration: underline;
+  }
+  .l-fine {
+    max-width: 72em;
+    margin: 34px 0 clamp(20px, 3.4vw, 60px);
+    font-size: 14.5px;
+  }
+  .l-word {
+    container-type: inline-size;
+  }
+  .l-word > span {
+    display: block;
+    width: max-content;
+    height: 0.86em;
+    /* At this weight and spacing the ink of "kasya" is 2.5em wide and starts 0.05em in. */
+    margin-left: -0.05em;
+    font: 800 calc(100cqw / 2.5) / 0.9 var(--l-display);
+    letter-spacing: -0.07em;
+    white-space: nowrap;
+    transform-origin: 0 100%;
+  }
+  @media (pointer: coarse) {
+    .l-foot li a {
+      min-height: 44px;
+    }
+  }
+  @media (max-width: 1100px) {
+    .l-foot {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 560px) {
+    .l-foot {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .l-foot-lead {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* ---------- one entrance, once ---------- */
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-entrance="true"] .l-ground {
+      animation: l-ground-in 1s var(--l-in-out) backwards;
+    }
+    [data-entrance="true"] .l-h1 > span > span {
+      animation: l-word-in 1s var(--l-out) calc(400ms + var(--i) * 80ms) backwards;
+    }
+    [data-entrance="true"] :is(.l-header > *, .l-lead) {
+      animation: l-fade-in 500ms 750ms backwards;
+    }
+    [data-entrance="true"] .l-keys {
+      animation: l-keys-in 1.4s var(--l-out) 500ms backwards;
+    }
+    [data-entrance="true"] .l-fit {
+      animation: l-search-in 900ms var(--l-out) 700ms backwards;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .l-ground {
+      display: none;
+    }
+    .l-header,
+    .l-slab {
+      background: var(--l-yellow);
+    }
+  }
+}
+
+@keyframes l-ground-in {
+  from {
+    clip-path: inset(0% 62% 72% 0% round 14px);
+  }
+  to {
+    clip-path: inset(0% 0% 0% 0% round 0px);
+  }
+}
+@keyframes l-word-in {
+  from {
+    opacity: 0;
+    transform: translateY(118%) rotateX(-60deg) rotateZ(9deg);
+  }
+}
+@keyframes l-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes l-keys-in {
+  from {
+    opacity: 0;
+    transform: translate(-30%, 40%) rotate(-24deg);
+  }
+}
+@keyframes l-search-in {
+  from {
+    opacity: 0;
+    transform: translateY(60px);
+  }
+}
+
+/*
+ * Shared components carry utility classes, which win over anything in the layer above. These few
+ * rules change how those components look on this page, so they sit outside it.
+ */
+.l-fit [data-slot="select-trigger"] {
+  width: 100%;
+  height: auto;
+  min-height: 56px;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font-family: var(--l-display);
+  font-size: clamp(23px, 1.9vw, 32px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+.l-fit [data-slot="select-trigger"] > svg {
+  width: 24px;
+  height: 24px;
+  color: inherit;
+}
+/* The list of schools and the sort order. */
+.l-options {
+  padding: 6px;
+  border-radius: 12px;
+}
+.l-options [data-slot="select-item"] {
+  min-height: 44px;
+  padding: 6px 36px 6px 12px;
+  font-size: 17px;
+  font-weight: 550;
+}
+.l-options small {
+  display: block;
+  color: var(--l-soft);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+@media (max-width: 560px) {
+  .l-fit [data-slot="select-trigger"] {
+    font-size: 21px;
+  }
+}
+.l-sort [data-slot="select-trigger"] {
+  min-width: 206px;
+  height: 48px;
+  padding: 0 12px 0 16px;
+  border-radius: 9px;
+  background: #fff;
+  color: var(--l-ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+@media (max-width: 560px) {
+  .l-sort [data-slot="select-trigger"] {
+    min-width: 180px;
+  }
+}
+.l-header .l-menu {
+  width: 44px;
+  height: 44px;
+}
+.l-header .l-menu svg {
+  width: 24px;
+  height: 24px;
+}
+@media (min-width: 861px) {
+  .l-header:not([data-signed-in]) .l-menu {
+    display: none;
+  }
+}
+@media (min-width: 1400px) {
+  .l-header .l-menu {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  .l-header .l-button {
+    padding: 0 14px;
+  }
+  .l-header .l-menu {
+    margin-inline: -6px;
+  }
+}

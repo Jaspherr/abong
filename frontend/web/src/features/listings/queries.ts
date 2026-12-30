@@ -36,15 +36,6 @@ export function useListings(ids: string[]) {
   })
 }
 
-export function useFeaturedListings() {
-  return useQuery({ queryKey: qk.featured, queryFn: () => listingsService.getFeatured(6) })
-}
-
-/** What's open today for each property type. */
-export function useOpenings() {
-  return useQuery({ queryKey: qk.openings, queryFn: listingsService.getOpenings })
-}
-
 export function useSimilarListings(id: string) {
   return useQuery({ queryKey: qk.similar(id), queryFn: () => listingsService.getSimilar(id, 4) })
 }

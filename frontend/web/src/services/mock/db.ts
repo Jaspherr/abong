@@ -106,6 +106,7 @@ export function resetDemoData() {
     localStorage.removeItem(STORAGE_KEYS.myPlace)
     localStorage.removeItem(STORAGE_KEYS.recentlyViewed)
     localStorage.removeItem(STORAGE_KEYS.listingNotes)
+    localStorage.removeItem(STORAGE_KEYS.needs)
   } catch {
     // Nothing persisted, nothing to clear.
   }
