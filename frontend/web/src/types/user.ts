@@ -58,7 +58,7 @@ export interface Session {
 }
 
 /**
- * Who can see a profile photo besides its owner and Abong admins.
+ * Who can see a profile photo besides its owner and Kasya admins.
  * - "public": anyone, including guests. Offered to landlords only.
  * - "contacts": the other side of a conversation that has gone both ways (see services/contact.ts).
  * - "private": nobody else.

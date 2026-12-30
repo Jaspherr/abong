@@ -1,6 +1,7 @@
 import { deviceStore } from "./device-store"
+import { STORAGE_KEYS } from "./storage-keys"
 
-export const LISTING_NOTES_KEY = "abong:listing-notes"
+export const LISTING_NOTES_KEY = STORAGE_KEYS.listingNotes
 export const LISTING_NOTE_MAX = 500
 
 type Notes = Record<string, string>

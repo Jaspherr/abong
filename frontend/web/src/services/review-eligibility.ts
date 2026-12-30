@@ -52,7 +52,7 @@ export function residenceEligibility(rental: Rental, on = today()): Eligibility 
   const done = existingReview("residence", rental.id)
   if (done?.status === "withdrawn") return { state: "unavailable", reason: "You deleted your review of this stay." }
   if (done) return { state: "reviewed", reviewId: done.id }
-  if (rental.status === "disputed") return { state: "unavailable", reason: "This stay is under review by Abong." }
+  if (rental.status === "disputed") return { state: "unavailable", reason: "This stay is under review by Kasya." }
   if (rental.status !== "confirmed" && rental.status !== "ended") {
     return { state: "unavailable", reason: "Only stays both of you confirmed can be reviewed." }
   }

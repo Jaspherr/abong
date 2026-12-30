@@ -198,7 +198,7 @@ export function ProfilePhotoControl({
             ))}
           </RadioGroup>
           <p className="mt-2 text-caption text-muted-foreground">
-            Abong admins can also see it when looking into a report. A photo doesn't verify who you are
+            Kasya admins can also see it when looking into a report. A photo doesn't verify who you are
             {role === "landlord" ? "; verification is a separate step." : "."}
           </p>
         </fieldset>

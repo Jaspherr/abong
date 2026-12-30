@@ -305,7 +305,7 @@ export const reviewsService = {
     return respond(() => {
       const user = requireUser()
       const review = ownReview(user, id)
-      if (review.status === "hidden") throw new ServiceError("forbidden", "Abong removed this review, so it can't be edited.")
+      if (review.status === "hidden") throw new ServiceError("forbidden", "Kasya removed this review, so it can't be edited.")
       if (review.status === "withdrawn") throw new ServiceError("invalid", "This review was deleted.")
       review.aspects = checkRatings(review.kind, patch.overall, patch.aspects)
       review.overall = patch.overall
@@ -319,13 +319,13 @@ export const reviewsService = {
   /**
    * The author deletes their own review. Its text, ratings and reply are erased, but a stub
    * stays so the same stay or viewing can't be reviewed again, and open reports are closed
-   * with a note rather than dropped. A review Abong removed stays as the moderation record.
+   * with a note rather than dropped. A review Kasya removed stays as the moderation record.
    */
   remove(id: string): Promise<void> {
     return respond(() => {
       const user = requireUser()
       const review = ownReview(user, id)
-      if (review.status === "hidden") throw new ServiceError("forbidden", "Abong removed this review, so it can't be deleted.")
+      if (review.status === "hidden") throw new ServiceError("forbidden", "Kasya removed this review, so it can't be deleted.")
       if (review.status === "withdrawn") return
       Object.assign(review, {
         status: "withdrawn",

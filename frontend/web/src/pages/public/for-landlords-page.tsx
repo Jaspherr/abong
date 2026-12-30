@@ -52,7 +52,7 @@ function ForLandlordsPage() {
 
           {/* Not in ch: that changes with the font, so a line went missing once Figtree had loaded. */}
           <p className="mt-6 max-w-[41rem] text-base leading-[1.8] text-muted-foreground sm:text-lg">
-            Abong is free for landlords. List your boarding house, apartment or house, and reach students, workers and
+            Kasya is free for landlords. List your boarding house, apartment or house, and reach students, workers and
             families looking for monthly rentals.
           </p>
 
@@ -136,7 +136,7 @@ function ForLandlordsPage() {
               Ready to list your space?
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              Get started with a free landlord account on Abong.
+              Get started with a free landlord account on Kasya.
             </p>
           </div>
           <Button size="lg" asChild className="w-full shrink-0 px-6 sm:w-auto">

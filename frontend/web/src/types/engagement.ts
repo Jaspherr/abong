@@ -82,7 +82,7 @@ export interface Notification {
 }
 
 /**
- * A renter living at a property, confirmed by both sides. Abong records that the stay
+ * A renter living at a property, confirmed by both sides. Kasya records that the stay
  * happened and when; it isn't a lease, and holds no contract, ID or payment details.
  *
  * Stored status:

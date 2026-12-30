@@ -3,9 +3,9 @@ import { useDocumentTitle } from "@/hooks/use-document-title"
 
 const SECTIONS: LegalSection[] = [
   {
-    title: "What Abong does",
+    title: "What Kasya does",
     body: [
-      "Abong helps renters find long-term places in Pangasinan and helps landlords list them. The rental agreement is between the renter and the landlord. Abong isn't part of it.",
+      "Kasya helps renters find long-term places in Pangasinan and helps landlords list them. The rental agreement is between the renter and the landlord. Kasya isn't part of it.",
     ],
   },
   {
@@ -21,7 +21,7 @@ const SECTIONS: LegalSection[] = [
   },
   {
     title: "Payments",
-    body: ["Abong doesn't collect rent, advance or deposit. Don't pay anyone before you've seen the place and signed a written agreement."],
+    body: ["Kasya doesn't collect rent, advance or deposit. Don't pay anyone before you've seen the place and signed a written agreement."],
   },
   {
     title: "Reports and removals",
@@ -31,7 +31,7 @@ const SECTIONS: LegalSection[] = [
 
 function TermsPage() {
   useDocumentTitle("Terms of Use")
-  return <LegalDocument title="Terms of Use" intro="The rules for using Abong, in plain words." sections={SECTIONS} />
+  return <LegalDocument title="Terms of Use" intro="The rules for using Kasya, in plain words." sections={SECTIONS} />
 }
 
 export { TermsPage as Component }

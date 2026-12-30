@@ -1,4 +1,4 @@
-/** Widths of the smaller copies kept beside each sample photo. `npm run photos -w @abong/web` makes them. */
+/** Widths of the smaller copies kept beside each sample photo. `npm run photos -w @kasya/web` makes them. */
 export const PHOTO_WIDTHS = [320, 640] as const
 
 const ORIGINAL_WIDTH = 960

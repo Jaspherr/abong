@@ -108,7 +108,7 @@ function LoginPage() {
       </form>
 
       <p className="text-center text-sm text-muted-foreground">
-        New to Abong?{" "}
+        New to Kasya?{" "}
         <Link to={`${PATHS.register}${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-semibold text-primary underline-offset-4 underline decoration-transparent transition-colors hover:decoration-current">
           Create an account
         </Link>

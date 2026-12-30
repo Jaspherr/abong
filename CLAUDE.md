@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Working notes for AI agents and contributors on Abong, a long-term rental marketplace for Pangasinan, Philippines.
+Working notes for AI agents and contributors on Kasya, a long-term rental marketplace for Pangasinan, Philippines.
 
 ## Repo
 

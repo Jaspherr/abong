@@ -26,7 +26,7 @@ export function ReportReviewDialog({ reviewId, children }: { reviewId: string; c
       client.invalidateQueries({ queryKey: ["reviews"] })
       client.invalidateQueries({ queryKey: ["admin", "reviews"] })
       setOpen(false)
-      toast.success("Review reported", { description: "Abong will check it against the review rules." })
+      toast.success("Review reported", { description: "Kasya will check it against the review rules." })
     },
     onError: (error) => toast.error(error instanceof Error ? error.message : "Couldn't send the report."),
   })
@@ -50,7 +50,7 @@ export function ReportReviewDialog({ reviewId, children }: { reviewId: string; c
         <DialogHeader>
           <DialogTitle>Report this review</DialogTitle>
           <DialogDescription>
-            The review stays up while Abong checks it. Honest negative reviews aren't removed.
+            The review stays up while Kasya checks it. Honest negative reviews aren't removed.
           </DialogDescription>
         </DialogHeader>
         <form

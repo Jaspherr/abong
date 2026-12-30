@@ -1,8 +1,10 @@
+import { STORAGE_KEYS } from "./storage-keys"
+
 /**
  * The renter's campus or workplace, kept on this device only. Listings are measured from it, so
  * their distances can be compared. Holds the slug of a school or landmark.
  */
-const MY_PLACE_KEY = "abong:my-place"
+const MY_PLACE_KEY = STORAGE_KEYS.myPlace
 
 /** Kept in memory too, for browsers where storage is unavailable. */
 let remembered: string | null = null

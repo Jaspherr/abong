@@ -57,7 +57,8 @@ page → feature hook (TanStack Query) → services/*.service.ts → services/mo
 - **Services** are async and return plain domain objects (cloned, so callers can't mutate the store). They simulate latency so loading states are exercised.
 - **Query keys** are centralised in `lib/query.ts` (`qk`). Mutations invalidate by domain prefix (`["listings"]`, `["properties"]`, `["admin"]`…).
 - **Search state** lives in the URL (`features/discovery/search-params.ts`), so results are shareable and survive refresh.
-- **Demo data over time** is saved in `localStorage` (`services/mock/db.ts`). After a week away, `services/mock/demo-dates.ts` moves every saved date forward together, so the demo doesn't look abandoned. Raise the version in `STORE_KEY` when seed data changes in a way returning visitors must see; this resets their saved changes.
+- **Demo data over time** is saved in `localStorage` (`services/mock/db.ts`). After a week away, `services/mock/demo-dates.ts` moves every saved date forward together, so the demo doesn't look abandoned. Raise the version in `STORAGE_KEYS.demoDb` when seed data changes in a way returning visitors must see; this resets their saved changes.
+- **Storage keys** all live in `services/storage-keys.ts`. The app was called Abong until December 2026, so that file also moves anything saved under `abong:` to `kasya:`. Take keys from there, so the move has always run before a store reads them.
 - **Scroll position** (`app/layouts/scroll-positions.ts`) is saved per history entry, so only Back and Forward restore it. Pass `preventScrollReset: true` when changing the URL for something on the same page.
 - **My campus or workplace** (`services/my-place.service.ts`) is one saved place that every distance is measured from, unless the search is around somewhere else. It stays on the device. Read it with `useMyPlace()`.
 - **Recently viewed and private notes** (`services/recently-viewed.service.ts`, `services/listing-notes.service.ts`) also stay on the device, through `services/device-store.ts`. Read them with the hooks in `features/listings/use-device-lists.ts`.
@@ -86,7 +87,7 @@ Distances are great-circle (haversine) from approximate coordinates. Until the e
 ## Performance
 
 - Route-level code splitting; vendor chunks (`react`, `router-query`, `radix`, `date`) split for long-term caching.
-- Listing photos are local WebP (~960×720, 60–150 KB) with 320 and 640 wide copies, lazy loading and an eager/high-priority first image. After adding a photo to `public/photos`, run `npm run photos -w @abong/web` to make its copies.
+- Listing photos are local WebP (~960×720, 60–150 KB) with 320 and 640 wide copies, lazy loading and an eager/high-priority first image. After adding a photo to `public/photos`, run `npm run photos -w @kasya/web` to make its copies.
 - Leaflet and its CSS load on demand.
 - Search uses `keepPreviousData`, so filter changes don't flash skeletons.
 

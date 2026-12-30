@@ -5,6 +5,7 @@ import { properties } from "@/data/properties"
 import { rentals, reviewReports, reviews } from "@/data/rentals"
 import { landlordProfiles, renterProfiles, users } from "@/data/users"
 import type { AuditEntry, ProfilePhoto } from "@/types"
+import { STORAGE_KEYS } from "../storage-keys"
 import { shiftDates, staleDemoDays } from "./demo-dates"
 
 /**
@@ -16,7 +17,7 @@ import { shiftDates, staleDemoDays } from "./demo-dates"
  * the seed data shape changes.
  */
 const OLD_STORE_KEYS = ["abong:demo-db:v1", "abong:demo-db:v2", "abong:demo-db:v3"]
-const STORE_KEY = "abong:demo-db:v4"
+const STORE_KEY = STORAGE_KEYS.demoDb
 
 function seed() {
   return structuredClone({
@@ -101,10 +102,10 @@ export function resetDemoData() {
   resetting = true
   try {
     localStorage.removeItem(STORE_KEY)
-    localStorage.removeItem("abong:saved-searches")
-    localStorage.removeItem("abong:my-place")
-    localStorage.removeItem("abong:recently-viewed")
-    localStorage.removeItem("abong:listing-notes")
+    localStorage.removeItem(STORAGE_KEYS.savedSearches)
+    localStorage.removeItem(STORAGE_KEYS.myPlace)
+    localStorage.removeItem(STORAGE_KEYS.recentlyViewed)
+    localStorage.removeItem(STORAGE_KEYS.listingNotes)
   } catch {
     // Nothing persisted, nothing to clear.
   }

@@ -49,7 +49,7 @@ function AccountFact({ label, value }: { label: string; value: string }) {
 }
 
 /**
- * Read-only Administrator profile, styled to match Abong's editorial Admin UI.
+ * Read-only Administrator profile, styled to match Kasya's editorial Admin UI.
  * Uses only existing session data, routing and the original sign-out action.
  */
 function AdminProfilePage() {
@@ -109,7 +109,7 @@ function AdminProfilePage() {
         <SectionHeading
           id="account-access-heading"
           title="Account access"
-          description="Profile information is read-only in this version of Abong."
+          description="Profile information is read-only in this version of Kasya."
         />
 
         <div className="flex flex-col gap-3 border-y border-border/80 py-(--pad) sm:flex-row sm:items-center sm:justify-between sm:gap-8">

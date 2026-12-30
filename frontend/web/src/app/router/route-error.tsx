@@ -17,7 +17,7 @@ export function RouteError() {
         </h1>
         <p className="text-muted-foreground">
           {chunkFailed
-            ? "Reload to get the latest version of Abong."
+            ? "Reload to get the latest version of Kasya."
             : "Reload the page. If it keeps happening, go back to the homepage and try again."}
         </p>
         <div className="flex gap-2">

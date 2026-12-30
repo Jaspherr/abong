@@ -579,7 +579,7 @@ function SchoolsPage() {
           </p>
 
           <span className="text-xs text-muted-foreground">
-            Abong / Campus Explorer
+            Kasya / Campus Explorer
           </span>
         </footer>
       )}

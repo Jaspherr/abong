@@ -1,8 +1,9 @@
 import type { Favorite, SavedSearch, SearchFilters } from "@/types"
 import { db, nextId } from "./mock/db"
 import { respond } from "./mock/latency"
+import { STORAGE_KEYS } from "./storage-keys"
 
-const SAVED_SEARCHES_KEY = "abong:saved-searches"
+const SAVED_SEARCHES_KEY = STORAGE_KEYS.savedSearches
 
 function readSearches(): SavedSearch[] {
   try {

@@ -15,7 +15,7 @@ web
 
 ## Product Purpose
 
-Abong is a long-term rental marketplace for Pangasinan, Philippines. It helps renters find a place to live, understand the full cost before moving in, ask landlords questions and request a viewing without paying anything upfront. Success means renters move in knowing what they'll pay and who they're renting from, and landlords fill rooms with fewer wasted visits.
+Kasya is a long-term rental marketplace for Pangasinan, Philippines. It helps renters find a place to live, understand the full cost before moving in, ask landlords questions and request a viewing without paying anything upfront. Success means renters move in knowing what they'll pay and who they're renting from, and landlords fill rooms with fewer wasted visits.
 
 ## Positioning
 
@@ -38,7 +38,7 @@ Local and long-term only: monthly, per-semester and yearly stays in one province
 
 ## Brand Commitments
 
-- The name **Abong** ("house" in Pangasinan) and the house-shaped logo mark are kept.
+- The name is **Kasya** (Filipino for "it fits"), changed from Abong in December 2026. The arched doorway logo mark is kept.
 - Colours and typefaces are not binding and may be replaced. The brand is described as a temporary working identity, with brand values kept in one place (`constants/app.ts`, `docs/design-system.md`).
 - Copy is sentence case and plain, using local terms. No all-caps labels, no "·"-joined metadata, no arrows in button text.
 

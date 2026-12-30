@@ -1,18 +1,18 @@
 {
-  "name": "abong",
+  "name": "kasya",
   "private": true,
-  "description": "Abong",
+  "description": "Kasya",
   "workspaces": [
     "frontend/web"
   ],
   "scripts": {
-    "dev": "npm run dev -w @abong/web",
-    "build": "npm run build -w @abong/web",
-    "preview": "npm run preview -w @abong/web",
-    "typecheck": "npm run typecheck -w @abong/web",
-    "lint": "npm run lint -w @abong/web",
+    "dev": "npm run dev -w @kasya/web",
+    "build": "npm run build -w @kasya/web",
+    "preview": "npm run preview -w @kasya/web",
+    "typecheck": "npm run typecheck -w @kasya/web",
+    "lint": "npm run lint -w @kasya/web",
     "check": "npm run typecheck && npm run lint && npm run build",
-    "test:e2e": "npm run test:e2e -w @abong/web"
+    "test:e2e": "npm run test:e2e -w @kasya/web"
   },
   "engines": {
     "node": ">=20.19"

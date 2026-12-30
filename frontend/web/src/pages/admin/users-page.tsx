@@ -206,7 +206,7 @@ function UsersPage() {
     />
   )
 
-  const totalLabel = filtered ? "Matching accounts" : "Abong accounts"
+  const totalLabel = filtered ? "Matching accounts" : "Kasya accounts"
 
   return (
     <div className="w-full space-y-5 pb-10">

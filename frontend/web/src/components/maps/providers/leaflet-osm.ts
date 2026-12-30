@@ -24,10 +24,10 @@ const escapeHtml = (value: string) =>
 
 function iconFor(marker: MapMarker) {
   if (marker.kind === "place") {
-    return L.divIcon({ className: "abong-place-marker", html: "<span></span>", iconSize: [0, 0] })
+    return L.divIcon({ className: "kasya-place-marker", html: "<span></span>", iconSize: [0, 0] })
   }
   return L.divIcon({
-    className: "abong-price-marker",
+    className: "kasya-price-marker",
     html: `<span>${escapeHtml(marker.label ?? "")}</span>`,
     iconSize: [0, 0],
   })
@@ -35,7 +35,7 @@ function iconFor(marker: MapMarker) {
 
 const groupIcon = (group: MarkerGroup) =>
   L.divIcon({
-    className: "abong-price-marker",
+    className: "kasya-price-marker",
     html: `<span>${group.ids.length} from ${formatPeso(group.lowestPrice)}</span>`,
     iconSize: [0, 0],
   })
@@ -188,7 +188,7 @@ export const leafletOsmAdapter: MapAdapter = {
         const way = map.project(end).subtract(map.project(start))
         if (!active && way.distanceTo([0, 0]) < WALK_ROOM) continue
         count++
-        const line = L.polyline([start, end], { className: "abong-walk", interactive: false }).addTo(walkLayer).getElement() as SVGElement
+        const line = L.polyline([start, end], { className: "kasya-walk", interactive: false }).addTo(walkLayer).getElement() as SVGElement
         line.dataset.active = String(active)
         const [first] = path.ticks
         if (!first) continue
@@ -197,7 +197,7 @@ export const leafletOsmAdapter: MapAdapter = {
         for (const { minutes, at: { lat, lng } } of path.ticks) {
           // The words beside the map give the minutes too, so a mark is only for the eye.
           const tick = L.marker([lat, lng], {
-            icon: L.divIcon({ className: "abong-walk-tick", html: active && room >= TICK_ROOM.full ? `<span>${minutes} min</span>` : "", iconSize: [0, 0] }),
+            icon: L.divIcon({ className: "kasya-walk-tick", html: active && room >= TICK_ROOM.full ? `<span>${minutes} min</span>` : "", iconSize: [0, 0] }),
             interactive: false,
             keyboard: false,
             zIndexOffset: -1000,
@@ -223,7 +223,7 @@ export const leafletOsmAdapter: MapAdapter = {
         activeId = nextActive
         for (const data of markers) {
           if (!data.areaRadiusM) continue
-          L.circle(at(data), { radius: data.areaRadiusM, className: "abong-area", interactive: false }).addTo(areaLayer)
+          L.circle(at(data), { radius: data.areaRadiusM, className: "kasya-area", interactive: false }).addTo(areaLayer)
           areas.push(at(data).toBounds(data.areaRadiusM * 2))
         }
         pins = markers.filter((data) => !data.areaRadiusM)

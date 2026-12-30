@@ -49,11 +49,11 @@ test.describe("F-17 photos used elsewhere", () => {
     await expect(page.getByRole("heading", { name: other, level: 2 })).toBeVisible()
 
     // The landlord replaces the sample photos with one of their own.
-    await expect.poll(() => page.evaluate(() => localStorage.getItem("abong:demo-db:v4"))).not.toBeNull()
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("kasya:demo-db:v4"))).not.toBeNull()
     await page.addInitScript(() => {
-      const db = JSON.parse(localStorage.getItem("abong:demo-db:v4")!) as { properties: { id: string; photos: object[] }[] }
+      const db = JSON.parse(localStorage.getItem("kasya:demo-db:v4")!) as { properties: { id: string; photos: object[] }[] }
       db.properties.find((p) => p.id === "santos-lucao-apartment")!.photos = [{ id: "own", src: "/photos/bed-01.webp?own", alt: "Photo of the apartment" }]
-      localStorage.setItem("abong:demo-db:v4", JSON.stringify(db))
+      localStorage.setItem("kasya:demo-db:v4", JSON.stringify(db))
     })
     await page.goto("/admin/listings?review=santos-lucao-apartment")
     await expect(shared).toContainText("No other listing uses these photos")
@@ -122,7 +122,7 @@ test.describe("F-08 family summary", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
     await expect(page.getByRole("button", { name: "Print or save as PDF" })).toBeVisible()
     await page.emulateMedia({ media: "print" })
-    await expect(page.locator("header").filter({ has: page.getByRole("link", { name: /Abong/i }) })).toBeHidden()
+    await expect(page.locator("header").filter({ has: page.getByRole("link", { name: /Kasya/i }) })).toBeHidden()
     await expect(page.getByRole("button", { name: "Print or save as PDF" })).toBeHidden()
     await expect(page.getByRole("button", { name: "Share" })).toBeHidden()
     await expect(page.locator("main")).toContainText("/listing/santos-boarding-house")
@@ -288,7 +288,7 @@ test.describe("when requests fail", () => {
 
 test("a very long name with no spaces never makes a phone scroll sideways", async ({ page, isMobile }) => {
   test.skip(!isMobile, "phones only")
-  const KEY = "abong:demo-db:v4"
+  const KEY = "kasya:demo-db:v4"
   const name = "Kagandahangloobngmgapamantasangdormitoryo"
   await page.setViewportSize({ width: 360, height: 800 })
   await page.goto("/")
