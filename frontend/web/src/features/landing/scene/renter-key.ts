@@ -226,7 +226,10 @@ function bowStamp() {
 export interface RenterKey {
   /** Hangs from its own origin, which sits in the arched hole. */
   object: Group
+  /** Cuts this key and every copy of it. */
   cut: (depths: readonly number[]) => void
+  /** The same key somewhere else on the page. */
+  copy: () => Group
 }
 
 /** The key a renter's answers cut. Five answers, five cuts. */
@@ -256,5 +259,6 @@ export function createRenterKey({ steel }: Materials, cuts: KeyCuts): RenterKey 
   key.position.y = -0.8
   const object = new Group()
   object.add(key)
-  return { object: solid(object), cut: (depths) => blade.cut(depths) }
+  solid(object)
+  return { object, cut: (depths) => blade.cut(depths), copy: () => object.clone() }
 }

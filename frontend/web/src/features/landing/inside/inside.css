@@ -69,6 +69,158 @@
   .l-beds [data-bed="later"] {
     border-style: dashed;
   }
+  /* ---------- cut open ---------- */
+
+  /* Taller than the window: the house is put up while its stage stands still and the page scrolls on. */
+  .l-cut-open {
+    position: relative;
+    height: 200vh;
+    margin-top: clamp(20px, 3vw, 56px);
+    padding: 0 var(--l-margin);
+  }
+  .l-cut-open-stage {
+    position: sticky;
+    top: 0;
+    display: grid;
+    grid-template-columns: minmax(300px, 31%) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+    height: 100svh;
+    padding-top: clamp(56px, 11vh, 120px);
+  }
+  .l-cut-open .l-h2 {
+    font-size: clamp(36px, 4.6vw, 78px);
+  }
+  .l-cut-open .l-intro {
+    max-width: 28em;
+    margin-bottom: 18px;
+  }
+  .l-cut-open .l-rooms {
+    gap: 4px;
+    margin-bottom: 18px;
+  }
+  .l-cut-open .l-rooms li {
+    padding: 0;
+    background: none;
+  }
+  .l-rooms a {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    min-width: 0;
+    padding: 11px 15px;
+    border-radius: 9px;
+    background: var(--l-grey);
+  }
+  .l-rooms a:focus-visible {
+    background: var(--l-yellow);
+  }
+  @media (hover: hover) {
+    .l-rooms a:hover {
+      background: var(--l-yellow);
+    }
+  }
+  .l-rooms a:is(:hover, :focus-visible) small {
+    color: inherit;
+  }
+  .l-rooms a:is(:hover, :focus-visible) [data-bed="open"] {
+    background: #fff;
+  }
+  .l-drawn-from {
+    max-width: 28em;
+    margin-top: 14px;
+    color: var(--l-soft);
+    font-size: 15px;
+  }
+  .l-cut-open .l-model {
+    inset: 0 calc(var(--l-margin) * -1) auto auto;
+    width: calc(69% + var(--l-margin));
+  }
+  @media (max-height: 820px) and (min-width: 861px) {
+    .l-cut-open-stage {
+      padding-top: 44px;
+    }
+    .l-cut-open .l-h2 {
+      font-size: min(4.4vw, 8.2vh);
+    }
+    .l-cut-open .l-intro {
+      margin: 10px 0 12px;
+    }
+    .l-cut-open .l-rooms {
+      margin-bottom: 12px;
+    }
+    .l-rooms a {
+      padding-block: 6px;
+    }
+  }
+  @media (max-width: 860px) {
+    .l-cut-open {
+      height: 190vh;
+    }
+    .l-cut-open-stage {
+      grid-template: auto minmax(300px, 1fr) / minmax(0, 1fr);
+      gap: 0;
+      padding: 26px 0 74px;
+    }
+    .l-cut-open .l-intro {
+      margin: 10px 0 12px;
+      font-size: 16.5px;
+    }
+    /*
+     * The rooms scroll sideways inside their own row, to the edges of the screen. It also holds the words
+     * that only screen readers get, which would otherwise widen the page, and a phone would zoom out.
+     */
+    .l-cut-open .l-rooms {
+      position: relative;
+      display: flex;
+      margin: 0 calc(var(--l-margin) * -1);
+      padding: 3px var(--l-margin);
+      overflow: auto hidden;
+      overscroll-behavior-x: contain;
+      scroll-padding: 0 var(--l-margin);
+      scrollbar-width: none;
+    }
+    .l-cut-open .l-rooms li {
+      flex: 1 0 min(300px, 84vw);
+    }
+    .l-cut-open .l-button {
+      display: none;
+    }
+    .l-drawn-from {
+      margin-top: 8px;
+    }
+    /* What the words leave of the window, from edge to edge. */
+    .l-cut-open .l-model {
+      position: relative;
+      inset: auto;
+      width: calc(100% + 2 * var(--l-margin));
+      margin-inline: calc(var(--l-margin) * -1);
+    }
+  }
+  /* Too short for the words and the house together, so nothing stands still. */
+  @media (max-width: 860px) and (max-height: 700px) {
+    .l-cut-open {
+      height: auto;
+    }
+    .l-cut-open-stage {
+      position: relative;
+      height: auto;
+      padding-bottom: 20px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .l-cut-open {
+      height: auto;
+    }
+    .l-cut-open-stage {
+      position: relative;
+      height: auto;
+      min-height: 80vh;
+    }
+  }
+
   .l-inside-picture {
     position: relative;
     height: min(66vh, 640px);

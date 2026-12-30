@@ -1,9 +1,13 @@
-import { useRef, type FocusEvent } from "react"
+import { useMemo, useRef, type FocusEvent } from "react"
 import { Link } from "react-router"
 import { PATHS } from "@/constants/app"
+import { useFavorites } from "@/features/favorites/use-favorites"
+import { useListings } from "@/features/listings/queries"
 import { useMediaQuery } from "@/hooks/use-media-query"
+import { places } from "@/services"
 import { useReducedMotion } from "./motion/reduced-motion"
 import { progress, useScrollEffect } from "./motion/use-scroll-effect"
+import { useHas3D, useSpot, type SavedKey } from "./scene-board"
 
 const COLUMNS = [
   {
@@ -54,11 +58,26 @@ const COLUMNS = [
   },
 ]
 
-/** A link reached with the keyboard can still be under the wall, where the browser takes it for visible. */
-function uncover({ target }: FocusEvent) {
-  const wall = document.getElementById("own")?.getBoundingClientRect().bottom ?? 0
-  const covered = wall - target.getBoundingClientRect().top
-  if (covered > 0) window.scrollBy({ top: covered + 24, behavior: "instant" })
+/** As many as fit beside the renter's own keys. */
+const MOST_KEYS = 5
+
+/** The renter's keys hang where the page ends, with a small one for each of the last places they saved. */
+function LastPeg() {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const { data: favorites } = useFavorites()
+  // The oldest hangs first, so a new one joins the end of the row.
+  const ids = useMemo(() => (favorites ?? []).slice(0, MOST_KEYS).map(({ listingId }) => listingId).toReversed(), [favorites])
+  const { data: listings } = useListings(ids)
+  const keys = useMemo<SavedKey[]>(
+    () =>
+      ids.flatMap((id) => {
+        const listing = listings?.find((one) => one.id === id)
+        return listing ? [{ id, rent: listing.priceFrom, town: places.municipalityName(listing.address.municipalityId) }] : []
+      }),
+    [ids, listings],
+  )
+  useSpot("saved", () => canvas.current && { canvas: canvas.current, keys })
+  return <canvas ref={canvas} className="l-last-peg" />
 }
 
 /** How big the last word is when the footer comes into view. */
@@ -73,6 +92,8 @@ export function LandingFooter() {
   const word = useRef<HTMLSpanElement>(null)
   const still = useReducedMotion()
   const wide = useMediaQuery("(min-width: 941px)")
+  const has3D = useHas3D()
+  const canWait = (end: HTMLElement) => wide && !still && end.offsetHeight <= window.innerHeight
 
   useScrollEffect(() => {
     const [end, wall] = [footer.current, document.getElementById("own")]
@@ -85,8 +106,17 @@ export function LandingFooter() {
     // Only behind a wall that covers the whole window, and only when the footer can be seen whole.
     const box = wall?.getBoundingClientRect()
     const covered = Boolean(box && box.top <= 0 && box.height >= screen - 1)
-    end.dataset.under = String(wide && !still && covered && end.offsetHeight <= screen)
+    end.dataset.under = String(canWait(end) && covered)
   })
+
+  /** A link reached with the keyboard can still be under the wall, where the browser takes it for visible. */
+  const uncover = ({ target, currentTarget }: FocusEvent<HTMLElement>) => {
+    const wall = document.getElementById("own")?.getBoundingClientRect().bottom ?? 0
+    // The footer may only now be about to slip under the wall, which lifts it to the end of the window.
+    const lift = canWait(currentTarget) ? Math.max(0, currentTarget.getBoundingClientRect().bottom - window.innerHeight) : 0
+    const covered = wall - target.getBoundingClientRect().top + lift
+    if (covered > 0) window.scrollBy({ top: covered + 24, behavior: "instant" })
+  }
 
   return (
     <footer ref={footer} className="l-footer print:hidden" onFocus={uncover}>
@@ -113,6 +143,7 @@ export function LandingFooter() {
       </p>
       <div className="l-word" aria-hidden="true">
         <span ref={word}>kasya</span>
+        {has3D && <LastPeg />}
       </div>
     </footer>
   )

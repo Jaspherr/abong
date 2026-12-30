@@ -12,7 +12,7 @@ import { drawStreets, metresFrom } from "./street-plan"
 
 /** The plan shows this many metres above and below the school, and more to the sides when it's wide. */
 const PLAN_REACH_M = 620
-const FIVE_MINUTES_M = walkReachKm(5) * 1000
+export const FIVE_MINUTES_M = walkReachKm(5) * 1000
 
 /** How wide each road is drawn, in metres. Bigger roads have higher numbers. */
 const ROAD_WIDTHS: Record<number, number> = { 0: 5, 1: 8, 2: 13, 3: 18 }

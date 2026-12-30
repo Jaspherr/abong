@@ -4,6 +4,7 @@ import { Ground } from "@/features/landing/ground"
 import { LandingFooter } from "@/features/landing/landing-footer"
 import { LandingHeader } from "@/features/landing/landing-header"
 import { prefersReducedMotion } from "@/features/landing/motion/reduced-motion"
+import { SceneProvider } from "@/features/landing/scene-provider"
 import "@/features/landing/landing.css"
 
 /** The entrance plays once a visit, not each time someone comes back to this page. */
@@ -41,7 +42,7 @@ function LandingLayout() {
   useLandingLook()
 
   return (
-    <div className="l-page" data-entrance={useEntrance()}>
+    <SceneProvider className="l-page" data-entrance={useEntrance()}>
       <a href="#main" className="sr-only z-50 rounded-lg bg-card px-4 py-2 focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
         Skip to content
       </a>
@@ -51,7 +52,7 @@ function LandingLayout() {
         <Outlet />
       </main>
       <LandingFooter />
-    </div>
+    </SceneProvider>
   )
 }
 

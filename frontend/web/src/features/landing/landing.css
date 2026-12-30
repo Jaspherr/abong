@@ -507,6 +507,39 @@
   .l-scene[data-carried] {
     z-index: 40;
   }
+
+  /* ---------- 3D further down the page ---------- */
+
+  /* A section's model covers exactly the space that section gives it. */
+  .l-model {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  /* Follows the renter's key. Over the page, but under every control the key passes. */
+  .l-travelling-key {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 5;
+    width: 560px;
+    height: 560px;
+    pointer-events: none;
+    visibility: hidden;
+  }
+  @media (max-width: 860px) {
+    .l-travelling-key {
+      width: 380px;
+      height: 380px;
+    }
+  }
+  .l-travelling-key[data-large] {
+    width: 920px;
+    height: 920px;
+  }
+
   .l-slab[data-scene="still"] .l-scene,
   .l-slab:not([data-scene="still"]) .l-keys img {
     visibility: hidden;
@@ -813,7 +846,28 @@
     font-size: 14.5px;
   }
   .l-word {
+    position: relative;
     container-type: inline-size;
+  }
+  .l-last-peg {
+    position: absolute;
+    top: -4.6vw;
+    /* To the edges of the page, so a key that swings is never cut off. */
+    right: calc(var(--l-margin) * -1);
+    width: calc(75vw + var(--l-margin));
+    height: calc(100% + 4.6vw);
+    pointer-events: none;
+  }
+  /* The word leaves no room beside it on a phone, so the keys hang above it. */
+  @media (max-width: 860px) {
+    [data-3d="true"] .l-fine {
+      margin-bottom: 17vw;
+    }
+    .l-last-peg {
+      top: -22vw;
+      width: 100vw;
+      height: calc(100% + 22vw);
+    }
   }
   .l-word > span {
     display: block;

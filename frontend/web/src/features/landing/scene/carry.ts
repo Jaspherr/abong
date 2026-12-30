@@ -326,6 +326,7 @@ export function createCarry(stage: Stage, { set, root, shadowCanvas, keysCanvas,
     find,
     pickUp,
     letGo,
+    place,
     draw,
     held: () => hold,
     /** They're in front of the page: held, or on their way back. */

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate } from "react-router"
 import { MapView } from "@/components/maps/map-view"
 import type { MapMarker } from "@/components/maps/types"
@@ -11,6 +11,8 @@ import { places, streetsService, type UniversityWithRent } from "@/services"
 import { KeyEdge } from "../key-edge"
 import { prefersReducedMotion } from "../motion/reduced-motion"
 import { useAnswers, useResults } from "../needs-context"
+import { useHas3D } from "../scene-board"
+import { CampusModel } from "./campus-model"
 import { CampusPlan, PanelBar } from "./campus-plan"
 import { metresFrom, reachesSchool } from "./street-plan"
 import { useTownStreets } from "./use-town-streets"
@@ -128,6 +130,7 @@ export function Campus() {
   const { best, everyKind } = useResults()
   const [ref, nearby] = useNearby()
   const [view, setView] = useState<"streets" | "map">("streets")
+  const has3D = useHas3D()
 
   const chosen = schools.find((school) => school.slug === place?.slug)
   const nearest = best?.listing.nearestUniversity?.university.id
@@ -138,14 +141,17 @@ export function Campus() {
     (!streetsService.hasTown(school.municipalityId) ||
       (streets.data && !reachesSchool(streets.data, metresFrom(streets.data.centre, school.coordinates), NEAREST_ROAD_M)))
   // Best first, whatever the order chosen above.
-  const open = everyKind.filter(({ listing }) => listing.slots.open > 0)
-  const ordered = best ? [...open.filter((fit) => fit === best), ...open.filter((fit) => fit !== best)] : open
+  const open = useMemo(() => {
+    const places = everyKind.filter(({ listing }) => listing.slots.open > 0)
+    return best ? [...places.filter((fit) => fit === best), ...places.filter((fit) => fit !== best)] : places
+  }, [everyKind, best])
   const note = chosen ? undefined : "The school nearest your best fit."
+  const Streets = has3D ? CampusModel : CampusPlan
   const toggle = (
     <div className="l-switch" role="group" aria-label="How to show the streets">
       {(["streets", "map"] as const).map((option) => (
         <button key={option} type="button" aria-pressed={view === option} onClick={() => setView(option)}>
-          {option === "streets" ? "Streets" : "Map"}
+          {option === "map" ? "Map" : has3D ? "Model" : "Streets"}
         </button>
       ))}
     </div>
@@ -158,7 +164,9 @@ export function Campus() {
         Walk to class
       </h2>
       <p className="l-intro">
-        Pick your school to see what's open on the streets around it. Yellow is where you fit best.{" "}
+        {has3D
+          ? "Pick your school and its streets rise around it. Your key stands where you fit best."
+          : "Pick your school to see what's open on the streets around it. Yellow is where you fit best."}{" "}
         <Link to={PATHS.schools} className="l-link text-foreground">
           All schools
         </Link>
@@ -172,7 +180,7 @@ export function Campus() {
                 <PanelBar title={`Around ${school.shortName}`} toggle={toggle}>
                   {note} Pins are approximate.
                 </PanelBar>
-                <FlatMap school={school} open={ordered} />
+                <FlatMap school={school} open={open} />
               </>
             ) : outside ? (
               <NoStreets
@@ -188,7 +196,7 @@ export function Campus() {
                 onMap={() => setView("map")}
               />
             ) : (
-              <CampusPlan school={school} places={ordered} best={best} town={streets.data} note={note} toggle={toggle} />
+              <Streets school={school} places={open} best={best} town={streets.data} note={note} toggle={toggle} />
             )}
           </div>
         </div>

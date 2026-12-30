@@ -1,4 +1,4 @@
-export const { abs, atan2, ceil, cos, exp, floor, hypot, max, min, PI, round, sign, sin } = Math
+export const { abs, asin, atan2, ceil, cos, exp, floor, hypot, max, min, PI, round, sign, sin } = Math
 
 export const clamp = (value: number, low = 0, high = 1) => min(high, max(low, value))
 export const lerp = (from: number, to: number, share: number) => from + (to - from) * share

@@ -1,11 +1,9 @@
 /// <reference lib="dom" />
 import { expect, test, type Page } from "@playwright/test"
-import type { DirectionalLight, Mesh, Object3D, Scene, Vector3, WebGLRenderer } from "three"
+import type { DirectionalLight, Mesh, Object3D, Vector3 } from "three"
+import { canDraw, NO_CARD, watchThree } from "./watch-three.ts"
 
-/**
- * The 3D keys in the hero. Everything is measured on the real models: three.js tells developer tools
- * about every scene it makes, and these tests listen to that.
- */
+/** The 3D keys in the hero, measured on the real models. */
 
 type Spot = "ring" | "middle of the ring" | "head" | "blade" | "tip" | "brass" | "tag"
 interface Edges {
@@ -36,34 +34,34 @@ interface Keys {
 declare global {
   interface Window {
     keys: Keys
+    frames3D: { pause: () => void; goOn: () => void }
   }
 }
 
-/** Runs in the page before anything else. */
-function watchScene() {
-  const seen: (Scene | WebGLRenderer)[] = []
-  const tools = new EventTarget()
-  tools.addEventListener("observe", (event) => seen.push((event as CustomEvent<Scene | WebGLRenderer>).detail))
-  Object.assign(window, { __THREE_DEVTOOLS__: tools })
-
-  const isScene = (thing: Scene | WebGLRenderer): thing is Scene => "isScene" in thing
-  // The light is worked out in a small scene of its own. The keys are in the first.
-  const scene = () => {
-    const found = seen.findLast((thing) => isScene(thing) && thing.getObjectByName("key set"))
-    if (!found) throw new Error("There are no 3D keys on this page")
-    return found as Scene
+/** Lets a test stop time for the keys, so it can reach for one that's moving, however slow the computer is. Runs before anything else. */
+function pausable() {
+  const request = window.requestAnimationFrame.bind(window)
+  let waiting: FrameRequestCallback[] | null = null
+  window.requestAnimationFrame = (callback) => request((time) => (waiting ? waiting.push(callback) : callback(time)))
+  window.frames3D = {
+    pause: () => (waiting ??= []),
+    goOn: () => {
+      const callbacks = waiting ?? []
+      waiting = null
+      for (const callback of callbacks) window.requestAnimationFrame(callback)
+    },
   }
-  const renderer = () => seen.findLast((thing) => !isScene(thing)) as WebGLRenderer
+}
+
+/** Runs in the page before anything else, after watchThree. */
+function watchKeys() {
+  const { scene, renderer, project } = window.three
   let lostContext: WEBGL_lose_context
-  const named = (name: string) => scene().getObjectByName(name)!
+  // The other keys on the page have parts of the same names.
+  const named = (name: string) => (name === "key set" ? window.three.named(name) : window.three.named("key set").getObjectByName(name)!)
   const pieces = ["brass", "steel", "tag"]
   const isMesh = (part: Object3D): part is Mesh => "isMesh" in part
   const canvases = () => [...document.querySelectorAll<HTMLCanvasElement>(".l-scene")] as [HTMLCanvasElement, HTMLCanvasElement]
-  const distance = () => innerHeight / 2 / Math.tan((13 * Math.PI) / 180)
-  const project = ({ x, y, z }: { x: number; y: number; z: number }): [number, number] => {
-    const scale = distance() / (distance() - z)
-    return [document.documentElement.clientWidth / 2 + x * scale, innerHeight / 2 - y * scale]
-  }
   const vector = () => scene().position.clone() as Vector3
   const nothing = (): Edges => ({ left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity })
   const include = (edges: Edges, x: number, y: number) => {
@@ -187,15 +185,20 @@ function watchScene() {
   }
 }
 
-const canDraw = (page: Page) =>
-  page.evaluate(() => document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true }) !== null)
-
-/** Opens the page and waits until the keys can be picked up. */
+async function watch(page: Page) {
+  await page.addInitScript(watchThree)
+  await page.addInitScript(watchKeys)
+}
+/** Opens the page and waits until the keys can be picked up and the parts further down are built, which use the same light. */
 async function open(page: Page) {
-  await page.addInitScript(watchScene)
+  await watch(page)
   await page.goto("/")
-  test.skip(!(await canDraw(page)), "This computer has no graphics card for the browser to use")
+  test.skip(!(await canDraw(page)), NO_CARD)
+  await ready(page)
+}
+async function ready(page: Page) {
   await expect(page.locator("#top")).toHaveAttribute("data-scene", "ready", { timeout: 15_000 })
+  await expect(page.locator(".l-page")).toHaveAttribute("data-models", "on", { timeout: 15_000 })
 }
 
 const held = (page: Page) => page.evaluate(() => window.keys.held())
@@ -312,18 +315,37 @@ test.describe("with a mouse", () => {
   })
 
   test("letting go over a button never presses it, and everything beside the keys still works", async ({ page }) => {
+    // Picks the keys up twice and waits for them to come home.
+    test.slow()
+    await page.addInitScript(pausable)
     await open(page)
     const view = page.getByRole("button", { name: /^View \d+ matching places$/ })
     const more = page.getByRole("button", { name: "One more person" })
     const people = page.getByRole("group", { name: "How many of you" })
     const over = (await view.boundingBox())!
-    /** Presses the mouse while the keys are in front of the button, so it goes down and comes up on it. */
+    /** Catches the keys while they swing past in front of the button, so the mouse goes down and comes up on it. */
     const catchOverButton = async () => {
-      await carryOff(page)
-      await page.mouse.move(over.x + 60, over.y + 40, { steps: 12 })
+      await carryOff(page, "head")
+      await page.mouse.move(over.x + 60, over.y - 150, { steps: 12 })
+      // Let go with a still hand, the blade crosses the button on its way home.
+      let last: [number, number] = [0, 0]
+      const moved = async () => {
+        const [now, before] = [await spot(page, "blade"), last]
+        last = now
+        return apart(now, ...before)
+      }
+      await expect.poll(moved, { intervals: [200] }).toBeLessThan(2)
       await page.mouse.up()
+      const crossing = await page.waitForFunction(({ x, y, width, height }) => {
+        const [bladeX, bladeY] = window.keys.spot("blade")
+        if (bladeX < x + 8 || bladeX > x + width - 8 || bladeY < y + 8 || bladeY > y + height - 8) return null
+        window.frames3D.pause()
+        return [bladeX, bladeY] as [number, number]
+      }, over)
+      await page.mouse.move(...(await crossing.jsonValue())!)
       await page.mouse.down()
       expect(await held(page)).toBe(true)
+      await page.evaluate(() => window.frames3D.goOn())
     }
     const nothingPressed = async () => {
       await page.waitForTimeout(300)
@@ -345,6 +367,8 @@ test.describe("with a mouse", () => {
     await more.click()
     await expect(people).toContainText("3")
 
+    // On their way home they still pass in front of the search, and would take the press.
+    await home(page)
     const rent = page.getByRole("slider", { name: "Rent each, a month" })
     const before = await rent.inputValue()
     const track = (await rent.boundingBox())!
@@ -546,7 +570,7 @@ test("after twenty quiet seconds nothing is drawn, until someone moves", async (
 test.describe("the still picture", () => {
   const picture = (page: Page) => page.locator(".l-keys img")
 
-  test("stays where 3D can't be drawn, without an error", async ({ page }) => {
+  test("stays where 3D can't be drawn, without an error or a wasted download", async ({ page }) => {
     const problems: string[] = []
     page.on("console", (message) => ["error", "warning"].includes(message.type()) && problems.push(message.text()))
     page.on("pageerror", (error) => problems.push(error.message))
@@ -556,10 +580,13 @@ test.describe("the still picture", () => {
         return type.startsWith("webgl") ? null : Reflect.apply(original, this, [type, ...rest])
       } as typeof original
     })
-    const loaded = page.waitForResponse(/hero-keys-[^/]*\.js$/)
+    const asked: string[] = []
+    page.on("request", (request) => asked.push(request.url()))
     await page.goto("/")
-    await loaded
+    await expect(page.locator(".l-page")).toHaveAttribute("data-3d", "false")
+    await expect(page.locator(".l-kind-drawing svg").first()).toBeVisible()
     await page.waitForTimeout(500)
+    expect(asked.filter((url) => /landing-scene|three/.test(url))).toEqual([])
     await expect(page.locator("#top")).toHaveAttribute("data-scene", "still")
     await expect(picture(page)).toBeVisible()
     expect(problems).toEqual([])
@@ -568,13 +595,13 @@ test.describe("the still picture", () => {
   test("shows until the keys are ready, in exactly their place", async ({ page }) => {
     let send = () => {}
     const wait = new Promise<void>((resolve) => (send = resolve))
-    await page.route(/hero-keys-[^/]*\.js$/, async (route) => {
+    await page.route(/landing-scene-[^/]*\.js$/, async (route) => {
       await wait
       await route.continue()
     })
-    await page.addInitScript(watchScene)
+    await watch(page)
     await page.goto("/")
-    test.skip(!(await canDraw(page)), "This computer has no graphics card for the browser to use")
+    test.skip(!(await canDraw(page)), NO_CARD)
     await expect(picture(page)).toBeVisible()
     await page.waitForFunction(() => document.querySelector(".l-keys img")!.getAnimations().length === 0)
     const { x, y, width } = (await picture(page).boundingBox())!
@@ -620,7 +647,7 @@ test("leaving the page frees everything, and coming back starts again", async ({
   await page.waitForURL(/login/)
   expect(await page.evaluate(() => window.keys.memory())).toEqual({ geometries: 0, textures: 0, lost: true })
   await page.goBack()
-  await expect(page.locator("#top")).toHaveAttribute("data-scene", "ready", { timeout: 15_000 })
+  await ready(page)
   await carryOff(page)
   await page.mouse.up()
 })

@@ -96,7 +96,7 @@ These rules differ from the rest of the app:
 - **Sizes:** `l-*` classes set their own sizes, which grow with the window up to 2080px of content. 12px is still the smallest.
 - **Motion:** one entrance per visit, sections that follow the scroll, and cards that move to their new place when an answer changes. Movement tied to the scroll works out its position from where things are, never from how far the page has moved, so jumps, resizing and Back land right (`motion/use-scroll-effect.ts`). Scrolling itself is never taken over.
 - **Nothing being read moves.** When an answer re-sorts the places, `HoldPlace` keeps the section on screen still. The browser's own scroll anchoring is off here, because it can't follow moving cards.
-- **Reduced motion:** no entrance and no transitions, and the keys lie still. Every section shows its finished state.
+- **Reduced motion:** no entrance and no transitions, and the keys lie still. Every section shows its finished state, and none is taller than its content.
 
 How the look is applied:
 
@@ -114,6 +114,26 @@ The keys are drawn in 3D and can be picked up and carried anywhere on the first 
 - **A control always wins**, unless the keys are in front of it. Letting go over a button never presses it.
 - **With less motion** they follow the hand without swinging and fade back into place.
 - **The still pictures** (`public/landing/hero-keys-still.webp`, and `-phone` up to 860px) show until the 3D is ready, and stay where it can't be drawn. They're pictures of the live keys at rest, placed by the same numbers (`.l-keys img` in `landing.css`). If the pose, light or metal changes, make them again: with reduced motion on, take the area from 0.72 left of the ring and 0.42 above it, 3.42 wide and 2.78 high, in key units.
+
+### The key's way down the page
+
+The renter's own key leaves the hero as the page is scrolled and stops where it means something. There is only ever one of it: while it's on its way, its place in the hero is empty.
+
+| Stop | What it says |
+|---|---|
+| The best fit's card (wide windows) | It turns in the lock: this is the place it fits |
+| The house, cut open | It stands on a free bed. Every other free bed has a plain key |
+| The streets around the school | It stands on the best fit |
+| The cash line | It hangs from the amount, and pulling it moves the line |
+| The landlord's ring | One key is one open bed. The tag is the rent, and turns over to "Full" |
+
+The page ends with the whole set on a peg, and a small key for each of the last places the renter saved.
+
+- **The scroll decides, never a timer.** Each stop works out how far the key has come from where its section is now. Between stops the key follows closely, so a quick scroll looks smooth. After a long jump, when it would have to come from outside the window, it's simply there. In a tall window two sections show at once, so the key waits at each stop until that section has been seen.
+- **Models are drawn from the data.** The house has the listing's own rooms and beds, the streets come from the town's file, and the nine kinds of home stand in the order of their buttons. Nothing on a model is invented, and the house says it isn't the real floor plan.
+- **Words stay words.** Prices, names and controls are ordinary HTML over or beside the models, so they can be read, pressed and reached with the keyboard. The scene only moves them. Each flag looks for a height where it covers no other flag, the school's name, the credit or the key.
+- **Every section has a flat version** (line drawings, the room list, the street plan, the bars), for browsers that can't draw the models. A change to one has to work in both.
+- **On a phone** the key skips the lock, the rooms scroll sideways, and the landlord's keys can't be dragged, because a finger there scrolls the page.
 
 **Honesty:** the landlords' card is labelled as an example with a sample photo. Prices worked out from terms are estimates. The dashes on the street plan are straight-line estimates, and each place is a shaded circle, not a point.
 

@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from "react"
 import type { KeyCuts } from "@/lib/key-cuts"
 import { useReducedMotion } from "./motion/reduced-motion"
-import type { HeroKeys, SceneState } from "./scene/hero-keys"
+import type { SceneState } from "./scene/hero-keys"
+import type { LandingScene } from "./scene/landing-scene"
+import { openSurface } from "./scene/surface"
+import { useLandingScene } from "./scene-board"
 
 /**
- * The keys in the hero. A still picture shows until the 3D ones are ready, which are loaded after the
- * page has been painted. Where they can't be drawn, the picture stays.
+ * The keys in the hero, and with them everything 3D further down. A still picture shows until the keys
+ * are ready, which are loaded after the page has been painted. Where they can't be drawn, the picture
+ * stays and every section shows its flat version.
  */
 export function useHeroKeys(cuts: KeyCuts) {
   const hero = useRef<HTMLElement>(null)
@@ -15,22 +19,30 @@ export function useHeroKeys(cuts: KeyCuts) {
   const keysCanvas = useRef<HTMLCanvasElement>(null)
   const [state, setState] = useState<SceneState>("still")
   const still = useReducedMotion()
+  const { board, setStatus } = useLandingScene()
 
-  const keys = useRef<HeroKeys | null>(null)
+  const running = useRef<LandingScene | null>(null)
   const latestCuts = useRef(cuts)
   useEffect(() => {
     latestCuts.current = cuts
-    keys.current?.cut(cuts)
+    running.current?.cut(cuts)
   }, [cuts])
 
   useEffect(() => {
     const leave = new AbortController()
     const { signal } = leave
     const start = async () => {
-      const { startHeroKeys } = await import("./scene/hero-keys")
-      if (signal.aborted) return
+      const surface = openSurface()
+      if (!surface) return setStatus("off")
+      const { startLandingScene } = await import("./scene/landing-scene").catch((error: unknown) => {
+        surface.close()
+        throw error
+      })
+      if (signal.aborted) return surface.close()
       const header = document.querySelector<HTMLElement>(".l-header")
-      const started = await startHeroKeys({
+      const started = await startLandingScene({
+        surface,
+        board,
         place: place.current!,
         picture: picture.current!,
         shadowCanvas: shadowCanvas.current!,
@@ -39,24 +51,33 @@ export function useHeroKeys(cuts: KeyCuts) {
         cuts: latestCuts.current,
         still,
         onState: setState,
+        onBuilt: () => setStatus("on"),
+        onBroken: () => setStatus("off"),
         signal,
       })
       if (signal.aborted) return
-      keys.current = started
+      running.current = started
       started?.cut(latestCuts.current)
     }
+    // Asking for the graphics card can take a moment, so the page is painted first.
+    let timer = 0
     const frame = requestAnimationFrame(() => {
-      start().catch((error: unknown) => {
-        if (!signal.aborted) console.warn("The 3D keys couldn't start, so the still picture stays.", error)
+      timer = window.setTimeout(() => {
+        start().catch((error: unknown) => {
+          if (signal.aborted) return
+          console.warn("The 3D keys couldn't start, so the still picture stays.", error)
+          setStatus("off")
+        })
       })
     })
     return () => {
       cancelAnimationFrame(frame)
+      clearTimeout(timer)
       leave.abort()
-      keys.current = null
+      running.current = null
       setState("still")
     }
-  }, [still])
+  }, [still, board, setStatus])
 
   return [state, { hero, place, picture, shadowCanvas, keysCanvas }] as const
 }

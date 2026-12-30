@@ -4,6 +4,7 @@ import { PROPERTY_TYPES, PROPERTY_TYPE_ORDER } from "@/constants/listing"
 import { TypeDrawing } from "@/features/listings/type-drawings"
 import type { PropertyType } from "@/types"
 import { useAnswers, useResults } from "../needs-context"
+import { useHas3D, useSpot } from "../scene-board"
 
 const KINDS: Array<{ id: PropertyType | "all"; label: string }> = [
   { id: "all", label: "Everything" },
@@ -20,7 +21,10 @@ export function Kinds() {
   const { status, fitCounts } = useResults()
   const row = useRef<HTMLDivElement>(null)
   const dark = useRef<HTMLDivElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
   const chosen = kind ?? "all"
+  const has3D = useHas3D()
+  useSpot("kinds", () => row.current && canvas.current && { row: row.current, canvas: canvas.current, chosen })
 
   useLayoutEffect(() => {
     const [box, copy] = [row.current, dark.current]
@@ -43,7 +47,15 @@ export function Kinds() {
       {KINDS.map(({ id, label }) => {
         const fits = fitCounts[id]
         return (
-          <button key={id} type="button" className="l-kind" aria-pressed={chosen === id} data-none={status === "ready" && fits === 0} onClick={() => setKind(id === "all" ? null : id)}>
+          <button
+            key={id}
+            type="button"
+            className="l-kind"
+            aria-pressed={chosen === id}
+            data-kind={id}
+            data-none={status === "ready" && fits === 0}
+            onClick={() => setKind(id === "all" ? null : id)}
+          >
             <span className="l-kind-drawing" aria-hidden="true">
               {id === "all" ? <LineHouse lit={fits > 0} className="h-full" /> : <TypeDrawing type={id} open={fits} className="h-full" />}
             </span>
@@ -52,6 +64,7 @@ export function Kinds() {
           </button>
         )
       })}
+      {has3D && <canvas ref={canvas} className="l-model" aria-hidden="true" />}
       <div ref={dark} className="l-kinds-dark" aria-hidden="true">
         {KINDS.map(({ id, label }) => (
           <span key={id} className="l-kind">

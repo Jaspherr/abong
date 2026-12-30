@@ -1,7 +1,7 @@
 import gsap from "gsap"
 import { Flip } from "gsap/Flip"
 import { Check, X } from "lucide-react"
-import { Component, createRef } from "react"
+import { Component, createRef, type RefObject } from "react"
 import { Photo } from "@/components/common/photo"
 import { formatPeso, pluralize } from "@/lib/format"
 import { prefersReducedMotion } from "../motion/reduced-motion"
@@ -14,6 +14,8 @@ gsap.registerPlugin(Flip)
 const PARTS = "[data-part]"
 
 interface Props {
+  /** Gets the space the card is in, which stays where it is while the card turns and shrinks. */
+  space: RefObject<HTMLDivElement | null>
   rent: number
   beds: number
   look: HowItShows
@@ -73,10 +75,10 @@ export class YourListing extends Component<Props> {
   }
 
   render() {
-    const { rent, beds, look } = this.props
+    const { space, rent, beds, look } = this.props
     const Icon = look.fits ? Check : X
     return (
-      <div className="l-yours" data-shown={look.shown}>
+      <div ref={space} className="l-yours" data-shown={look.shown}>
         <div ref={this.hinge} className="l-yours-hinge">
           <div className="l-yours-space">
             <p role="status" className="l-yours-why">

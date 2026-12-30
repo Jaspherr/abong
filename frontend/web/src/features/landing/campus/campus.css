@@ -215,6 +215,36 @@
   .l-credit a {
     font-weight: 400;
   }
+  /* ---------- the model ---------- */
+
+  /* The scene moves the words by where the model turns, and shows them once the streets have risen. */
+  .l-campus-model :is(.l-flag, .l-school-name) {
+    top: 0;
+    left: 0;
+    width: max-content;
+    opacity: 0;
+  }
+  .l-campus-model .l-flag {
+    height: 36px;
+    padding: 0 11px;
+  }
+  .l-campus-model .l-flag[data-best="true"] {
+    height: 44px;
+    padding: 0 14px;
+  }
+  .l-campus-model .l-school-name {
+    height: 32px;
+    padding: 0 11px;
+    pointer-events: none;
+  }
+  .l-campus-model .l-credit {
+    width: 214px;
+    height: 32px;
+  }
+  .l-campus-model[data-loading="false"] > .l-model[data-live] + [data-slot="skeleton"] {
+    display: none;
+  }
+
   .l-no-streets {
     display: grid;
     align-content: center;
@@ -248,6 +278,10 @@
     .l-campus-view {
       height: 72vh;
       min-height: 480px;
+    }
+    /* The model is as high as it's wide, so a tall panel would only add empty space. */
+    [data-3d="true"] .l-campus-view {
+      height: min(72vh, 100vw + 150px);
     }
   }
   @media (max-width: 560px) {

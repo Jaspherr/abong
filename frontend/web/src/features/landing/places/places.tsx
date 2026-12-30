@@ -1,3 +1,4 @@
+import { useRef } from "react"
 import { Link } from "react-router"
 import { ErrorState } from "@/components/feedback/states"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -10,6 +11,7 @@ import { KeyEdge } from "../key-edge"
 import { glideTo, goToAnswers } from "../motion/go-to"
 import { useAnswers, useResults, type Results } from "../needs-context"
 import { Peso } from "../peso"
+import { useHas3D, useSpot } from "../scene-board"
 import { CardsMotion } from "./cards-motion"
 import { Kinds } from "./kinds"
 import { PlaceCard, type CardSize } from "./place-card"
@@ -166,8 +168,12 @@ function Cards() {
 export function Places() {
   const { place } = useAnswers()
   const { status, updating, retry, needs, kind, fitting, rest } = useResults()
+  const has3D = useHas3D()
+  const section = useRef<HTMLElement>(null)
+  const lock = useRef<HTMLElement>(null)
+  useSpot("places", () => section.current && lock.current && { section: section.current, lock: lock.current, best: fitting[0]?.listing.id ?? null })
   return (
-    <section id="find" className="l-places" aria-labelledby="places-title" aria-busy={status === "loading" || updating}>
+    <section ref={section} id="find" className="l-places" aria-labelledby="places-title" aria-busy={status === "loading" || updating}>
       <div className="l-places-top">
         <Heading status={status} count={fitting.length} />
         <Asked />
@@ -191,6 +197,7 @@ export function Places() {
           </p>
         </>
       )}
+      {has3D && <i ref={lock} className="l-lock" aria-hidden="true" />}
     </section>
   )
 }

@@ -21,8 +21,8 @@ import { abs } from "./maths"
 export const YELLOW = "#ffcf24"
 export const INK = "#14161f"
 
-/** The light: a small photo studio, with the page's own yellow bouncing up from below. */
-export function photoStudio(renderer: WebGLRenderer) {
+/** The light: a small photo studio, with the page's own yellow bouncing up from below, or another colour. */
+export function photoStudio(renderer: WebGLRenderer, bounce = YELLOW) {
   const studio = new Scene()
   studio.background = new Color("#a9adb6")
   const card = (colour: string, strength: number, x: number, y: number, z: number, width: number, height: number) => {
@@ -37,8 +37,8 @@ export function photoStudio(renderer: WebGLRenderer) {
   card("#14161f", 1, 2.6, 0.2, 7, 2.6, 6)
   card("#14161f", 1, -7, -1.5, 0.5, 5, 5)
   card("#262a35", 1, 0, 1.5, -7, 9, 5)
-  card(YELLOW, 0.9, 0, -5.8, 1, 13, 7)
-  card(YELLOW, 0.6, -2.4, -4.4, 5.6, 4, 2)
+  card(bounce, 0.9, 0, -5.8, 1, 13, 7)
+  card(bounce, 0.6, -2.4, -4.4, 5.6, 4, 2)
   card("#ffffff", 2.6, -1.6, 0.9, 8, 3.4, 1.7)
   const generator = new PMREMGenerator(renderer)
   const target = generator.fromScene(studio, 0.012)
@@ -119,6 +119,9 @@ export function createMaterials() {
       clearcoat: 0.45,
       clearcoatRoughness: 0.2,
     }),
+    /** A price tag, in the page's yellow or white. */
+    card: new MeshPhysicalMaterial({ color: yellow, roughness: 0.46, clearcoat: 0.35, clearcoatRoughness: 0.3 }),
+    slot: new MeshStandardMaterial({ color: 0x07080b, roughness: 0.9 }),
   }
 }
 

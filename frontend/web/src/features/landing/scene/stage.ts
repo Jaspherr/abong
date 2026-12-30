@@ -1,8 +1,11 @@
 import {
+  type Camera,
   Color,
+  type ColorRepresentation,
   DirectionalLight,
   HemisphereLight,
   Mesh,
+  type MeshStandardMaterial,
   NeutralToneMapping,
   type Object3D,
   PerspectiveCamera,
@@ -16,9 +19,14 @@ import {
 } from "three"
 import { disposeTree, photoStudio, YELLOW } from "./materials"
 import { abs, lerp, max, min, PI, round } from "./maths"
+import type { Surface } from "./surface"
 
 /** Where the sun stands, seen from whatever it lights. */
 export const SUN = { x: -0.5, y: 0.72, z: 1 }
+/** The warm light the metal is shown in. Paper models have their own. */
+export const STUDIO: Light = { sun: SUN, power: 2.1, sky: 0.5, ground: YELLOW, colour: 0xfffaf0 }
+/** Paper models stay white whatever the page's colour is. */
+const WHITE_ROOM = "#eef0f4"
 const FIELD_OF_VIEW = 26
 /** Nothing has moved and nobody has touched the page for this long: the idle sway stops too. */
 const ASLEEP_AFTER = 20_000
@@ -30,6 +38,15 @@ export interface Box {
   bottom: number
 }
 
+export interface Light {
+  sun: { x: number; y: number; z: number }
+  power: number
+  /** The light from everywhere else, and the colour the ground gives back. */
+  sky: number
+  ground: ColorRepresentation
+  colour: ColorRepresentation
+}
+
 /** Something to draw: which part of the window, what is in it, and how it is lit. */
 export interface View {
   box: Box
@@ -37,10 +54,15 @@ export interface View {
   /** Where the sun looks, and how far around that point it has to reach. */
   centre: Vector3
   reach: number
-  /** How far behind the page the shadows fall, and how dark and soft they are. */
-  wallZ: number
-  shade: number
+  light?: Light
+  /** How far behind the page the wall is that the shadows fall on, or nothing for none, and how dark and soft they are. */
+  wallZ?: number
+  shade?: number
   softness: number
+  /** On anything but the yellow, a shadow has a colour of its own. */
+  shadowColour?: ColorRepresentation
+  /** Its own camera, for models without perspective. */
+  camera?: Camera
   /** The shadows were just worked out for another view. */
   reuseShadows?: boolean
   /** Soft enough not to need smoother edges. */
@@ -55,22 +77,6 @@ interface StageOptions {
   onLost: () => void
   onRestored: () => void
 }
-
-/** Asks quietly, so a computer that can't draw this gets the still picture and no errors. */
-export function openSurface() {
-  const canvas = document.createElement("canvas")
-  const context = canvas.getContext("webgl2", {
-    alpha: true,
-    antialias: true,
-    depth: true,
-    stencil: false,
-    powerPreference: "high-performance",
-    // Drawn by the processor alone, this would slow the whole page down.
-    failIfMajorPerformanceCaveat: true,
-  })
-  return context && { canvas, context, close: () => context.getExtension("WEBGL_lose_context")?.loseContext() }
-}
-export type Surface = NonNullable<ReturnType<typeof openSurface>>
 
 /** A shadow on a coloured wall is that colour, deeper. */
 function shadowColour() {
@@ -101,17 +107,35 @@ export function createStage({ canvas: surface, context }: Surface, { still, onLo
   sun.shadow.blurSamples = 12
   sun.shadow.intensity = 0.78
   sun.shadow.bias = -0.0005
-  const shadow = new ShadowMaterial({ transparent: true, opacity: 0.3, color: shadowColour() })
+  const onYellow = shadowColour()
+  const shadow = new ShadowMaterial({ transparent: true, opacity: 0.3, color: onYellow })
   const wall = new Mesh(new PlaneGeometry(1, 1), shadow)
   wall.receiveShadow = true
-  scene.add(sun, sun.target, new HemisphereLight(0xffffff, new Color(YELLOW), 0.5), wall)
+  const sky = new HemisphereLight(0xffffff, new Color(YELLOW), 0.5)
+  scene.add(sun, sun.target, sky, wall)
 
   let studio: WebGLRenderTarget | null = null
+  let whiteRoom: WebGLRenderTarget | null = null
+  /** What paper models are made of. */
+  const paper = new Set<MeshStandardMaterial>()
   scene.environmentIntensity = 0.92
   const light = () => {
     studio?.dispose()
     studio = photoStudio(renderer)
     scene.environment = studio.texture
+    if (!whiteRoom) return
+    whiteRoom.dispose()
+    whiteRoom = photoStudio(renderer, WHITE_ROOM)
+    for (const material of paper) material.envMap = whiteRoom.texture
+  }
+  /** Lights a material by a plain white room instead of the yellow page. */
+  const inWhiteRoom = <T extends MeshStandardMaterial>(material: T, strength: number) => {
+    whiteRoom ??= photoStudio(renderer, WHITE_ROOM)
+    material.envMap = whiteRoom.texture
+    material.envMapIntensity = strength
+    paper.add(material)
+    material.addEventListener("dispose", () => paper.delete(material))
+    return material
   }
 
   /* ---------- the window ---------- */
@@ -145,11 +169,15 @@ export function createStage({ canvas: surface, context }: Surface, { still, onLo
     groups.add(group)
     scene.add(group)
   }
+  const remove = (group: Object3D) => {
+    groups.delete(group)
+    scene.remove(group)
+  }
   let [surfaceWidth, surfaceHeight] = [0, 0]
 
   /** Draws a view. False when there is nothing of it to see. */
   const draw = (view: View) => {
-    const { box, centre, reach } = view
+    const { box, centre, reach, light: from = STUDIO, shade = 0 } = view
     const [width, height] = [box.right - box.left, box.bottom - box.top]
     if (width <= 0 || height <= 0 || box.bottom < -4 || box.top > size.height + 4 || box.right < -4 || box.left > size.width + 4) return false
 
@@ -166,26 +194,35 @@ export function createStage({ canvas: surface, context }: Surface, { still, onLo
     }
 
     for (const group of groups) group.visible = view.groups.includes(group)
-    sun.position.set(centre.x + SUN.x * reach * 3, centre.y + SUN.y * reach * 3, SUN.z * reach * 3)
-    sun.target.position.set(centre.x, centre.y, 0)
+    sun.position.set(centre.x + from.sun.x * reach * 3, centre.y + from.sun.y * reach * 3, centre.z + from.sun.z * reach * 3)
+    sun.intensity = from.power
+    sun.color.set(from.colour)
+    sky.intensity = from.sky
+    sky.groundColor.set(from.ground)
+    sun.target.position.copy(centre)
     sun.target.updateMatrixWorld()
     Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: reach * 0.4, far: reach * 8 })
     sun.shadow.camera.updateProjectionMatrix()
     sun.shadow.normalBias = reach * 0.0022
     sun.shadow.radius = view.softness
-    wall.position.set(centre.x, centre.y, view.wallZ)
+    // Even while its shadow can't be seen: without a wall behind the models, soft shadows lose their edges.
+    wall.visible = view.wallZ !== undefined
+    wall.position.set(centre.x, centre.y, view.wallZ ?? 0)
     wall.scale.setScalar(reach * 3.4)
-    shadow.opacity = view.shade
+    shadow.opacity = shade
+    shadow.color.set(view.shadowColour ?? onYellow)
 
-    camera.setViewOffset(size.width, size.height, box.left, box.top, width, height)
+    if (!view.camera) camera.setViewOffset(size.width, size.height, box.left, box.top, width, height)
     renderer.setViewport(0, 0, drawnWidth, drawnHeight)
     renderer.setScissor(0, 0, drawnWidth, drawnHeight)
     renderer.setScissorTest(true)
     renderer.setClearColor(0, 0)
     renderer.clear()
     renderer.shadowMap.autoUpdate = !view.reuseShadows
-    renderer.render(scene, camera)
+    renderer.render(scene, view.camera ?? camera)
     renderer.shadowMap.autoUpdate = true
+    // The page hears about a lost graphics card a moment later. An empty picture mustn't take the place of the last one.
+    if (context.isContextLost()) return false
     view.paint(surface, surfaceHeight - drawnHeight, drawnWidth, drawnHeight, screenWidth, screenHeight)
     camera.clearViewOffset()
     return true
@@ -218,9 +255,10 @@ export function createStage({ canvas: surface, context }: Surface, { still, onLo
     last = now
     const moved = window.scrollY - scrolledTo
     scrolledTo = window.scrollY
-    scrollSpeed = lerp(scrollSpeed, moved / max(1, seconds * 60), 0.35)
+    // Without motion nothing swings on after the page has stopped, and a jump to somewhere else isn't a movement at all.
+    scrollSpeed = still || abs(moved) > size.height * 0.6 ? 0 : lerp(scrollSpeed, moved / max(1, seconds * 60), 0.35)
     if (abs(scrollSpeed) < 0.02) scrollSpeed = 0
-    let busy = redraw || scrollSpeed !== 0
+    let busy = redraw || moved !== 0 || scrollSpeed !== 0
     redraw = false
     for (const part of parts) if (part(seconds)) busy = true
     quietFrames = busy ? 0 : quietFrames + 1
@@ -290,7 +328,10 @@ export function createStage({ canvas: surface, context }: Surface, { still, onLo
     at,
     onScreen,
     pixelRatio,
+    small,
     add,
+    remove,
+    inWhiteRoom,
     draw,
     kick,
     refresh,
@@ -303,8 +344,11 @@ export function createStage({ canvas: surface, context }: Surface, { still, onLo
     },
     /** Sets up everything the metal reflects. Needed once, before the first picture. */
     light,
-    /** Gets every surface ready in the background, so the first picture doesn't hold up the page. */
-    prepare: () => renderer.compileAsync(scene, camera),
+    /** Gets the surfaces of everything, or of one model, ready in the background, so its first picture doesn't hold up the page. */
+    prepare: (model?: Object3D) => {
+      if (model) model.visible = true
+      return renderer.compileAsync(model ?? scene, camera, scene)
+    },
     dispose: () => {
       listeners.abort()
       cancelAnimationFrame(frame)
@@ -312,6 +356,7 @@ export function createStage({ canvas: surface, context }: Surface, { still, onLo
       disposeTree(scene)
       sun.dispose()
       studio?.dispose()
+      whiteRoom?.dispose()
       renderer.dispose()
       renderer.forceContextLoss()
     },

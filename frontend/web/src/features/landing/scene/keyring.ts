@@ -17,7 +17,7 @@ import {
 } from "three"
 import { drawnTexture, type Materials, pillow, solid } from "./materials"
 import { arch } from "./renter-key"
-import { cos, PI, sin } from "./maths"
+import { clamp, cos, PI, sin } from "./maths"
 
 const extrude = (shape: Shape, depth: number, bevelSize: number, bevelThickness: number, bevelSegments: number, curveSegments: number) => {
   const options: ExtrudeGeometryOptions = { depth, bevelEnabled: true, bevelSize, bevelThickness, bevelSegments, curveSegments }
@@ -65,7 +65,7 @@ export function createPlainKey({ brass }: Materials) {
 }
 
 /** The arch of the Kasya mark. */
-function markShape(scale: number) {
+export function markShape(scale: number) {
   const shape = new Shape()
   const point = (x: number, y: number) => [(x - 13) * scale, (15 - y) * scale] as const
   shape.moveTo(...point(0, 30))
@@ -128,22 +128,29 @@ export function createDoorwayTag({ wire, enamel, logo }: Materials) {
   return tag
 }
 
-const RING_RADIUS = 0.38
+export const RING_RADIUS = 0.38
 const WIRE_RADIUS = 0.026
 
 /** Two turns of wire, lying one on the other. */
 class Coil extends Curve<Vector3> {
+  private readonly thickness: number
+
+  constructor(thickness: number) {
+    super()
+    this.thickness = thickness
+  }
+
   override getPoint(share: number, into = new Vector3()) {
     const turn = share * PI * 4 + 0.6
-    return into.set(cos(turn) * RING_RADIUS, sin(turn) * RING_RADIUS, (share - 0.5) * WIRE_RADIUS * 3.7)
+    return into.set(cos(turn) * RING_RADIUS, sin(turn) * RING_RADIUS, (share - 0.5) * this.thickness * 3.7)
   }
 }
 
-function createSplitRing({ wire }: Materials) {
-  const coil = new Coil()
+export function createSplitRing({ wire }: Materials, thickness = WIRE_RADIUS) {
+  const coil = new Coil(thickness)
   const ring = new Group()
-  ring.add(new Mesh(new TubeGeometry(coil, 220, WIRE_RADIUS, 12, false), wire))
-  const end = new SphereGeometry(WIRE_RADIUS, 12, 8)
+  ring.add(new Mesh(new TubeGeometry(coil, 220, thickness, 12, false), wire))
+  const end = new SphereGeometry(thickness, 12, 8)
   for (const share of [0, 1]) {
     const cap = new Mesh(end, wire)
     cap.position.copy(coil.getPoint(share))
@@ -176,8 +183,8 @@ type PieceOptions<Name extends string> = Pick<Piece<Name>, "name" | "at" | "rest
 export class KeySet<Name extends string> {
   readonly radius = RING_RADIUS
   /** How hard each piece is pulled back to where it lies, and how quickly it stops swinging. */
-  readonly stiffness = 26
-  readonly damping = 2
+  readonly stiffness: number
+  readonly damping: number
   readonly root = new Group()
   /** Turns with the pointer and the scroll. Everything hangs in here. */
   readonly tilt = new Group()
@@ -191,7 +198,9 @@ export class KeySet<Name extends string> {
   swaySpeed = 0
   seconds = 0
 
-  constructor(materials: Materials, pieces: PieceOptions<Name>[]) {
+  constructor(materials: Materials, pieces: PieceOptions<Name>[], { stiffness = 26, damping = 2 } = {}) {
+    this.stiffness = stiffness
+    this.damping = damping
     this.ring = createSplitRing(materials)
     // Named, so three.js developer tools and the tests can find them.
     this.ring.name = "ring"
@@ -216,6 +225,27 @@ export class KeySet<Name extends string> {
       speed[1] += (x * 2.6 + (Math.random() - 0.5) * 1.6) * strength
     }
     this.swaySpeed += x * 0.7 * strength
+  }
+
+  /** One frame of hanging on a peg, with the page pulling at it. */
+  hang(seconds: number, pullX: number, pullY: number) {
+    this.seconds += seconds
+    const each = seconds / 2
+    for (let step = 0; step < 2; step++) {
+      this.swaySpeed += (-this.stiffness * 0.8 * this.sway - 2.6 * this.swaySpeed + pullX * 0.6) * each
+      this.sway += this.swaySpeed * each
+      for (const { turn, speed, rest, mass, at, depth } of this.pieces) {
+        const phase = at * 7 + depth * 9
+        const drift = [sin(this.seconds * 0.9 + phase) * 0.018, sin(this.seconds * 0.62 + phase * 1.7) * 0.075, sin(this.seconds * 0.74 + phase * 0.6) * 0.02]
+        const push = [pullY * 1.1, pullX * 1.2, pullX]
+        for (let axis = 0; axis < 3; axis++) {
+          const pullBack = ((this.stiffness * [1.1, 0.42, 1][axis]) / mass) * (turn[axis] - rest[axis] - drift[axis])
+          speed[axis] += (push[axis] / mass - pullBack - this.damping * [1, 0.8, 1][axis] * speed[axis]) * each
+          turn[axis] = clamp(turn[axis] + speed[axis] * each, rest[axis] - 1.5, rest[axis] + 1.5)
+        }
+      }
+    }
+    this.pose()
   }
 
   /** Puts everything back exactly where it lies. */

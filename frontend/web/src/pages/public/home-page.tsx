@@ -8,13 +8,15 @@ import { useAnswers, useResults } from "@/features/landing/needs-context"
 import { NeedsPill } from "@/features/landing/needs-pill"
 import { NeedsProvider } from "@/features/landing/needs"
 import { Places } from "@/features/landing/places/places"
+import { useHas3D } from "@/features/landing/scene-board"
 import { useDocumentTitle } from "@/hooks/use-document-title"
 
 function Sections() {
   const results = useResults()
   const { schools } = useAnswers()
+  const has3D = useHas3D()
   return (
-    <HoldPlace changesWith={[results, schools.length]}>
+    <HoldPlace changesWith={[results, schools.length, has3D]}>
       <Hero />
       <Places />
       <Inside />

@@ -1,6 +1,7 @@
 /* The places: kinds, toolbar and cards. Card sizes say how well a place fits. */
 @layer components {
   .l-places {
+    position: relative;
     padding: clamp(56px, 9.4vh, 108px) var(--l-margin) 0;
   }
   .l-places-top {
@@ -36,9 +37,12 @@
 
   /* ---------- kinds ---------- */
 
+  /* The renter's key passes behind the controls on its way to the first card. */
   .l-kinds {
     position: relative;
+    z-index: 6;
     margin-top: clamp(22px, 4vh, 44px);
+    container-type: inline-size;
   }
   .l-kinds,
   .l-kinds-dark {
@@ -155,9 +159,39 @@
     }
   }
 
+  /* The models stand on one line, on plots of the same size, so they get the same room whatever the window. */
+  [data-3d="true"] .l-kind-drawing {
+    height: calc(min(100cqw / 9, 217px) * 0.8 + 8px);
+    translate: none;
+  }
+  /* Room above the row, where the roofs are set down from, and beside it, where the last shadow falls. */
+  .l-kinds > .l-model {
+    inset: -64px -16px 0;
+    width: calc(100% + 32px);
+    height: calc(100% + 64px);
+  }
+  .l-kinds:has(> .l-model[data-live]) .l-kind-drawing > * {
+    visibility: hidden;
+  }
+  .l-kinds:has(> .l-model[data-live]) .l-kind-drawing {
+    opacity: 1;
+  }
+  @media (max-width: 940px) {
+    [data-3d="true"] .l-kind-drawing {
+      height: calc(100cqw / 5 * 0.8 + 8px);
+    }
+  }
+  @media (max-width: 560px) {
+    [data-3d="true"] .l-kind-drawing {
+      height: calc(100cqw / 3 * 0.74 + 6px);
+    }
+  }
+
   /* ---------- toolbar ---------- */
 
   .l-toolbar {
+    position: relative;
+    z-index: 8;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -203,6 +237,27 @@
       0 0 0 1px var(--l-line),
       0 1px 2px rgb(20 22 31 / 0.05);
     transition: box-shadow 320ms var(--l-out);
+  }
+  /* The best fit has a lock in its top edge: the key goes in behind the card, through the plate. */
+  .l-card[data-size="best"] {
+    z-index: 6;
+  }
+  .l-lock {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 7;
+    width: 58px;
+    height: 11px;
+    border-radius: 5px 5px 0 0;
+    background: var(--l-ink);
+    opacity: 0;
+    pointer-events: none;
+    translate: -50% -100%;
+    transition: opacity 250ms;
+  }
+  .l-lock[data-shown] {
+    opacity: 1;
   }
   .l-card:focus-within:has(.l-card-name a:focus-visible) {
     outline: 2px solid var(--ring);

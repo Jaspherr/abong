@@ -19,7 +19,8 @@ interface StreetFile {
 
 export interface TownStreets {
   centre: Coordinates
-  buildings: Points[]
+  /** Heights are in metres. */
+  buildings: Array<{ height: number; outline: Points }>
   roads: Array<{ size: number; line: Points }>
   water: Points[]
   streams: Points[]
@@ -38,7 +39,7 @@ export const streetsService = {
     const file = (await response.json()) as StreetFile
     return {
       centre: { lat: file.c[0], lng: file.c[1] },
-      buildings: file.b.map(([, ...outline]) => outline),
+      buildings: file.b.map(([height, ...outline]) => ({ height, outline })),
       roads: file.r.map(([size, ...line]) => ({ size, line })),
       water: file.w ?? [],
       streams: file.wl ?? [],

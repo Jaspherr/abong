@@ -59,7 +59,7 @@ export function drawStreets(town: TownStreets, { x, y }: { x: number; y: number 
       .join("")
   const sizes = [...new Set(town.roads.map((road) => road.size))].sort((a, b) => a - b)
   return {
-    buildings: outlines(town.buildings),
+    buildings: outlines(town.buildings.map(({ outline }) => outline)),
     roads: sizes.map((size) => ({ size, path: lines(town.roads.filter((road) => road.size === size).map((road) => road.line)) })),
     water: outlines(town.water),
     streams: lines(town.streams),

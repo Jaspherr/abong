@@ -35,6 +35,18 @@ test.beforeEach(async ({ page }) => {
   })
 })
 
+/** How far something sticks out past the right edge. On a phone the browser zooms out to show it, and the window itself measures wider. */
+const sticksOut = (page: Page) =>
+  page.evaluate(
+    (width) => Math.max(document.documentElement.scrollWidth - document.documentElement.clientWidth, window.innerWidth - width),
+    page.viewportSize()!.width,
+  )
+
+// Whatever a test did, it didn't widen the page.
+test.afterEach(async ({ page }, { status }) => {
+  if (status === "passed" && new URL(page.url()).pathname === "/") expect(await sticksOut(page)).toBeLessThanOrEqual(0)
+})
+
 test.describe("the four answers", () => {
   test("each one changes the count, the heading and the best fit", async ({ page }) => {
     await open(page)
@@ -109,6 +121,20 @@ test.describe("the four answers", () => {
     await expect(page.getByText(/UdD/).first()).toBeVisible()
   })
 
+  test("coming back from another site returns to the same place", async ({ page }) => {
+    await open(page)
+    await bring(page, "own")
+    await page.waitForTimeout(400)
+    const before = await top(page, "own")
+    // Opens the whole page again, as after another site.
+    await page.goto("/search")
+    await page.goBack()
+    await expect(page.locator("#own")).toBeAttached()
+    await expect.poll(async () => Math.abs((await top(page, "own")) - before)).toBeLessThan(3)
+    await page.waitForTimeout(1500)
+    expect(Math.abs((await top(page, "own")) - before)).toBeLessThan(3)
+  })
+
   test("nothing being read moves when an answer changes", async ({ page }) => {
     await open(page)
     for (const [id, change] of [
@@ -150,8 +176,9 @@ test.describe("sections that follow the answers", () => {
     await expect.poll(() => enough.count()).toBeGreaterThan(before)
 
     // Dragged by its label.
-    await line.scrollIntoViewIfNeeded()
-    const tag = (await line.locator("span").first().boundingBox())!
+    const amount = line.locator("span").first()
+    await amount.scrollIntoViewIfNeeded()
+    const tag = (await amount.boundingBox())!
     await page.mouse.move(tag.x + tag.width / 2, tag.y + tag.height / 2)
     await page.mouse.down()
     await page.mouse.move(tag.x + tag.width / 2 - 120, tag.y + tag.height / 2, { steps: 6 })
@@ -165,7 +192,8 @@ test.describe("sections that follow the answers", () => {
     const name = (await find(page).getByRole("article").first().getByRole("heading").textContent())!
     const inside = page.getByRole("region", { name: `Inside ${name}` })
     await expect(inside.getByText(/^\d+ of \d+ open right now/)).toBeVisible()
-    await inside.getByRole("link", { name: "See this place" }).click()
+    // The button. On a phone with the house model there is none, and the rooms themselves lead there.
+    await inside.getByRole("link").last().click()
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible()
   })
 
@@ -176,14 +204,32 @@ test.describe("sections that follow the answers", () => {
     const flags = campus(page).getByRole("list", { name: "Places near PHINMA UPang" }).getByRole("link")
     await expect(flags.first()).toBeVisible()
     await expect(campus(page).getByRole("link", { name: "© OpenStreetMap contributors" })).toBeVisible()
+    // The model's flags rise with it, once it's reached. The places above can still be changing size.
+    await expect(async () => {
+      await flags.first().evaluate((flag) => flag.closest("ul")!.parentElement!.scrollIntoView({ block: "center", behavior: "instant" }))
+      await expect(flags.first()).toHaveCSS("opacity", "1", { timeout: 1_500 })
+    }).toPass()
     // No price covers another one.
-    const boxes = await flags.evaluateAll((links) => links.map((link) => link.getBoundingClientRect()).map(({ left, right, top, bottom }) => ({ left, right, top, bottom })))
-    for (const [i, a] of boxes.entries()) {
-      for (const b of boxes.slice(i + 1)) expect(a.left >= b.right || b.left >= a.right || a.top >= b.bottom || b.top >= a.bottom).toBe(true)
-    }
+    const covered = () =>
+      flags.evaluateAll((links) => {
+        const boxes = links.map((link) => link.getBoundingClientRect())
+        return boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)).length
+      })
+    await expect.poll(covered).toBe(0)
     const name = (await flags.first().getAttribute("title"))!
     await flags.first().click()
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible()
+  })
+
+  test("whichever school is picked, the page stays as wide as the screen", async ({ page }) => {
+    await open(page)
+    // Each has another best fit, with a row of rooms of its own.
+    for (const school of await campus(page).locator(".l-schools button").all()) {
+      await school.click()
+      await expect(school).toHaveAttribute("aria-pressed", "true")
+      await bring(page, "inside")
+      await expect.poll(() => sticksOut(page), { message: (await school.locator("b").textContent())! }).toBeLessThanOrEqual(0)
+    }
   })
 
   test("the map provider is only asked for pictures once someone opens the map", async ({ page }) => {
@@ -413,6 +459,8 @@ test.describe("for everyone", () => {
 
   test("nothing scrolls sideways at any width", async ({ page, isMobile }) => {
     test.skip(isMobile, "Sets its own widths.")
+    // Opens the page six times.
+    test.slow()
     for (const width of [320, 390, 768, 1024, 1440, 1920]) {
       await page.setViewportSize({ width, height: 800 })
       await open(page)
